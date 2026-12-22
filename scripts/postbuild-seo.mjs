@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SITE_URL = (process.env.SITE_URL || 'https://utilia-br.vercel.app').replace(/\/+$/, '');
+const SITE_URL = (process.env.SITE_URL || 'https://useutilia.com.br').replace(/\/+$/, '');
 const SITE_NAME = 'Utilia';
 const DIST_DIR = path.resolve('dist');
 const BASE_HTML = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf-8');
