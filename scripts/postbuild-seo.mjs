@@ -1,0 +1,398 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const SITE_URL = (process.env.SITE_URL || 'https://utilia-br.vercel.app').replace(/\/+$/, '');
+const SITE_NAME = 'Utilia';
+const DIST_DIR = path.resolve('dist');
+const BASE_HTML = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf-8');
+
+const HOME_FAQ = [
+  {
+    q: 'A Utilia realmente não envia meus arquivos para nenhum servidor?',
+    a: 'Sim. Todas as ferramentas da Utilia — extratos OFX/CSV, notas fiscais XML (NF-e), cálculos trabalhistas, recibos e manipulação de PDFs — executam 100% em JavaScript na memória do seu navegador. Nenhum dado sai do seu computador.',
+  },
+  {
+    q: 'As ferramentas são gratuitas e sem limite de uso?',
+    a: 'Totalmente gratuitas e sem necessidade de criar conta ou cadastrar cartão. O projeto é mantido por espaços discretos de publicidade que não atrapalham o uso.',
+  },
+  {
+    q: 'Os arquivos Excel (.xlsx) e CSV funcionam no Excel em português?',
+    a: 'Sim. As planilhas .xlsx já saem formatadas em Reais (R$) com largura automática e filtro, e os arquivos CSV usam UTF-8 com BOM, ponto e vírgula (;) e vírgula decimal para abrir perfeitamente no Excel do Brasil.',
+  },
+];
+
+const TOOL_ROUTES = [
+  {
+    path: '/ferramentas/limpa-extrato',
+    name: 'LimpaExtrato — Converter OFX e CSV para Excel',
+    title: 'LimpaExtrato — Converter OFX e CSV para Excel Grátis | Utilia',
+    description:
+      'Converta e limpe extratos bancários OFX e CSV (Itaú, Bradesco, BB, Santander, Nubank e Caixa) em planilhas Excel (.xlsx) e CSV categorizadas. 100% no navegador.',
+    category: 'FinanceApplication',
+    faq: [
+      {
+        q: 'Quais bancos brasileiros funcionam no LimpaExtrato?',
+        a: 'Compatível com OFX (SGML/ISO-8859-1 e XML) e CSV de Itaú, Bradesco, Banco do Brasil, Santander, Nubank, Caixa Econômica, Banco Inter, BTG Pactual, C6 Bank, Sicredi e Sicoob.',
+      },
+      {
+        q: 'Os acentos e valores ficam corretos no Excel brasileiro?',
+        a: 'Sim! Detectamos automaticamente UTF-8 vs ISO-8859-1 e separador "," vs ";". O Excel (.xlsx) sai formatado em R$ com aba de resumo, e o CSV sai em UTF-8 com BOM e ponto e vírgula.',
+      },
+      {
+        q: 'Posso juntar extratos de vários meses ou contas diferentes?',
+        a: 'Sim, basta arrastar vários arquivos .ofx e .csv ao mesmo tempo. Tudo é unificado, limpo e categorizado em uma única tabela editável.',
+      },
+    ],
+  },
+  {
+    path: '/ferramentas/xml-nfe-excel',
+    name: 'Conversor de XML de NF-e para Excel',
+    title: 'Converter XML de NF-e para Excel (.xlsx) Grátis em Lote | Utilia',
+    description:
+      'Extraia notas fiscais eletrônicas (XML NF-e e NFC-e) em lote para Excel com aba de notas, tributos (ICMS, PIS, COFINS, IPI) e itens detalhados (NCM e CFOP). Zero upload.',
+    category: 'BusinessApplication',
+    faq: [
+      {
+        q: 'Quais modelos de nota fiscal XML são suportados?',
+        a: 'Suporta XML padrão SEFAZ (versões 3.10 e 4.00) de NF-e (modelo 55) e NFC-e (modelo 65), tanto arquivos autorizados quanto XMLs puros.',
+      },
+      {
+        q: 'O Excel gerado traz os produtos/itens com NCM e CFOP?',
+        a: 'Sim! A planilha .xlsx é gerada com duas abas: Notas Fiscais (emitente, destinatário, chave, tributos e valor total) e Itens das Notas (produtos com código, NCM, CFOP, quantidade e valores).',
+      },
+      {
+        q: 'Posso subir dezenas ou centenas de XMLs de uma vez?',
+        a: 'Sim! Todo o processamento ocorre localmente no seu navegador, permitindo arrastar vários XMLs do mês sem enviar dados fiscais para servidores.',
+      },
+    ],
+  },
+  {
+    path: '/ferramentas/clt-vs-pj',
+    name: 'Calculadora CLT vs PJ e Salário Líquido 2026',
+    title: 'Calculadora CLT vs PJ e Salário Líquido (INSS e IRRF) | Utilia',
+    description:
+      'Compare CLT vs PJ com Simples Nacional (Anexo III, V e Fator R), MEI, FGTS, 13º e férias. Inclui calculadora completa de salário líquido com INSS e IRRF.',
+    category: 'FinanceApplication',
+    faq: [
+      {
+        q: 'Como funciona o Fator R no Simples Nacional para PJ?',
+        a: 'Atividades intelectuais normalmente pagam Anexo V (a partir de 15,5%). Porém, se o pró-labore for igual ou superior a 28% do faturamento bruto, a empresa pode tributar pelo Anexo III (a partir de 6%).',
+      },
+      {
+        q: 'A calculadora considera a isenção de IRRF até R$ 5.000 em 2026?',
+        a: 'Sim! Por padrão ativamos o redutor adicional de IRRF vigente em 2026 (isenção total para salários até R$ 5.000/mês e redução gradual até R$ 7.350/mês).',
+      },
+      {
+        q: 'Por que o comparador pergunta se o PJ fatura 11 ou 12 meses no ano?',
+        a: 'Na CLT há férias remuneradas + 1/3 e 13º salário. No PJ, ao tirar 30 dias de descanso sem emitir nota, fatura-se 11 meses enquanto custos fixos continuam nos 12 meses.',
+      },
+    ],
+  },
+  {
+    path: '/ferramentas/rescisao-clt',
+    name: 'Calculadora de Rescisão CLT 2026',
+    title: 'Calculadora de Rescisão CLT 2026 — FGTS, 40%, Férias e 13º | Utilia',
+    description:
+      'Calcule sua rescisão trabalhista CLT grátis: demissão sem justa causa, pedido de demissão, acordo mútuo ou justa causa, com saldo de salário, aviso prévio proporcional, férias + 1/3, 13º, INSS, IRRF e multa FGTS.',
+    category: 'FinanceApplication',
+    faq: [
+      {
+        q: 'Quais verbas rescisórias têm desconto de INSS e IRRF?',
+        a: 'Incide INSS e IRRF sobre o Saldo de Salário e, de forma separada, sobre o 13º salário proporcional. Aviso Prévio Indenizado, Férias indenizadas + 1/3 e Multa do FGTS são isentos.',
+      },
+      {
+        q: 'Como funciona o aviso prévio proporcional (Lei 12.506/2011)?',
+        a: 'Na demissão sem justa causa, o trabalhador tem direito a 30 dias de aviso prévio acrescidos de 3 dias por ano completo trabalhado na empresa, até o limite máximo de 90 dias.',
+      },
+      {
+        q: 'Qual a diferença entre demissão sem justa causa e acordo mútuo (Art. 484-A)?',
+        a: 'No acordo mútuo, o empregado recebe 50% do aviso prévio indenizado, multa de 20% sobre o FGTS, saque de até 80% do FGTS e não tem direito ao seguro-desemprego.',
+      },
+    ],
+  },
+  {
+    path: '/ferramentas/pdf-privado',
+    name: 'PDF Privado — Juntar e Dividir PDF',
+    title: 'Juntar e Dividir PDF Grátis e Seguro Sem Upload | Utilia',
+    description:
+      'Una vários arquivos PDF ou extraia páginas específicas 100% no seu navegador. Ideal para contratos, boletos e documentos financeiros com privacidade absoluta.',
+    category: 'UtilitiesApplication',
+    faq: [
+      {
+        q: 'Posso juntar contratos, boletos ou documentos sigilosos com segurança?',
+        a: 'Sim! O PDF Privado da Utilia processa tudo na memória do seu próprio navegador. Nenhum arquivo é enviado pela internet.',
+      },
+      {
+        q: 'Como informar quais páginas quero extrair ao dividir um PDF?',
+        a: 'Use números separados por vírgula e intervalos com hífen, como "1-3, 5" para gerar um novo PDF contendo as páginas 1, 2, 3 e 5.',
+      },
+      {
+        q: 'Existe limite de quantidade de arquivos ou marca d’água?',
+        a: 'Não colocamos nenhuma marca d’água e não há limite artificial — apenas a memória disponível do seu navegador.',
+      },
+    ],
+  },
+  {
+    path: '/ferramentas/gerador-recibo-pdf',
+    name: 'Gerador de Recibo em PDF Grátis',
+    title: 'Gerador de Recibo em PDF Grátis (1 ou 2 Vias c/ Valor por Extenso) | Utilia',
+    description:
+      'Crie e baixe recibos profissionais de pagamento em PDF grátis, com valor por extenso automático, CPF/CNPJ, Pix e opção de 2 vias na mesma folha A4. 100% privado no navegador.',
+    category: 'BusinessApplication',
+    faq: [
+      {
+        q: 'O recibo gerado em PDF tem validade para aluguel e prestação de serviços?',
+        a: 'Sim! O recibo de pagamento com identificação de pagador, emitente (CPF/CNPJ), valor numérico e por extenso, referência, data e assinatura serve como comprovante formal de quitação.',
+      },
+      {
+        q: 'Os dados preenchidos no recibo ficam salvos em algum servidor?',
+        a: 'Não. O PDF é montado 100% dentro do seu navegador e nenhum dado é enviado pela internet.',
+      },
+      {
+        q: 'Posso gerar 2 vias na mesma folha A4 para imprimir e cortar?',
+        a: 'Sim! Basta manter marcada a opção de 2 vias na mesma folha A4 — o PDF sai pronto com 1ª Via (Pagador), linha pontilhada de corte e 2ª Via (Emitente).',
+      },
+    ],
+  },
+];
+
+const LEGAL_ROUTES = [
+  {
+    path: '/sobre',
+    name: 'Sobre a Utilia',
+    title: 'Sobre a Utilia — Ferramentas Financeiras e Documentos 100% no Navegador',
+    description:
+      'Conheça a Utilia: um hub gratuito e privado de ferramentas para finanças, tributos e documentos no Brasil, executando 100% no seu navegador sem upload para servidores.',
+  },
+  {
+    path: '/privacidade',
+    name: 'Política de Privacidade',
+    title: 'Política de Privacidade | Utilia',
+    description:
+      'Entenda como a Utilia protege sua privacidade: processamento 100% local no navegador sem upload de arquivos, métricas anônimas e transparência sobre anúncios.',
+  },
+  {
+    path: '/termos',
+    name: 'Termos de Uso',
+    title: 'Termos de Uso | Utilia',
+    description:
+      'Leia os Termos de Uso da Utilia: uso gratuito, caráter estimativo das calculadoras financeiras e trabalhistas e responsabilidades sobre documentos gerados.',
+  },
+  {
+    path: '/contato',
+    name: 'Contato',
+    title: 'Contato | Utilia',
+    description:
+      'Entre em contato com a Utilia para sugerir novas ferramentas, reportar problemas em arquivos OFX/CSV/XML ou tirar dúvidas sobre privacidade.',
+  },
+];
+
+function escapeAttr(str) {
+  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function buildFaqSchema(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  };
+}
+
+function injectHeadExtras(html, { title, description, canonicalUrl, schemas }) {
+  let out = html;
+  if (title) {
+    out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(title)}</title>`);
+    out = out.replace(
+      /<meta\s+property="og:title"[\s\S]*?\/>/i,
+      `<meta property="og:title" content="${escapeAttr(title)}" />`,
+    );
+    out = out.replace(
+      /<meta\s+name="twitter:title"[\s\S]*?\/>/i,
+      `<meta name="twitter:title" content="${escapeAttr(title)}" />`,
+    );
+  }
+  if (description) {
+    out = out.replace(
+      /<meta\s+name="description"[\s\S]*?\/>/i,
+      `<meta name="description" content="${escapeAttr(description)}" />`,
+    );
+    out = out.replace(
+      /<meta\s+property="og:description"[\s\S]*?\/>/i,
+      `<meta property="og:description" content="${escapeAttr(description)}" />`,
+    );
+    out = out.replace(
+      /<meta\s+name="twitter:description"[\s\S]*?\/>/i,
+      `<meta name="twitter:description" content="${escapeAttr(description)}" />`,
+    );
+  }
+
+  const extraTags = [
+    `<link rel="canonical" href="${escapeAttr(canonicalUrl)}" />`,
+    `<meta property="og:url" content="${escapeAttr(canonicalUrl)}" />`,
+    ...schemas.map(
+      (s) =>
+        `<script type="application/ld+json">${JSON.stringify(s).replace(/</g, '\\u003c')}</script>`,
+    ),
+  ].join('\n    ');
+
+  out = out.replace(/<\/head>/i, `    ${extraTags}\n  </head>`);
+  return out;
+}
+
+// 1. Enhance root index.html with canonical + WebSite/Organization/FAQPage JSON-LD
+const homeSchemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+    inLanguage: 'pt-BR',
+    description:
+      'Hub gratuito e privado de ferramentas para finanças, impostos e documentos no Brasil executando 100% no navegador.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}/favicon.svg`,
+  },
+  buildFaqSchema(HOME_FAQ),
+];
+
+const enhancedHomeHtml = injectHeadExtras(BASE_HTML, {
+  canonicalUrl: `${SITE_URL}/`,
+  schemas: homeSchemas,
+});
+fs.writeFileSync(path.join(DIST_DIR, 'index.html'), enhancedHomeHtml, 'utf-8');
+
+// 2. Generate static HTMLs for tool routes with WebApplication + BreadcrumbList + FAQPage JSON-LD
+for (const route of TOOL_ROUTES) {
+  const canonicalUrl = `${SITE_URL}${route.path}`;
+  const schemas = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: route.name,
+      url: canonicalUrl,
+      description: route.description,
+      applicationCategory: route.category,
+      operatingSystem: 'All',
+      browserRequirements: 'Navegador web moderno com JavaScript habilitado',
+      inLanguage: 'pt-BR',
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'BRL',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: route.name, item: canonicalUrl },
+      ],
+    },
+    buildFaqSchema(route.faq),
+  ];
+
+  const html = injectHeadExtras(BASE_HTML, {
+    title: route.title,
+    description: route.description,
+    canonicalUrl,
+    schemas,
+  });
+
+  const outDir = path.join(DIST_DIR, route.path.replace(/^\//, ''));
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf-8');
+}
+
+// 3. Generate static HTMLs for legal / institutional routes
+for (const route of LEGAL_ROUTES) {
+  const canonicalUrl = `${SITE_URL}${route.path}`;
+  const schemas = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: route.name,
+      url: canonicalUrl,
+      description: route.description,
+      inLanguage: 'pt-BR',
+      isPartOf: {
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: route.name, item: canonicalUrl },
+      ],
+    },
+  ];
+
+  const html = injectHeadExtras(BASE_HTML, {
+    title: route.title,
+    description: route.description,
+    canonicalUrl,
+    schemas,
+  });
+
+  const outDir = path.join(DIST_DIR, route.path.replace(/^\//, ''));
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf-8');
+}
+
+// 4. Generate sitemap.xml & robots.txt
+const today = new Date().toISOString().slice(0, 10);
+const sitemapEntries = [
+  { path: '/', priority: '1.0' },
+  ...TOOL_ROUTES.map((r) => ({ path: r.path, priority: '0.9' })),
+  ...LEGAL_ROUTES.map((r) => ({ path: r.path, priority: '0.5' })),
+];
+
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapEntries
+  .map(
+    (entry) => `  <url>
+    <loc>${SITE_URL}${entry.path}</loc>
+    <lastmod>${today}</lastmod>
+    <priority>${entry.priority}</priority>
+  </url>`,
+  )
+  .join('\n')}
+</urlset>
+`;
+
+const robots = `User-agent: *
+Allow: /
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`;
+
+fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemap, 'utf-8');
+fs.writeFileSync(path.join(DIST_DIR, 'robots.txt'), robots, 'utf-8');
+
+console.log(
+  `[postbuild-seo] Generated canonical + JSON-LD for Home, ${TOOL_ROUTES.length} tools and ${LEGAL_ROUTES.length} legal pages, plus sitemap.xml (${sitemapEntries.length} URLs) and robots.txt`,
+);

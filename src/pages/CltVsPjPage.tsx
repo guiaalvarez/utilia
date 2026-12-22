@@ -1,0 +1,641 @@
+import {
+  AlertTriangle,
+  Award,
+  Briefcase,
+  Building2,
+  Calculator,
+  Info,
+  Wallet,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AdSlot } from '../components/common/AdSlot';
+import { RelatedTools } from '../components/common/RelatedTools';
+import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolHeader } from '../components/common/ToolHeader';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { formatBRL } from '../utils/extrato/cleaner';
+import {
+  calculateNetSalary,
+  compareCltVsPj,
+  findPjBreakEvenMonthly,
+  PJ_REGIME_LABELS,
+  PjRegime,
+} from '../utils/tributario/calculators';
+
+const TRIBUTARIO_FAQ: FaqEntry[] = [
+  {
+    question: 'Como funciona o Fator R no Simples Nacional para PJ?',
+    answer:
+      'Atividades intelectuais (como TI, engenharia, consultoria e marketing) normalmente pagam Anexo V (a partir de 15,5%). Porém, se o pró-labore for igual ou superior a 28% do faturamento bruto, a empresa pode tributar pelo Anexo III (a partir de 6%), reduzindo bastante o imposto.',
+  },
+  {
+    question: 'A calculadora considera a isenção de IRRF até R$ 5.000 em 2026?',
+    answer:
+      'Sim! Por padrão ativamos o redutor adicional de IRRF vigente em 2026 (isenção total para salários até R$ 5.000/mês e redução gradual até R$ 7.350/mês), além de escolher automaticamente entre desconto simplificado ou deduções legais (INSS + dependentes).',
+  },
+  {
+    question: 'Por que o comparador pergunta se o PJ fatura 11 ou 12 meses no ano?',
+    answer:
+      'Na CLT você recebe férias remuneradas + 1/3 constitucional + 13º salário. No PJ, se você tirar 30 dias de descanso sem emitir nota, fatura 11 meses no ano enquanto contabilidade e plano de saúde continuam nos 12 meses. Essa opção torna a comparação anual justa.',
+  },
+];
+
+function parseNumericInput(val: string): number {
+  const cleaned = val.replace(/[^\d.,]/g, '').replace(',', '.');
+  const num = Number.parseFloat(cleaned);
+  return Number.isFinite(num) ? Math.max(0, num) : 0;
+}
+
+export function CltVsPjPage() {
+  usePageMeta({
+    title: 'Calculadora CLT vs PJ e Salário Líquido (INSS e IRRF) | Utilia',
+    description:
+      'Compare CLT vs PJ com Simples Nacional (Anexo III, V e Fator R), MEI, FGTS, 13º e férias. Inclui calculadora completa de salário líquido com INSS e IRRF.',
+  });
+
+  const [mode, setMode] = useState<'clt-pj' | 'salario'>('clt-pj');
+
+  // Estado Comparador CLT vs PJ
+  const [cltGross, setCltGross] = useState('8000');
+  const [cltBenefits, setCltBenefits] = useState('1400');
+  const [cltDependents, setCltDependents] = useState('0');
+  const [includeFgts, setIncludeFgts] = useState(true);
+
+  const [pjGross, setPjGross] = useState('12500');
+  const [pjRegime, setPjRegime] = useState<PjRegime>('simples-fator-r');
+  const [pjAccountingCost, setPjAccountingCost] = useState('250');
+  const [pjOtherCosts, setPjOtherCosts] = useState('600');
+  const [pjBilledMonths, setPjBilledMonths] = useState<number>(11);
+  const [applyIr2026, setApplyIr2026] = useState(true);
+
+  // Estado Salário Líquido
+  const [salGross, setSalGross] = useState('6500');
+  const [salDeps, setSalDeps] = useState('0');
+  const [salOtherDiscounts, setSalOtherDiscounts] = useState('0');
+
+  const comparisonInput = useMemo(
+    () => ({
+      cltGross: parseNumericInput(cltGross),
+      cltBenefits: parseNumericInput(cltBenefits),
+      cltDependents: Math.floor(parseNumericInput(cltDependents)),
+      includeFgts,
+      pjGross: parseNumericInput(pjGross),
+      pjRegime,
+      pjAccountingCost: parseNumericInput(pjAccountingCost),
+      pjOtherCosts: parseNumericInput(pjOtherCosts),
+      pjBilledMonthsPerYear: pjBilledMonths,
+      applyIr2026Exemption: applyIr2026,
+    }),
+    [
+      cltGross,
+      cltBenefits,
+      cltDependents,
+      includeFgts,
+      pjGross,
+      pjRegime,
+      pjAccountingCost,
+      pjOtherCosts,
+      pjBilledMonths,
+      applyIr2026,
+    ],
+  );
+
+  const comparison = useMemo(() => compareCltVsPj(comparisonInput), [comparisonInput]);
+  const pjBreakEven = useMemo(() => findPjBreakEvenMonthly(comparisonInput), [comparisonInput]);
+
+  const netSalary = useMemo(
+    () =>
+      calculateNetSalary(
+        parseNumericInput(salGross),
+        Math.floor(parseNumericInput(salDeps)),
+        parseNumericInput(salOtherDiscounts),
+        applyIr2026,
+      ),
+    [salGross, salDeps, salOtherDiscounts, applyIr2026],
+  );
+
+  return (
+    <div>
+      <ToolHeader
+        category="Tributário & Renda"
+        title="CLT vs PJ &"
+        highlight="Salário Líquido 2026"
+        description="Simule propostas de emprego comparando salário líquido real, benefícios, FGTS, 13º, férias, Simples Nacional (Anexo III, V, Fator R) e MEI — tudo calculado instantaneamente no navegador."
+      />
+
+      {/* Seletor de Modo + Toggle IRRF 2026 */}
+      <div className="mx-auto mb-6 flex max-w-5xl flex-col items-center justify-between gap-3 sm:flex-row">
+        <div
+          role="tablist"
+          className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'clt-pj'}
+            onClick={() => setMode('clt-pj')}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+              mode === 'clt-pj'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Briefcase className="h-4 w-4" />
+            Comparador CLT vs PJ
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'salario'}
+            onClick={() => setMode('salario')}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+              mode === 'salario'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Calculator className="h-4 w-4" />
+            Salário Líquido (INSS + IRRF)
+          </button>
+        </div>
+
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs">
+          <input
+            type="checkbox"
+            checked={applyIr2026}
+            onChange={(e) => setApplyIr2026(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+          />
+          <span>Aplicar regra IRRF 2026 (isento até R$ 5.000)</span>
+        </label>
+      </div>
+
+      {mode === 'clt-pj' ? (
+        <div className="mx-auto max-w-5xl space-y-6">
+          {/* Veredito principal */}
+          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">
+                  <Award className="h-3.5 w-3.5" />
+                  Resultado da simulação anualizada
+                </div>
+                <h2 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+                  {comparison.winner === 'EMPATE'
+                    ? 'Empate técnico entre CLT e PJ'
+                    : comparison.winner === 'PJ'
+                      ? `PJ compensa ${formatBRL(Math.abs(comparison.monthlyDiff))}/mês a mais`
+                      : `CLT compensa ${formatBRL(Math.abs(comparison.monthlyDiff))}/mês a mais`}
+                </h2>
+                <p className="mt-1 text-sm text-slate-300">
+                  {comparison.winner === 'EMPATE'
+                    ? 'A diferença líquida mensal entre as duas propostas é inferior a R$ 50.'
+                    : `Diferença estimada de ${formatBRL(Math.abs(comparison.annualDiff))} por ano (+${comparison.diffPercent.toFixed(1)}% líquido equivalente).`}
+                </p>
+                {pjBreakEven > 0 && (
+                  <p className="mt-2 text-xs text-emerald-200/90">
+                    Ponto de equilíbrio: no regime escolhido, faturar{' '}
+                    <strong className="font-semibold text-white">{formatBRL(pjBreakEven)}/mês</strong>{' '}
+                    no PJ empata com esta proposta CLT.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 shrink-0">
+                <div className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs">
+                  <span className="text-[11px] font-medium uppercase text-slate-300">
+                    Equivalente CLT / mês
+                  </span>
+                  <p className="mt-1 text-lg font-bold text-white tabular-nums">
+                    {formatBRL(comparison.clt.totalMonthlyEquivalent)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-emerald-500/20 px-4 py-3 border border-emerald-400/30">
+                  <span className="text-[11px] font-medium uppercase text-emerald-200">
+                    Equivalente PJ / mês
+                  </span>
+                  <p className="mt-1 text-lg font-bold text-emerald-300 tabular-nums">
+                    {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {comparison.pj.meiLimitExceeded && (
+              <div className="mt-4 flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2.5 text-xs font-medium text-amber-200 border border-amber-400/30">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+                <span>
+                  Atenção: este faturamento anual ultrapassa o limite atual do MEI (R$ 81.000/ano).
+                  Considere simular no Simples Nacional (Anexo III ou Fator R).
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Formulários lado a lado */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Card CLT */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+              <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                  <Briefcase className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Proposta CLT</h3>
+                  <p className="text-xs text-slate-500">Salário bruto, benefícios, 13º, férias e FGTS</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Salário Bruto Mensal (R$)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="100"
+                    value={cltGross}
+                    onChange={(e) => setCltGross(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Benefícios / mês (VR, VA, Saúde)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={cltBenefits}
+                      onChange={(e) => setCltBenefits(e.target.value)}
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Dependentes (IRRF)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="15"
+                      value={cltDependents}
+                      onChange={(e) => setCltDependents(e.target.value)}
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={includeFgts}
+                    onChange={(e) => setIncludeFgts(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Incluir FGTS (8%) no ganho equivalente CLT
+                </label>
+
+                <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Salário líquido no holerite</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {formatBRL(comparison.clt.monthlyNetSalary)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-500">
+                    <span>Descontos mensais (INSS + IRRF)</span>
+                    <span className="tabular-nums">
+                      -{formatBRL(comparison.clt.monthlyInss + comparison.clt.monthlyIrrf)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Benefícios isentos (VR/VA/Saúde)</span>
+                    <span className="tabular-nums">+{formatBRL(comparison.clt.monthlyBenefits)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>13º + 1/3 Férias (proporcional mensal)</span>
+                    <span className="tabular-nums">
+                      +
+                      {formatBRL(
+                        comparison.clt.monthlyThirteenthProportional +
+                          comparison.clt.monthlyVacationBonusProportional,
+                      )}
+                    </span>
+                  </div>
+                  {includeFgts && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>FGTS mensal (8%)</span>
+                      <span className="tabular-nums">+{formatBRL(comparison.clt.monthlyFgts)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-slate-900">
+                    <span>Total Equivalente CLT / mês</span>
+                    <span className="text-emerald-700 tabular-nums">
+                      {formatBRL(comparison.clt.totalMonthlyEquivalent)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <span>Total líquido anual estimado</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatBRL(comparison.clt.totalAnnualEquivalent)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card PJ */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+              <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Proposta PJ</h3>
+                  <p className="text-xs text-slate-500">Impostos, pró-labore, contabilidade e férias</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Faturamento Bruto Mensal PJ (R$)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="100"
+                    value={pjGross}
+                    onChange={(e) => setPjGross(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Regime Tributário
+                  </label>
+                  <select
+                    value={pjRegime}
+                    onChange={(e) => setPjRegime(e.target.value as PjRegime)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                  >
+                    {(Object.keys(PJ_REGIME_LABELS) as PjRegime[]).map((key) => (
+                      <option key={key} value={key}>
+                        {PJ_REGIME_LABELS[key]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Contabilidade
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      disabled={pjRegime === 'mei'}
+                      value={pjRegime === 'mei' ? '0' : pjAccountingCost}
+                      onChange={(e) => setPjAccountingCost(e.target.value)}
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Saúde / Outros
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={pjOtherCosts}
+                      onChange={(e) => setPjOtherCosts(e.target.value)}
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Meses fat./ano
+                    </label>
+                    <select
+                      value={pjBilledMonths}
+                      onChange={(e) => setPjBilledMonths(Number(e.target.value))}
+                      className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900"
+                    >
+                      <option value={11}>11 meses (c/ férias)</option>
+                      <option value={12}>12 meses</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Imposto PJ (DAS / Tributos — {comparison.pj.taxRate.toFixed(2)}%)</span>
+                    <span className="tabular-nums text-rose-700">
+                      -{formatBRL(comparison.pj.taxAmount)}
+                    </span>
+                  </div>
+                  {comparison.pj.proLabore > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>
+                        INSS + IRRF s/ pró-labore ({formatBRL(comparison.pj.proLabore)})
+                      </span>
+                      <span className="tabular-nums text-rose-700">
+                        -{formatBRL(comparison.pj.inssProLabore + comparison.pj.irrfProLabore)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-slate-600">
+                    <span>Contabilidade + custos mensais</span>
+                    <span className="tabular-nums text-rose-700">
+                      -{formatBRL(comparison.pj.accountingCost + comparison.pj.otherCosts)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-700 font-medium">
+                    <span>Líquido no mês faturado</span>
+                    <span className="tabular-nums">{formatBRL(comparison.pj.monthlyNet)}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-slate-900">
+                    <span>Equivalente PJ / mês (base 12m)</span>
+                    <span className="text-emerald-700 tabular-nums">
+                      {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <span>Total líquido anual estimado</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatBRL(comparison.pj.totalAnnualNet)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <AdSlot slotId="utilia-cltpj-abaixo-resumo" label="Publicidade" format="horizontal" />
+        </div>
+      ) : (
+        <div className="mx-auto max-w-5xl space-y-6">
+          {/* Calculadora de Salário Líquido */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+              <h2 className="text-base font-bold text-slate-900">Dados do holerite</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Preencha seu salário bruto para calcular INSS e IRRF automaticamente.
+              </p>
+
+              <div className="mt-5 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Salário Bruto Mensal (R$)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="100"
+                    value={salGross}
+                    onChange={(e) => setSalGross(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Número de dependentes
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="15"
+                    value={salDeps}
+                    onChange={(e) => setSalDeps(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Outros descontos (VT, Plano de saúde, etc.)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="50"
+                    value={salOtherDiscounts}
+                    onChange={(e) => setSalOtherDiscounts(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4 lg:col-span-7">
+              <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Salário Líquido Estimado
+                  </span>
+                  <Wallet className="h-5 w-5 text-emerald-600" />
+                </div>
+                <p className="mt-2 text-3xl font-bold text-emerald-600 tabular-nums sm:text-4xl">
+                  {formatBRL(netSalary.netSalary)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Você recebe <strong>{netSalary.netPercentage.toFixed(1)}%</strong> do salário
+                  bruto ({formatBRL(netSalary.totalDiscounts)} em descontos totais).
+                </p>
+
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-[11px] font-semibold uppercase text-slate-500">INSS</span>
+                    <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
+                      -{formatBRL(netSalary.inss)}
+                    </p>
+                    <span className="text-[11px] text-slate-400">
+                      Efetiva: {netSalary.inssEffectiveRate.toFixed(2)}%
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-[11px] font-semibold uppercase text-slate-500">IRRF</span>
+                    <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
+                      -{formatBRL(netSalary.irrf)}
+                    </p>
+                    <span className="text-[11px] text-slate-400">
+                      Método: {netSalary.irrfDeductionMethod}
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-[11px] font-semibold uppercase text-slate-500">
+                      Redutor IR 2026
+                    </span>
+                    <p className="mt-1 text-base font-bold text-emerald-600 tabular-nums">
+                      {formatBRL(netSalary.irrf2026Reduction)}
+                    </p>
+                    <span className="text-[11px] text-slate-400">Economia mensal</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Detalhamento progressivo INSS */}
+              {netSalary.inssBrackets.length > 0 && (
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                  <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Detalhamento progressivo do INSS
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-slate-400">
+                        <th className="px-5 py-2.5">Faixa</th>
+                        <th className="px-3 py-2.5 text-right">Alíquota</th>
+                        <th className="px-3 py-2.5 text-right">Base</th>
+                        <th className="px-5 py-2.5 text-right">Desconto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {netSalary.inssBrackets.map((b) => (
+                        <tr key={b.faixa}>
+                          <td className="px-5 py-2.5 text-slate-700">{b.faixa}</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                            {b.aliquota.toFixed(1)}%
+                          </td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                            {formatBRL(b.base)}
+                          </td>
+                          <td className="px-5 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                            {formatBRL(b.valor)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <AdSlot slotId="utilia-cltpj-abaixo-resumo" label="Publicidade" format="horizontal" />
+        </div>
+      )}
+
+      <div className="mx-auto mt-6 max-w-5xl">
+        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <span>
+            Simulação estimativa para apoio à decisão financeira. Regras específicas de ISS municipal,
+            benefícios flexíveis e enquadramento CNAE podem variar — consulte um contador para
+            validação formal.
+          </span>
+        </p>
+      </div>
+
+      <RelatedTools currentToolId="clt-vs-pj" />
+      <ToolFaq title="Dúvidas sobre CLT, PJ, INSS e IRRF" items={TRIBUTARIO_FAQ} />
+    </div>
+  );
+}

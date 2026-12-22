@@ -1,0 +1,538 @@
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  FileCode2,
+  FileSpreadsheet,
+  FileText,
+  Package,
+  ReceiptText,
+  Search,
+  Sparkles,
+  Trash2,
+  UploadCloud,
+  X,
+} from 'lucide-react';
+import { ChangeEvent, DragEvent, useMemo, useRef, useState } from 'react';
+import { AdSlot } from '../components/common/AdSlot';
+import { RelatedTools } from '../components/common/RelatedTools';
+import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolHeader } from '../components/common/ToolHeader';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { formatBRL } from '../utils/extrato/cleaner';
+import { decodeFileBuffer } from '../utils/extrato/encoding';
+import { exportNfeToCsv, exportNfeToExcel } from '../utils/nfe/nfeExporter';
+import { NfeInvoice, parseNfeXml } from '../utils/nfe/nfeParser';
+import { getSampleNfeInvoices } from '../utils/nfe/sampleNfe';
+
+const NFE_FAQ: FaqEntry[] = [
+  {
+    question: 'Quais modelos de nota fiscal XML são suportados?',
+    answer:
+      'Suporta XML padrão SEFAZ (versões 3.10 e 4.00) de NF-e (modelo 55) e NFC-e (modelo 65), tanto arquivos autorizados (<nfeProc>) quanto XMLs puros (<NFe>).',
+  },
+  {
+    question: 'O Excel gerado traz os produtos/itens com NCM e CFOP?',
+    answer:
+      'Sim! A planilha .xlsx é gerada com duas abas: "Notas Fiscais" (emitente, destinatário, chave, frete, descontos, ICMS, IPI, PIS, COFINS e valor total) e "Itens das Notas" (todos os produtos linha a linha com código, NCM, CFOP, quantidade e valores).',
+  },
+  {
+    question: 'Posso subir dezenas ou centenas de XMLs de uma vez?',
+    answer:
+      'Sim! Todo o processamento ocorre localmente no seu navegador, permitindo arrastar uma pasta inteira de XMLs do mês sem enviar dados fiscais da empresa para terceiros.',
+  },
+];
+
+export function XmlNfePage() {
+  usePageMeta({
+    title: 'Converter XML de NF-e para Excel (.xlsx) Grátis em Lote | Utilia',
+    description:
+      'Extraia notas fiscais eletrônicas (XML NF-e e NFC-e) em lote para Excel com aba de notas, tributos (ICMS, PIS, COFINS, IPI) e itens detalhados (NCM e CFOP). Zero upload.',
+  });
+
+  const [invoices, setInvoices] = useState<NfeInvoice[]>([]);
+  const [activeTab, setActiveTab] = useState<'notas' | 'itens'>('notas');
+  const [search, setSearch] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((c) => (c === msg ? null : c)), 3500);
+  };
+
+  const handleFiles = async (fileList: FileList | File[]) => {
+    const incoming = Array.from(fileList).filter((f) =>
+      f.name.toLowerCase().endsWith('.xml'),
+    );
+    if (incoming.length === 0) {
+      setErrorMsg('Envie um ou mais arquivos com extensão .xml de NF-e ou NFC-e.');
+      return;
+    }
+
+    setErrorMsg(null);
+    const parsed: NfeInvoice[] = [];
+    const errors: string[] = [];
+
+    for (const file of incoming) {
+      try {
+        const buffer = await file.arrayBuffer();
+        const { text } = decodeFileBuffer(buffer);
+        parsed.push(parseNfeXml(text, file.name));
+      } catch (err) {
+        errors.push(err instanceof Error ? err.message : `Erro ao ler ${file.name}`);
+      }
+    }
+
+    if (errors.length > 0) setErrorMsg(errors.join(' | '));
+    if (parsed.length > 0) {
+      const existingChaves = new Set(
+        invoices.map((i) => i.chaveAcesso).filter((c) => c.length === 44),
+      );
+      const uniqueNew: NfeInvoice[] = [];
+      let skipped = 0;
+      for (const inv of parsed) {
+        if (inv.chaveAcesso.length === 44 && existingChaves.has(inv.chaveAcesso)) {
+          skipped++;
+          continue;
+        }
+        if (inv.chaveAcesso.length === 44) existingChaves.add(inv.chaveAcesso);
+        uniqueNew.push(inv);
+      }
+      if (uniqueNew.length > 0) {
+        setInvoices((prev) => [...prev, ...uniqueNew]);
+      }
+      showToast(
+        skipped > 0
+          ? `${uniqueNew.length} nota(s) importada(s) (${skipped} duplicada(s) ignorada(s)).`
+          : `${uniqueNew.length} ${uniqueNew.length === 1 ? 'nota importada' : 'notas importadas'} com sucesso.`,
+      );
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+  };
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      handleFiles(e.target.files);
+      e.target.value = '';
+    }
+  };
+
+  const handleLoadSample = () => {
+    setErrorMsg(null);
+    const sample = getSampleNfeInvoices();
+    setInvoices(sample);
+    showToast('2 NF-e de exemplo carregadas (4 itens extraídos).');
+  };
+
+  const filteredInvoices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return invoices;
+    return invoices.filter((n) =>
+      `${n.numero} ${n.emitenteNome} ${n.emitenteCnpj} ${n.destinatarioNome} ${n.chaveAcesso} ${n.dataEmissao}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [invoices, search]);
+
+  const filteredItems = useMemo(() => {
+    const all = invoices.flatMap((n) => n.itens);
+    const q = search.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((it) =>
+      `${it.nfeNumero} ${it.emitenteNome} ${it.codigo} ${it.descricao} ${it.ncm} ${it.cfop}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [invoices, search]);
+
+  const stats = useMemo(() => {
+    const totalValue = filteredInvoices.reduce((acc, n) => acc + n.valorTotal, 0);
+    const totalTaxes = filteredInvoices.reduce((acc, n) => acc + n.valorTributosTotal, 0);
+    const totalItems = filteredInvoices.reduce((acc, n) => acc + n.itens.length, 0);
+    return {
+      count: filteredInvoices.length,
+      totalValue: Math.round(totalValue * 100) / 100,
+      totalTaxes: Math.round(totalTaxes * 100) / 100,
+      totalItems,
+    };
+  }, [filteredInvoices]);
+
+  const hasData = invoices.length > 0;
+
+  return (
+    <div>
+      {toast && (
+        <div
+          role="status"
+          className="fixed right-4 bottom-5 z-50 flex items-center gap-2 rounded-xl border border-emerald-200 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      <ToolHeader
+        category="Planilhas & Notas"
+        title="Converter XML de NF-e"
+        highlight="para Excel em Lote"
+        description="Extraia notas fiscais eletrônicas (NF-e e NFC-e), tributos (ICMS, IPI, PIS, COFINS) e todos os itens (NCM e CFOP) em planilhas .xlsx prontas — sem enviar nenhum XML para servidores."
+        compact={hasData}
+      />
+
+      {/* Dropzone */}
+      <div className="mx-auto mb-6 max-w-4xl">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          onClick={() => inputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
+          className={`group cursor-pointer rounded-2xl border-2 border-dashed transition-all ${
+            isDragging
+              ? 'border-emerald-500 bg-emerald-50/70'
+              : 'border-slate-300 bg-white hover:border-emerald-400 hover:bg-slate-50/60'
+          } ${hasData ? 'px-5 py-4' : 'px-6 py-10'} shadow-xs`}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".xml,text/xml,application/xml"
+            multiple
+            onChange={handleChange}
+            className="hidden"
+          />
+
+          {hasData ? (
+            <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <UploadCloud className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">
+                    Adicionar mais arquivos XML de NF-e / NFC-e
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Arraste mais notas fiscais para somar no mesmo relatório Excel
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                Selecionar XMLs
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-emerald-400 shadow-sm">
+                <FileCode2 className="h-7 w-7" />
+              </div>
+              <p className="mt-4 text-base font-semibold text-slate-900 sm:text-lg">
+                Arraste seus arquivos XML de NF-e ou NFC-e aqui
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                ou <span className="font-semibold text-emerald-600 underline">clique para selecionar</span> dezenas de notas fiscais de uma só vez
+              </p>
+            </div>
+          )}
+        </div>
+
+        {!hasData && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-slate-500">
+              Extrai: Chave 44 dígitos • Emitente/CNPJ • ICMS/IPI/PIS/COFINS • Itens com NCM e CFOP
+            </p>
+            <button
+              type="button"
+              onClick={handleLoadSample}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+              Testar com 2 NF-e de exemplo
+            </button>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+      </div>
+
+      {hasData ? (
+        <div className="space-y-6 pb-4">
+          {/* KPIs */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
+                <span>Notas Carregadas</span>
+                <ReceiptText className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.count}</p>
+              <p className="mt-1 text-xs text-slate-400">Arquivos XML válidos</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
+                <span>Valor Total (NF-e)</span>
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              </div>
+              <p className="mt-2.5 text-2xl font-bold text-emerald-600">
+                {formatBRL(stats.totalValue)}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">Soma do valor total das notas</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
+                <span>Tributos Destacados</span>
+                <FileText className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2.5 text-2xl font-bold text-slate-900">
+                {formatBRL(stats.totalTaxes)}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">ICMS, IPI, PIS e COFINS</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
+                <span>Itens / Produtos</span>
+                <Package className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.totalItems}</p>
+              <p className="mt-1 text-xs text-slate-400">Com NCM, CFOP e unitário</p>
+            </div>
+          </div>
+
+          <AdSlot slotId="utilia-nfe-abaixo-resumo" label="Publicidade" format="horizontal" />
+
+          {/* Barra de exportação */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Exportar relatório fiscal</h2>
+              <p className="text-xs text-slate-500">
+                O Excel inclui 2 abas prontas: &ldquo;Notas Fiscais&rdquo; e &ldquo;Itens das Notas&rdquo;.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  await exportNfeToExcel(filteredInvoices);
+                  showToast('Planilha Excel de NF-e gerada com sucesso!');
+                }}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Baixar Excel (.xlsx)
+                <Download className="h-3.5 w-3.5 opacity-80" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportNfeToCsv(filteredInvoices);
+                  showToast('CSV de NF-e baixado com sucesso!');
+                }}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <FileText className="h-4 w-4 text-slate-500" />
+                Baixar CSV (Excel BR)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInvoices([]);
+                  setSearch('');
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+              >
+                <Trash2 className="h-4 w-4" />
+                Limpar
+              </button>
+            </div>
+          </div>
+
+          {/* Tabela com abas Notas vs Itens */}
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('notas')}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    activeTab === 'notas'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Notas Fiscais ({filteredInvoices.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('itens')}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    activeTab === 'itens'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Itens Detalhados ({filteredItems.length})
+                </button>
+              </div>
+
+              <div className="relative flex-1 max-w-sm">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por emitente, CNPJ, NF, NCM, produto..."
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-8 pl-9 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-1 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              {activeTab === 'notas' ? (
+                <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-3">Data</th>
+                      <th className="px-4 py-3">Nº / Série</th>
+                      <th className="px-4 py-3">Emitente</th>
+                      <th className="px-4 py-3">Destinatário</th>
+                      <th className="px-4 py-3 text-right">Tributos</th>
+                      <th className="px-4 py-3 text-right">Total NF</th>
+                      <th className="px-3 py-3 text-center">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredInvoices.map((n) => (
+                      <tr key={n.id} className="hover:bg-slate-50/70">
+                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-600">
+                          {n.dataEmissao}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className="font-semibold text-slate-900">{n.numero}</span>
+                          <span className="ml-1.5 text-xs text-slate-400">Sér. {n.serie}</span>
+                          <div className="text-[11px] text-slate-400">{n.modelo}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-900">{n.emitenteNome}</div>
+                          <div className="text-xs text-slate-500">
+                            {n.emitenteCnpj} • {n.emitenteUf}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-700">{n.destinatarioNome}</div>
+                          <div className="text-xs text-slate-400">{n.destinatarioDoc}</div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                          {formatBRL(n.valorTributosTotal)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-emerald-700">
+                          {formatBRL(n.valorTotal)}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setInvoices((prev) => prev.filter((item) => item.id !== n.id))
+                            }
+                            className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            title="Remover esta nota"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-3">NF</th>
+                      <th className="px-4 py-3">Produto / Descrição</th>
+                      <th className="px-4 py-3">NCM</th>
+                      <th className="px-4 py-3">CFOP</th>
+                      <th className="px-4 py-3 text-right">Qtd.</th>
+                      <th className="px-4 py-3 text-right">Unitário</th>
+                      <th className="px-4 py-3 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredItems.map((it) => (
+                      <tr key={it.id} className="hover:bg-slate-50/70">
+                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-700">
+                          #{it.nfeNumero}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-900">{it.descricao}</div>
+                          <div className="text-xs text-slate-400">
+                            Cód.: {it.codigo} • {it.emitenteNome}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
+                          {it.ncm}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
+                          {it.cfop}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                          {it.quantidade} {it.unidade}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                          {formatBRL(it.valorUnitario)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
+                          {formatBRL(it.valorTotal)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="py-4">
+          <AdSlot slotId="utilia-nfe-abaixo-resumo" label="Publicidade" format="horizontal" />
+        </div>
+      )}
+
+      <RelatedTools currentToolId="xml-nfe-excel" />
+      <ToolFaq title="Dúvidas sobre XML de NF-e para Excel" items={NFE_FAQ} />
+    </div>
+  );
+}

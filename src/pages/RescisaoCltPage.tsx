@@ -1,0 +1,441 @@
+import {
+  BadgeCheck,
+  CalendarDays,
+  FileCheck2,
+  Info,
+  ShieldAlert,
+  Wallet,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AdSlot } from '../components/common/AdSlot';
+import { RelatedTools } from '../components/common/RelatedTools';
+import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolHeader } from '../components/common/ToolHeader';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { formatBRL } from '../utils/extrato/cleaner';
+import {
+  calculateRescisaoClt,
+  NoticeType,
+  RESCISAO_REASON_LABELS,
+  RescisaoReason,
+} from '../utils/tributario/rescisao';
+
+const RESCISAO_FAQ: FaqEntry[] = [
+  {
+    question: 'Quais verbas rescisórias têm desconto de INSS e IRRF?',
+    answer:
+      'Incide INSS e IRRF sobre o Saldo de Salário e, de forma separada (tributação exclusiva), sobre o 13º salário proporcional. Já o Aviso Prévio Indenizado, as Férias Vencidas/Proporcionais indenizadas + 1/3 constitucional e a Multa do FGTS são isentos de INSS e IRRF.',
+  },
+  {
+    question: 'Como funciona o aviso prévio proporcional (Lei 12.506/2011)?',
+    answer:
+      'Na demissão sem justa causa, o trabalhador tem direito a 30 dias de aviso prévio acrescidos de 3 dias por ano completo trabalhado na mesma empresa, até o limite máximo de 90 dias. A projeção do aviso também entra no cálculo de 13º e férias proporcionais.',
+  },
+  {
+    question: 'Qual a diferença entre demissão sem justa causa e acordo mútuo (Art. 484-A)?',
+    answer:
+      'No acordo mútuo, o empregado recebe metade (50%) do aviso prévio indenizado, multa de 20% sobre o FGTS (em vez de 40%), pode sacar até 80% do saldo do FGTS e não tem direito ao seguro-desemprego.',
+  },
+];
+
+function parseNumber(v: string): number {
+  const parsed = Number.parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.'));
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+}
+
+export function RescisaoCltPage() {
+  usePageMeta({
+    title: 'Calculadora de Rescisão CLT 2026 — FGTS, 40%, Férias e 13º | Utilia',
+    description:
+      'Calcule sua rescisão trabalhista CLT grátis: demissão sem justa causa, pedido de demissão, acordo mútuo ou justa causa, com saldo de salário, aviso prévio proporcional, férias + 1/3, 13º, INSS, IRRF e multa FGTS.',
+  });
+
+  const [grossSalary, setGrossSalary] = useState('5200');
+  const [admissionDate, setAdmissionDate] = useState('2023-03-10');
+  const [dismissalDate, setDismissalDate] = useState('2026-12-22');
+  const [reason, setReason] = useState<RescisaoReason>('sem-justa-causa');
+  const [noticeType, setNoticeType] = useState<NoticeType>('indenizado');
+  const [expiredVacations, setExpiredVacations] = useState<0 | 1 | 2>(0);
+  const [fgtsBalance, setFgtsBalance] = useState('');
+  const [dependents, setDependents] = useState('0');
+  const [applyIr2026, setApplyIr2026] = useState(true);
+  const [alreadyReceived13th, setAlreadyReceived13th] = useState(false);
+
+  const result = useMemo(
+    () =>
+      calculateRescisaoClt({
+        grossSalary: parseNumber(grossSalary),
+        admissionDate,
+        dismissalDate,
+        reason,
+        noticeType,
+        expiredVacationsCount: expiredVacations,
+        fgtsBalance: parseNumber(fgtsBalance),
+        dependents: Math.floor(parseNumber(dependents)),
+        applyIr2026Exemption: applyIr2026,
+        alreadyReceivedYearThirteenth: alreadyReceived13th,
+      }),
+    [
+      grossSalary,
+      admissionDate,
+      dismissalDate,
+      reason,
+      noticeType,
+      expiredVacations,
+      fgtsBalance,
+      dependents,
+      applyIr2026,
+      alreadyReceived13th,
+    ],
+  );
+
+  const showNoticeSelector =
+    reason === 'sem-justa-causa' || reason === 'acordo-mutuo' || reason === 'pedido-demissao';
+
+  return (
+    <div>
+      <ToolHeader
+        category="Tributário & Renda"
+        title="Calculadora de"
+        highlight="Rescisão CLT"
+        description="Simule todas as verbas rescisórias (saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF e multa de 40% ou 20% do FGTS) direto no navegador."
+      />
+
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Formulário */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+            <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+                <FileCheck2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Dados do contrato</h2>
+                <p className="text-xs text-slate-500">Cálculo instantâneo em tempo real</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Último Salário Bruto Mensal (R$)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={grossSalary}
+                  onChange={(e) => setGrossSalary(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Data de Admissão
+                  </label>
+                  <input
+                    type="date"
+                    value={admissionDate}
+                    onChange={(e) => setAdmissionDate(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Data de Demissão
+                  </label>
+                  <input
+                    type="date"
+                    value={dismissalDate}
+                    onChange={(e) => setDismissalDate(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Motivo da Rescisão
+                </label>
+                <select
+                  value={reason}
+                  onChange={(e) => {
+                    const next = e.target.value as RescisaoReason;
+                    setReason(next);
+                    if (next === 'pedido-demissao') setNoticeType('trabalhado');
+                    else setNoticeType('indenizado');
+                  }}
+                  className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                >
+                  {(Object.keys(RESCISAO_REASON_LABELS) as RescisaoReason[]).map((k) => (
+                    <option key={k} value={k}>
+                      {RESCISAO_REASON_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {showNoticeSelector && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Aviso Prévio
+                  </label>
+                  <select
+                    value={noticeType}
+                    onChange={(e) => setNoticeType(e.target.value as NoticeType)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                  >
+                    {reason === 'pedido-demissao' ? (
+                      <>
+                        <option value="trabalhado">Trabalhado ou dispensado pela empresa</option>
+                        <option value="nao-cumprido">Não cumprido (descontado pela empresa)</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="indenizado">
+                          Indenizado pela empresa ({result.noticeDays} dias)
+                        </option>
+                        <option value="trabalhado">Trabalhado pelo empregado</option>
+                      </>
+                    )}
+                  </select>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Férias vencidas?
+                  </label>
+                  <select
+                    value={expiredVacations}
+                    onChange={(e) => setExpiredVacations(Number(e.target.value) as 0 | 1 | 2)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                  >
+                    <option value={0}>Não possuo</option>
+                    <option value={1}>Sim (1 período)</option>
+                    <option value={2}>Sim (2 períodos)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Dependentes (IRRF)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="15"
+                    value={dependents}
+                    onChange={(e) => setDependents(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Saldo atual do FGTS (opcional)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={fgtsBalance}
+                  onChange={(e) => setFgtsBalance(e.target.value)}
+                  placeholder="Deixe vazio para estimativa automática (8%/mês)"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={alreadyReceived13th}
+                    onChange={(e) => setAlreadyReceived13th(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Já recebi o 13º salário deste ano
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={applyIr2026}
+                    onChange={(e) => setApplyIr2026(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Aplicar regra IRRF 2026 (isento até R$ 5.000)
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Resultado */}
+          <div className="space-y-5 lg:col-span-7">
+            {result.datesInverted && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"
+              >
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <span>
+                  A data de demissão está anterior à data de admissão. Ajuste as datas ao lado para
+                  um cálculo preciso.
+                </span>
+              </div>
+            )}
+            {/* Banner de Totais */}
+            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5 text-emerald-400" />
+                  Tempo de casa: <strong>{result.fullYearsWorked} ano(s)</strong> (~
+                  {result.totalMonthsApprox} meses)
+                </span>
+                {result.hasUnemploymentInsurance ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-semibold text-emerald-300">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    Direito a Seguro-Desemprego*
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-slate-300">
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                    Sem Seguro-Desemprego
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
+                    Líquido a receber na rescisão
+                  </span>
+                  <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums">
+                    {formatBRL(result.netRescisao)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Proventos {formatBRL(result.totalProventos)} − Descontos{' '}
+                    {formatBRL(result.totalDescontos)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-white/10 p-4 border border-white/10">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span>Total com Saque FGTS</span>
+                    <Wallet className="h-4 w-4 text-emerald-400" />
+                  </div>
+                  <p className="mt-1 text-2xl font-bold text-white tabular-nums">
+                    {formatBRL(result.totalWithFgts)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-300">
+                    {result.fgtsWithdrawable > 0
+                      ? `Inclui ${formatBRL(result.fgtsWithdrawable)} de FGTS${
+                          result.fgtsPenaltyRate > 0
+                            ? ` (c/ multa ${result.fgtsPenaltyRate}%: ${formatBRL(result.fgtsPenaltyAmount)})`
+                            : ''
+                        }`
+                      : 'Sem saque de FGTS neste motivo de rescisão'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Demonstrativo TRCT */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-5 py-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Demonstrativo das Verbas Rescisórias
+                </h3>
+                <span className="text-[11px] font-medium text-slate-500">
+                  {result.items.length} rubricas
+                </span>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {result.items.map((item) => {
+                  const isDiscount = item.kind === 'desconto';
+                  return (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between gap-4 px-5 py-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium text-slate-900">{item.label}</p>
+                        <p className="text-xs text-slate-400">{item.detail}</p>
+                      </div>
+                      <span
+                        className={`whitespace-nowrap font-semibold tabular-nums ${
+                          isDiscount ? 'text-rose-600' : 'text-emerald-700'
+                        }`}
+                      >
+                        {isDiscount ? '-' : '+'}
+                        {formatBRL(item.amount)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="border-t border-slate-200 bg-slate-50/60 px-5 py-3.5 text-sm">
+                <div className="flex justify-between font-bold text-slate-900">
+                  <span>Valor Líquido da Rescisão (TRCT)</span>
+                  <span className="text-emerald-700 tabular-nums">
+                    {formatBRL(result.netRescisao)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Bloco FGTS detalhado */}
+            {result.fgtsWithdrawable > 0 && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs text-xs space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Estimativa de FGTS ({fgtsBalance ? 'saldo informado' : 'saldo estimado a 8%/mês'})
+                </h3>
+                <div className="flex justify-between text-slate-600">
+                  <span>Base FGTS acumulada + depósito da rescisão</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    {formatBRL(result.fgtsEstimatedBalance)}
+                  </span>
+                </div>
+                {result.fgtsPenaltyRate > 0 && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>Multa rescisória ({result.fgtsPenaltyRate}%)</span>
+                    <span className="font-semibold text-emerald-700 tabular-nums">
+                      +{formatBRL(result.fgtsPenaltyAmount)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-slate-100 pt-2 font-bold text-slate-900">
+                  <span>
+                    Valor liberado para saque{' '}
+                    {reason === 'acordo-mutuo' ? '(80% no acordo mútuo)' : '(100%)'}
+                  </span>
+                  <span className="text-emerald-700 tabular-nums">
+                    {formatBRL(result.fgtsWithdrawable)}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <AdSlot slotId="utilia-rescisao-abaixo-resumo" label="Publicidade" format="horizontal" />
+
+        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <span>
+            *Cálculo estimativo baseado na CLT. Médias de horas extras, comissões, adicional
+            noturno/insalubridade e convenções coletivas podem alterar os valores finais do TRCT.
+          </span>
+        </p>
+      </div>
+
+      <RelatedTools currentToolId="rescisao-clt" />
+      <ToolFaq title="Dúvidas sobre Cálculo de Rescisão CLT" items={RESCISAO_FAQ} />
+    </div>
+  );
+}

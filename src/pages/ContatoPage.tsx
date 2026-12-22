@@ -1,0 +1,145 @@
+import { CheckCircle2, Copy, Mail, MessageSquare, Send } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import { SITE_CONTACT_EMAIL, SITE_NAME } from '../data/siteConfig';
+import { usePageMeta } from '../hooks/usePageMeta';
+
+const SUBJECT_OPTIONS = [
+  'Sugestão de nova ferramenta',
+  'Reportar erro ou formato de banco/XML',
+  'Dúvida sobre privacidade ou LGPD',
+  'Parcerias ou contato geral',
+];
+
+export function ContatoPage() {
+  usePageMeta({
+    title: `Contato | ${SITE_NAME}`,
+    description:
+      'Entre em contato com a Utilia para sugerir novas ferramentas, reportar problemas em arquivos OFX/CSV/XML ou tirar dúvidas sobre privacidade.',
+    canonicalPath: '/contato',
+  });
+
+  const [subject, setSubject] = useState(SUBJECT_OPTIONS[0]);
+  const [message, setMessage] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const handleOpenEmail = (e: FormEvent) => {
+    e.preventDefault();
+    const mailtoSubject = encodeURIComponent(`[${SITE_NAME}] ${subject}`);
+    const mailtoBody = encodeURIComponent(
+      message.trim() || 'Olá, equipe da Utilia! Gostaria de falar sobre...',
+    );
+    window.location.href = `mailto:${SITE_CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_CONTACT_EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 3000);
+    } catch {
+      // Fallback ignored if clipboard API unavailable
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl py-10">
+      <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        <MessageSquare className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+        <span>Feedback e sugestões</span>
+      </div>
+
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        Fale com a <span className="text-emerald-600">{SITE_NAME}</span>
+      </h1>
+      <p className="mt-3 text-base leading-relaxed text-slate-600">
+        Quer sugerir uma nova calculadora ou conversor, reportar um formato diferente de extrato
+        bancário/XML ou tirar dúvidas sobre privacidade? Será um prazer ouvir você.
+      </p>
+
+      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+            <Mail className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h2 className="mt-4 text-base font-bold text-slate-900">E-mail direto</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+            Como a {SITE_NAME} não possui servidor nem banco de dados de usuários, o contato é feito
+            diretamente via e-mail — sem coleta oculta de informações.
+          </p>
+
+          <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <a
+              href={`mailto:${SITE_CONTACT_EMAIL}`}
+              className="truncate text-xs font-semibold text-emerald-700 hover:underline"
+            >
+              {SITE_CONTACT_EMAIL}
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700"
+            >
+              {copied ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  Copiado
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  Copiar
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="mt-5 rounded-xl bg-emerald-50/70 p-3.5 text-xs leading-relaxed text-emerald-900 border border-emerald-100">
+            <strong>Dica para reportar erros:</strong> nunca anexe extratos ou documentos pessoais
+            reais — basta informar o nome do banco ou descrever o erro encontrado.
+          </div>
+        </div>
+
+        <form
+          onSubmit={handleOpenEmail}
+          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-7 space-y-4"
+        >
+          <h2 className="text-base font-bold text-slate-900">Preparar mensagem</h2>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Assunto</label>
+            <select
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:outline-none"
+            >
+              {SUBJECT_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Mensagem</label>
+            <textarea
+              rows={5}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Descreva sua sugestão de ferramenta, dúvida ou melhoria..."
+              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700"
+          >
+            <Send className="h-4 w-4" />
+            Abrir no meu aplicativo de e-mail
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
