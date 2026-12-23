@@ -1,0 +1,295 @@
+import { Calendar, Check, Copy, Gift, Info } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AdSlot } from '../components/common/AdSlot';
+import { RelatedTools } from '../components/common/RelatedTools';
+import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
+import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { formatBRL } from '../utils/extrato/cleaner';
+import { calculateDecimoTerceiro } from '../utils/tributario/decimoTerceiro';
+
+const DECIMO_FAQ: FaqEntry[] = [
+  {
+    question: 'Por que a 2ª parcela do 13º salário é menor do que a 1ª?',
+    answer:
+      'Porque a 1ª parcela (paga até 30 de novembro) equivale a 50% do valor bruto sem nenhum desconto. Já na 2ª parcela (paga até 20 de dezembro) são descontados integralmente o INSS e o IRRF calculados sobre o valor total do 13º.',
+  },
+  {
+    question: 'Como saber quantos meses (avos) trabalhei no ano?',
+    answer:
+      'Cada mês em que você trabalhou pelo menos 15 dias conta como 1/12 avo de 13º salário. Quem trabalhou o ano inteiro recebe 12/12.',
+  },
+  {
+    question: 'O 13º salário tem tributação separada do salário mensal?',
+    answer:
+      'Sim! Tanto o INSS quanto o IRRF do 13º são calculados em separado (tributação exclusiva na fonte), sem somar com o salário normal de dezembro.',
+  },
+];
+
+function parseNum(v: string): number {
+  const n = Number.parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+export function DecimoTerceiroPage() {
+  usePageMeta({
+    title: 'Calculadora de 13º Salário 2026 — 1ª e 2ª Parcela, INSS e IRRF | Utilia',
+    description:
+      'Calcule seu 13º salário líquido grátis (integral ou proporcional): veja exatamente quanto cai na 1ª parcela (novembro) e na 2ª parcela (dezembro) com INSS e IRRF 2026.',
+  });
+
+  const [grossSalary, setGrossSalary] = useState('5000');
+  const [monthsWorked, setMonthsWorked] = useState('12');
+  const [averageExtras, setAverageExtras] = useState('0');
+  const [dependents, setDependents] = useState('0');
+  const [applyIr2026, setApplyIr2026] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const result = useMemo(
+    () =>
+      calculateDecimoTerceiro({
+        grossSalary: parseNum(grossSalary),
+        monthsWorked: Number(monthsWorked) || 12,
+        averageExtras: parseNum(averageExtras),
+        dependents: Math.floor(parseNum(dependents)),
+        applyIr2026Exemption: applyIr2026,
+      }),
+    [grossSalary, monthsWorked, averageExtras, dependents, applyIr2026],
+  );
+
+  const handleCopySummary = async () => {
+    const lines = [
+      'Cálculo de 13º Salário 2026 — Utilia',
+      `• Base: ${formatBRL(result.baseSalary)} (${result.monthsWorked}/12 avos) → Bruto: ${formatBRL(result.totalGross)}`,
+      `• 1ª Parcela (até 30/nov): ${formatBRL(result.firstInstallment)}`,
+      `• 2ª Parcela (até 20/dez): ${formatBRL(result.secondInstallment)}`,
+      `• Descontos (INSS ${formatBRL(result.inss)} + IRRF ${formatBRL(result.irrf)}): -${formatBRL(result.totalDiscounts)}`,
+      `• Total Líquido do 13º: ${formatBRL(result.totalNet)}`,
+      'Simulado em https://useutilia.com.br/ferramentas/decimo-terceiro',
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  return (
+    <div>
+      <ToolHeader
+        category="Tributário & Renda"
+        title="Calculadora de"
+        highlight="13º Salário 2026"
+        description="Descubra o valor exato da 1ª parcela (sem descontos) e da 2ª parcela (com INSS e IRRF 2026) do seu décimo terceiro integral ou proporcional."
+      />
+
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Formulário */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+            <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+                <Gift className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Dados do 13º salário</h2>
+                <p className="text-xs text-slate-500">Integral (12/12) ou proporcional</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Salário Bruto Mensal (R$)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={grossSalary}
+                  onChange={(e) => setGrossSalary(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Meses trabalhados no ano
+                  </label>
+                  <select
+                    value={monthsWorked}
+                    onChange={(e) => setMonthsWorked(e.target.value)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                  >
+                    {Array.from({ length: 12 }, (_, i) => 12 - i).map((m) => (
+                      <option key={m} value={m}>
+                        {m} {m === 1 ? 'mês' : 'meses'} ({m}/12)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Dependentes (IRRF)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="15"
+                    value={dependents}
+                    onChange={(e) => setDependents(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Média de horas extras / comissões (R$, opcional)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="50"
+                  value={averageExtras}
+                  onChange={(e) => setAverageExtras(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2 pt-1 text-xs font-medium text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={applyIr2026}
+                  onChange={(e) => setApplyIr2026(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                />
+                Aplicar regra IRRF 2026 (isento até R$ 5.000)
+              </label>
+            </div>
+          </div>
+
+          {/* Resultado */}
+          <div className="space-y-5 lg:col-span-7">
+            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <span>
+                  13º Salário ({result.monthsWorked}/12 avos) • Bruto {formatBRL(result.totalGross)}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-300" />
+                      Copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-emerald-300" />
+                      Copiar resumo
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="mt-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
+                  Total Líquido do 13º Salário
+                </span>
+                <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
+                  {formatBRL(result.totalNet)}
+                </p>
+              </div>
+
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-white/10 bg-white/10 p-4">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span>1ª Parcela (até 30/nov)</span>
+                    <Calendar className="h-3.5 w-3.5 text-emerald-300" />
+                  </div>
+                  <p className="mt-1.5 text-2xl font-bold text-white tabular-nums">
+                    {formatBRL(result.firstInstallment)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-300">50% do bruto • Sem descontos</p>
+                </div>
+
+                <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
+                  <div className="flex items-center justify-between text-xs text-emerald-200">
+                    <span>2ª Parcela (até 20/dez)</span>
+                    <Calendar className="h-3.5 w-3.5 text-emerald-300" />
+                  </div>
+                  <p className="mt-1.5 text-2xl font-bold text-emerald-300 tabular-nums">
+                    {formatBRL(result.secondInstallment)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-emerald-100/80">
+                    Já com INSS e IRRF descontados
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Tabela de descontos */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+                Detalhamento de Proventos e Descontos
+              </div>
+              <div className="divide-y divide-slate-100 text-sm">
+                <div className="flex justify-between px-5 py-3">
+                  <span className="text-slate-700">
+                    13º Salário Bruto ({result.monthsWorked}/12)
+                  </span>
+                  <span className="font-semibold text-emerald-700 tabular-nums">
+                    +{formatBRL(result.totalGross)}
+                  </span>
+                </div>
+                <div className="flex justify-between px-5 py-3">
+                  <span className="text-slate-700">Desconto INSS (tributação exclusiva)</span>
+                  <span className="font-semibold text-rose-600 tabular-nums">
+                    -{formatBRL(result.inss)}
+                  </span>
+                </div>
+                <div className="flex justify-between px-5 py-3">
+                  <span className="text-slate-700">
+                    Desconto IRRF{' '}
+                    {result.irrf === 0 ? '(isento)' : `(redutor 2026: ${formatBRL(result.irrf2026Reduction)})`}
+                  </span>
+                  <span className="font-semibold text-rose-600 tabular-nums">
+                    -{formatBRL(result.irrf)}
+                  </span>
+                </div>
+                <div className="flex justify-between bg-slate-50/60 px-5 py-3.5 font-bold text-slate-900">
+                  <span>Total Líquido (1ª + 2ª Parcela)</span>
+                  <span className="text-emerald-700 tabular-nums">
+                    {formatBRL(result.totalNet)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <AdSlot slotId="utilia-13-abaixo-resumo" label="Publicidade" format="horizontal" />
+
+        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <span>
+            Se você já recebeu a 1ª parcela adiantada nas férias, na data de dezembro receberá
+            apenas o valor correspondente à 2ª parcela acima.
+          </span>
+        </p>
+      </div>
+
+      <ToolGuide guide={TOOL_GUIDES['decimo-terceiro']} />
+      <RelatedTools currentToolId="decimo-terceiro" />
+      <ToolFaq title="Dúvidas sobre o 13º Salário" items={DECIMO_FAQ} />
+    </div>
+  );
+}

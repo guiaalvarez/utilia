@@ -281,4 +281,98 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
       },
     ],
   },
+
+  'ferias-clt': {
+    title: 'Como funciona o cálculo de Férias CLT e o abono pecuniário',
+    intro:
+      'Entenda como o adicional de 1/3 constitucional, a venda de 10 dias (abono pecuniário), o adiantamento do 13º salário e os descontos de INSS e IRRF 2026 afetam o valor líquido das suas férias.',
+    sections: [
+      {
+        heading: 'Componentes do cálculo de férias na CLT',
+        bullets: [
+          {
+            label: 'Remuneração dos dias gozados + 1/3 constitucional',
+            text: 'Você recebe o salário proporcional aos dias de descanso (30, 20, 15 ou 14 dias) acrescido de um terço (33,33%) garantido pela Constituição. INSS e IRRF incidem sobre essa soma.',
+          },
+          {
+            label: 'Abono pecuniário (vender 10 dias)',
+            text: 'Pelo Art. 143 da CLT, o trabalhador pode converter até 1/3 das férias (10 dias) em dinheiro. Tanto os 10 dias vendidos quanto o 1/3 sobre esse abono são isentos de INSS e Imposto de Renda.',
+          },
+          {
+            label: 'Adiantamento da 1ª parcela do 13º',
+            text: 'Ao pedir o adiantamento de 50% do 13º nas férias, esse valor entra sem descontos agora — os descontos do 13º só ocorrem na 2ª parcela em dezembro.',
+          },
+        ],
+      },
+      {
+        heading: 'Regras de fracionamento e prazo de pagamento',
+        paragraphs: [
+          'Com a Reforma Trabalhista, as férias de 30 dias podem ser divididas em até 3 períodos (desde que um deles tenha pelo menos 14 dias corridos e os demais não sejam inferiores a 5 dias cada). O depósito deve ocorrer até 2 dias antes do início das férias.',
+        ],
+      },
+    ],
+  },
+
+  'decimo-terceiro': {
+    title: 'Guia do 13º Salário 2026: parcelas, datas e descontos',
+    intro:
+      'Veja exatamente como calcular o décimo terceiro integral ou proporcional, quais são os prazos legais das duas parcelas e por que os descontos se concentram em dezembro.',
+    sections: [
+      {
+        heading: 'Calendário e regra das duas parcelas (Lei 4.090/1962)',
+        table: {
+          headers: ['Parcela', 'Prazo legal', 'Como é calculada'],
+          rows: [
+            ['1ª Parcela', 'Entre 1º de fevereiro e 30 de novembro', '50% do valor bruto proporcional (sem descontos de INSS/IRRF)'],
+            ['2ª Parcela', 'Até 20 de dezembro', '50% restantes menos o INSS e o IRRF calculados sobre o total bruto do 13º'],
+          ],
+        },
+      },
+      {
+        heading: 'Como contar os avos (meses trabalhados) e horas extras',
+        bullets: [
+          {
+            label: 'Regra dos 15 dias',
+            text: 'Qualquer mês do ano em que você tenha trabalhado 15 dias ou mais garante 1/12 avo de 13º salário.',
+          },
+          {
+            label: 'Médias variáveis',
+            text: 'Horas extras habituais, adicional noturno, insalubridade, periculosidade e comissões entram na média usada como base de cálculo do 13º.',
+          },
+          {
+            label: 'Tributação exclusiva em 2026',
+            text: 'INSS e IRRF incidem sobre o 13º em separado do salário normal de dezembro, aplicando também a regra de isenção de IRRF até R$ 5.000 em 2026.',
+          },
+        ],
+      },
+    ],
+  },
+
+  'juros-compostos': {
+    title: 'Como funcionam os Juros Compostos nos investimentos',
+    intro:
+      'Entenda a fórmula dos juros sobre juros, a diferença entre taxa nominal e taxa equivalente composta e o papel do tempo e dos aportes mensais na construção de patrimônio.',
+    sections: [
+      {
+        heading: 'A fórmula dos juros compostos e o efeito bola de neve',
+        paragraphs: [
+          'Nos juros compostos, o rendimento de cada mês passa a integrar o saldo principal e também gera juros nos meses seguintes. Por isso, quanto maior o prazo (10, 15 ou 20 anos), maior é a fatia do patrimônio final formada exclusivamente por rendimentos — superando com folga o total que saiu do seu bolso.',
+        ],
+        bullets: [
+          {
+            label: 'Taxa anual equivalente composta',
+            text: 'No mercado financeiro brasileiro (Tesouro Direto, CDB, LCI/LCA), 12% ao ano não é 12% ÷ 12 = 1% ao mês, mas sim (1,12)^(1/12) − 1 ≈ 0,9489% ao mês. Nossa calculadora aplica a conversão exata.',
+          },
+          {
+            label: 'Aportes mensais constantes',
+            text: 'Mesmo começando com pouco capital inicial, investir um valor fixo todos os meses acelera drasticamente a curva exponencial no médio e longo prazo.',
+          },
+          {
+            label: 'Renda passiva estimada',
+            text: 'O indicador de renda mensal mostra quanto o patrimônio final renderia por mês mantendo a mesma taxa — útil para planejar independência financeira ou aposentadoria complementar.',
+          },
+        ],
+      },
+    ],
+  },
 };

@@ -4,8 +4,11 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
 import { CltVsPjPage } from './pages/CltVsPjPage';
 import { ContatoPage } from './pages/ContatoPage';
+import { DecimoTerceiroPage } from './pages/DecimoTerceiroPage';
+import { FeriasCltPage } from './pages/FeriasCltPage';
 import { GeradorReciboPage } from './pages/GeradorReciboPage';
 import { HomePage } from './pages/HomePage';
+import { JurosCompostosPage } from './pages/JurosCompostosPage';
 import { LimpaExtratoPage } from './pages/LimpaExtratoPage';
 import { PdfPrivadoPage } from './pages/PdfPrivadoPage';
 import { PrivacidadePage } from './pages/PrivacidadePage';
@@ -32,6 +35,9 @@ export default function App() {
         <Route path="/ferramentas/xml-nfe-excel" element={<XmlNfePage />} />
         <Route path="/ferramentas/clt-vs-pj" element={<CltVsPjPage />} />
         <Route path="/ferramentas/rescisao-clt" element={<RescisaoCltPage />} />
+        <Route path="/ferramentas/ferias-clt" element={<FeriasCltPage />} />
+        <Route path="/ferramentas/decimo-terceiro" element={<DecimoTerceiroPage />} />
+        <Route path="/ferramentas/juros-compostos" element={<JurosCompostosPage />} />
         <Route path="/ferramentas/pdf-privado" element={<PdfPrivadoPage />} />
         <Route path="/ferramentas/gerador-recibo-pdf" element={<GeradorReciboPage />} />
         <Route path="/sobre" element={<SobrePage />} />

@@ -1,0 +1,383 @@
+import { Check, Copy, Info, Sun, Wallet } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AdSlot } from '../components/common/AdSlot';
+import { RelatedTools } from '../components/common/RelatedTools';
+import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
+import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { formatBRL } from '../utils/extrato/cleaner';
+import { calculateFeriasClt } from '../utils/tributario/ferias';
+
+const FERIAS_FAQ: FaqEntry[] = [
+  {
+    question: 'Vender 10 dias de férias (abono pecuniário) tem desconto de INSS ou IRRF?',
+    answer:
+      'Não! Tanto o valor dos 10 dias vendidos quanto o 1/3 constitucional sobre o abono pecuniário são totalmente isentos de INSS e de Imposto de Renda (IRRF), aumentando o valor líquido recebido.',
+  },
+  {
+    question: 'Quando a empresa deve depositar o pagamento das férias?',
+    answer:
+      'Pelo Art. 145 da CLT, o pagamento das férias (incluindo o 1/3 constitucional e eventual abono pecuniário) deve ser feito até 2 dias antes do início do período de descanso.',
+  },
+  {
+    question: 'Posso adiantar a 1ª parcela do 13º salário junto com as férias?',
+    answer:
+      'Sim. O empregado pode solicitar o adiantamento de 50% do 13º salário por escrito até janeiro do ano correspondente (ou conforme política do RH). Essa 1ª parcela não sofre descontos de INSS/IRRF no momento das férias.',
+  },
+];
+
+function parseNum(v: string): number {
+  const n = Number.parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+export function FeriasCltPage() {
+  usePageMeta({
+    title: 'Calculadora de Férias CLT 2026 — 1/3, Abono Pecuniário, INSS e IRRF | Utilia',
+    description:
+      'Calcule suas férias CLT grátis em segundos: 30 ou 20 dias, venda de 10 dias (abono pecuniário isento), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026.',
+  });
+
+  const [grossSalary, setGrossSalary] = useState('4800');
+  const [vacationDays, setVacationDays] = useState('30');
+  const [sellTenDays, setSellTenDays] = useState(false);
+  const [advance13th, setAdvance13th] = useState(false);
+  const [averageExtras, setAverageExtras] = useState('0');
+  const [dependents, setDependents] = useState('0');
+  const [applyIr2026, setApplyIr2026] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const result = useMemo(
+    () =>
+      calculateFeriasClt({
+        grossSalary: parseNum(grossSalary),
+        vacationDays: Number(vacationDays) || 30,
+        sellTenDays,
+        advanceFirstThirteenth: advance13th,
+        averageExtras: parseNum(averageExtras),
+        dependents: Math.floor(parseNum(dependents)),
+        applyIr2026Exemption: applyIr2026,
+      }),
+    [grossSalary, vacationDays, sellTenDays, advance13th, averageExtras, dependents, applyIr2026],
+  );
+
+  const handleCopySummary = async () => {
+    const lines = [
+      'Cálculo de Férias CLT 2026 — Utilia',
+      `• Salário base: ${formatBRL(result.baseSalary)} | Dias de descanso: ${result.effectiveVacationDays}d${
+        result.soldDays > 0 ? ` (+ ${result.soldDays}d vendidos)` : ''
+      }`,
+      `• Férias + 1/3: ${formatBRL(result.taxableBase)}`,
+      result.abonoPecuniario > 0
+        ? `• Abono pecuniário + 1/3 (isento): ${formatBRL(result.abonoPecuniario + result.abonoOneThird)}`
+        : '',
+      result.thirteenthAdvance > 0
+        ? `• Adiantamento 1ª parc. 13º: ${formatBRL(result.thirteenthAdvance)}`
+        : '',
+      `• Descontos (INSS + IRRF): -${formatBRL(result.totalDiscounts)}`,
+      `• Total Líquido a Receber: ${formatBRL(result.netTotal)}`,
+      'Simulado em https://useutilia.com.br/ferramentas/ferias-clt',
+    ].filter(Boolean);
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  return (
+    <div>
+      <ToolHeader
+        category="Tributário & Renda"
+        title="Calculadora de"
+        highlight="Férias CLT 2026"
+        description="Simule o valor líquido das suas férias com 1/3 constitucional, venda de 10 dias (abono pecuniário), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026."
+      />
+
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Formulário */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+            <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+                <Sun className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Dados das férias</h2>
+                <p className="text-xs text-slate-500">Atualização automática em tempo real</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Salário Bruto Mensal (R$)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={grossSalary}
+                  onChange={(e) => setGrossSalary(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Dias de férias
+                  </label>
+                  <select
+                    value={sellTenDays ? '20' : vacationDays}
+                    disabled={sellTenDays}
+                    onChange={(e) => setVacationDays(e.target.value)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 disabled:bg-slate-100"
+                  >
+                    <option value="30">30 dias</option>
+                    <option value="20">20 dias</option>
+                    <option value="15">15 dias</option>
+                    <option value="14">14 dias</option>
+                    <option value="10">10 dias</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Dependentes (IRRF)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="15"
+                    value={dependents}
+                    onChange={(e) => setDependents(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Média de horas extras / adicionais (R$, opcional)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="50"
+                  value={averageExtras}
+                  onChange={(e) => setAverageExtras(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={sellTenDays}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setSellTenDays(checked);
+                      if (checked) setVacationDays('20');
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Vender 10 dias (Abono Pecuniário — isento de IR/INSS)
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={advance13th}
+                    onChange={(e) => setAdvance13th(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Adiantar 1ª parcela do 13º salário (50%)
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={applyIr2026}
+                    onChange={(e) => setApplyIr2026(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Aplicar regra IRRF 2026 (isento até R$ 5.000)
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Resultado */}
+          <div className="space-y-5 lg:col-span-7">
+            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+                <span>
+                  {result.effectiveVacationDays} dias de descanso
+                  {result.soldDays > 0 ? ` + ${result.soldDays} dias vendidos` : ''}
+                </span>
+                <Wallet className="h-4 w-4 text-emerald-400" />
+              </div>
+
+              <div className="mt-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
+                  Valor Líquido a Receber nas Férias
+                </span>
+                <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
+                  {formatBRL(result.netTotal)}
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Bruto total {formatBRL(result.totalGross)} − Descontos{' '}
+                  {formatBRL(result.totalDiscounts)}
+                </p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                <span className="text-[11px] text-slate-400">
+                  Pagamento até 2 dias antes do início das férias
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-300" />
+                      Resumo copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-emerald-300" />
+                      Copiar resumo (WhatsApp)
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Demonstrativo detalhado */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+                Demonstrativo de Férias
+              </div>
+
+              <div className="divide-y divide-slate-100 text-sm">
+                <div className="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p className="font-medium text-slate-900">
+                      Férias ({result.effectiveVacationDays} dias)
+                    </p>
+                    <p className="text-xs text-slate-400">Base: {formatBRL(result.baseSalary)}</p>
+                  </div>
+                  <span className="font-semibold text-emerald-700 tabular-nums">
+                    +{formatBRL(result.vacationGross)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p className="font-medium text-slate-900">Adicional de 1/3 constitucional</p>
+                    <p className="text-xs text-slate-400">Sobre os dias gozados</p>
+                  </div>
+                  <span className="font-semibold text-emerald-700 tabular-nums">
+                    +{formatBRL(result.vacationOneThird)}
+                  </span>
+                </div>
+
+                {result.abonoPecuniario > 0 && (
+                  <>
+                    <div className="flex items-center justify-between px-5 py-3">
+                      <div>
+                        <p className="font-medium text-slate-900">Abono Pecuniário (10 dias)</p>
+                        <p className="text-xs text-slate-400">Isento de INSS e IRRF</p>
+                      </div>
+                      <span className="font-semibold text-emerald-700 tabular-nums">
+                        +{formatBRL(result.abonoPecuniario)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between px-5 py-3">
+                      <div>
+                        <p className="font-medium text-slate-900">1/3 sobre Abono Pecuniário</p>
+                        <p className="text-xs text-slate-400">Isento de INSS e IRRF</p>
+                      </div>
+                      <span className="font-semibold text-emerald-700 tabular-nums">
+                        +{formatBRL(result.abonoOneThird)}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {result.thirteenthAdvance > 0 && (
+                  <div className="flex items-center justify-between px-5 py-3">
+                    <div>
+                      <p className="font-medium text-slate-900">Adiantamento 1ª parcela 13º</p>
+                      <p className="text-xs text-slate-400">50% do salário base (sem descontos)</p>
+                    </div>
+                    <span className="font-semibold text-emerald-700 tabular-nums">
+                      +{formatBRL(result.thirteenthAdvance)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p className="font-medium text-slate-900">Desconto INSS</p>
+                    <p className="text-xs text-slate-400">
+                      Sobre Férias + 1/3 ({formatBRL(result.taxableBase)})
+                    </p>
+                  </div>
+                  <span className="font-semibold text-rose-600 tabular-nums">
+                    -{formatBRL(result.inss)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p className="font-medium text-slate-900">Desconto IRRF</p>
+                    <p className="text-xs text-slate-400">
+                      {result.irrf === 0
+                        ? 'Isento na faixa informada'
+                        : `Redutor 2026 aplicado: ${formatBRL(result.irrf2026Reduction)}`}
+                    </p>
+                  </div>
+                  <span className="font-semibold text-rose-600 tabular-nums">
+                    -{formatBRL(result.irrf)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-200 bg-slate-50/60 px-5 py-3.5 text-sm">
+                <div className="flex justify-between font-bold text-slate-900">
+                  <span>Total Líquido das Férias</span>
+                  <span className="text-emerald-700 tabular-nums">
+                    {formatBRL(result.netTotal)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <AdSlot slotId="utilia-ferias-abaixo-resumo" label="Publicidade" format="horizontal" />
+
+        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <span>
+            Simulação estimativa pela CLT. Descontos específicos do holerite (como pensão
+            alimentícia, empréstimo consignado ou coparticipação) podem alterar o valor final.
+          </span>
+        </p>
+      </div>
+
+      <ToolGuide guide={TOOL_GUIDES['ferias-clt']} />
+      <RelatedTools currentToolId="ferias-clt" />
+      <ToolFaq title="Dúvidas sobre Cálculo de Férias CLT" items={FERIAS_FAQ} />
+    </div>
+  );
+}

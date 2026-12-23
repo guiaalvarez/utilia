@@ -1,4 +1,15 @@
-import { ArrowRight, Calculator, FileCheck2, FileCode2, FileSpreadsheet, FileText, Receipt } from 'lucide-react';
+import {
+  ArrowRight,
+  Calculator,
+  FileCheck2,
+  FileCode2,
+  FileSpreadsheet,
+  FileText,
+  Gift,
+  Receipt,
+  Sun,
+  TrendingUp,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { HUB_TOOLS } from '../../data/tools';
 
@@ -12,6 +23,12 @@ export function getToolIcon(id: string) {
       return Calculator;
     case 'rescisao-clt':
       return FileCheck2;
+    case 'ferias-clt':
+      return Sun;
+    case 'decimo-terceiro':
+      return Gift;
+    case 'juros-compostos':
+      return TrendingUp;
     case 'gerador-recibo-pdf':
       return Receipt;
     case 'pdf-privado':
@@ -25,7 +42,14 @@ interface RelatedToolsProps {
 }
 
 export function RelatedTools({ currentToolId }: RelatedToolsProps) {
-  const others = HUB_TOOLS.filter((t) => t.id !== currentToolId).slice(0, 3);
+  const current = HUB_TOOLS.find((t) => t.id === currentToolId);
+  const sameCategory = HUB_TOOLS.filter(
+    (t) => t.id !== currentToolId && current && t.category === current.category,
+  );
+  const otherCategory = HUB_TOOLS.filter(
+    (t) => t.id !== currentToolId && (!current || t.category !== current.category),
+  );
+  const others = [...sameCategory, ...otherCategory].slice(0, 3);
 
   return (
     <section aria-label="Outras ferramentas na Utilia" className="mx-auto max-w-6xl py-8">

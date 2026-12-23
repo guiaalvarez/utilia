@@ -74,11 +74,59 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Calcule sua rescisão trabalhista completa (sem justa causa, pedido de demissão, acordo mútuo ou justa causa) com INSS, IRRF 2026, aviso proporcional e saque FGTS.',
     category: 'Tributário & Renda',
-    badge: 'Novo',
+    badge: 'Atualizado 2026',
     keywords: ['Rescisão CLT', 'FGTS 40%', 'Aviso Prévio', 'Férias', '13º Proporcional', 'TRCT'],
     seoTitle: 'Calculadora de Rescisão CLT 2026 — FGTS, 40%, Férias e 13º | Utilia',
     seoDescription:
       'Calcule sua rescisão trabalhista CLT grátis: demissão sem justa causa, pedido de demissão, acordo mútuo ou justa causa, com saldo de salário, aviso prévio proporcional, férias + 1/3, 13º, INSS, IRRF e multa FGTS.',
+  },
+  {
+    id: 'ferias-clt',
+    slug: 'ferias-clt',
+    path: '/ferramentas/ferias-clt',
+    name: 'Calculadora de Férias CLT',
+    shortName: 'Férias CLT',
+    tagline: 'Simule 1/3 constitucional, venda de 10 dias e 13º',
+    description:
+      'Calcule o líquido das suas férias CLT com 1/3 constitucional, abono pecuniário (venda de 10 dias isento de IR/INSS), adiantamento do 13º e tabelas INSS/IRRF 2026.',
+    category: 'Tributário & Renda',
+    badge: 'Novo',
+    keywords: ['Férias CLT', 'Abono Pecuniário', 'Vender 10 dias', '1/3 Férias', 'INSS', 'IRRF 2026'],
+    seoTitle: 'Calculadora de Férias CLT 2026 — 1/3, Abono Pecuniário, INSS e IRRF | Utilia',
+    seoDescription:
+      'Calcule suas férias CLT grátis em segundos: 30 ou 20 dias, venda de 10 dias (abono pecuniário isento), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026.',
+  },
+  {
+    id: 'decimo-terceiro',
+    slug: 'decimo-terceiro',
+    path: '/ferramentas/decimo-terceiro',
+    name: 'Calculadora de 13º Salário',
+    shortName: '13º Salário',
+    tagline: 'Veja o valor exato da 1ª e 2ª parcela líquidas',
+    description:
+      'Simule seu 13º salário integral ou proporcional (1/12 a 12/12) e descubra quanto cai na 1ª parcela em novembro e na 2ª parcela em dezembro já com INSS e IRRF 2026.',
+    category: 'Tributário & Renda',
+    badge: 'Novo',
+    keywords: ['13º Salário', 'Décimo Terceiro', '1ª Parcela', '2ª Parcela', 'INSS', 'IRRF 2026'],
+    seoTitle: 'Calculadora de 13º Salário 2026 — 1ª e 2ª Parcela, INSS e IRRF | Utilia',
+    seoDescription:
+      'Calcule seu 13º salário líquido grátis (integral ou proporcional): veja exatamente quanto cai na 1ª parcela (novembro) e na 2ª parcela (dezembro) com INSS e IRRF 2026.',
+  },
+  {
+    id: 'juros-compostos',
+    slug: 'juros-compostos',
+    path: '/ferramentas/juros-compostos',
+    name: 'Simulador de Juros Compostos',
+    shortName: 'Juros Compostos',
+    tagline: 'Projete patrimônio, aportes mensais e renda passiva',
+    description:
+      'Simule investimentos com juros compostos (Selic, CDI, LCI/LCA, IPCA+), aportes mensais, gráfico de evolução ano a ano e estimativa de renda mensal passiva.',
+    category: 'Tributário & Renda',
+    badge: 'Novo',
+    keywords: ['Juros Compostos', 'Investimentos', 'CDI', 'Selic', 'Aportes Mensais', 'Renda Passiva'],
+    seoTitle: 'Simulador de Juros Compostos Online Grátis com Aportes Mensais | Utilia',
+    seoDescription:
+      'Simule investimentos com juros compostos, valor inicial, aportes mensais, taxa anual ou mensal, gráfico de evolução ano a ano e estimativa de renda passiva mensal.',
   },
   {
     id: 'pdf-privado',

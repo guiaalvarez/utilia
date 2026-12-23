@@ -111,6 +111,60 @@ const TOOL_ROUTES = [
     ],
   },
   {
+    path: '/ferramentas/ferias-clt',
+    name: 'Calculadora de Férias CLT 2026',
+    title: 'Calculadora de Férias CLT 2026 — 1/3, Abono Pecuniário, INSS e IRRF | Utilia',
+    description:
+      'Calcule suas férias CLT grátis em segundos: 30 ou 20 dias, venda de 10 dias (abono pecuniário isento), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026.',
+    category: 'FinanceApplication',
+    faq: [
+      {
+        q: 'Vender 10 dias de férias (abono pecuniário) tem desconto de INSS ou IRRF?',
+        a: 'Não! Tanto os 10 dias vendidos quanto o 1/3 constitucional sobre o abono pecuniário são totalmente isentos de INSS e IRRF.',
+      },
+      {
+        q: 'Quando a empresa deve depositar o pagamento das férias?',
+        a: 'Pelo Art. 145 da CLT, o pagamento das férias deve ser feito até 2 dias antes do início do período de descanso.',
+      },
+    ],
+  },
+  {
+    path: '/ferramentas/decimo-terceiro',
+    name: 'Calculadora de 13º Salário 2026',
+    title: 'Calculadora de 13º Salário 2026 — 1ª e 2ª Parcela, INSS e IRRF | Utilia',
+    description:
+      'Calcule seu 13º salário líquido grátis (integral ou proporcional): veja exatamente quanto cai na 1ª parcela (novembro) e na 2ª parcela (dezembro) com INSS e IRRF 2026.',
+    category: 'FinanceApplication',
+    faq: [
+      {
+        q: 'Por que a 2ª parcela do 13º salário é menor do que a 1ª?',
+        a: 'A 1ª parcela (até 30/nov) equivale a 50% do valor bruto sem descontos; na 2ª parcela (até 20/dez) incidem integralmente o INSS e o IRRF sobre o total do 13º.',
+      },
+      {
+        q: 'Como saber quantos meses (avos) trabalhei no ano?',
+        a: 'Cada mês com 15 dias ou mais trabalhados conta como 1/12 avo de 13º salário.',
+      },
+    ],
+  },
+  {
+    path: '/ferramentas/juros-compostos',
+    name: 'Simulador de Juros Compostos Online',
+    title: 'Simulador de Juros Compostos Online Grátis com Aportes Mensais | Utilia',
+    description:
+      'Simule investimentos com juros compostos, valor inicial, aportes mensais, taxa anual ou mensal, gráfico de evolução ano a ano e estimativa de renda passiva mensal.',
+    category: 'FinanceApplication',
+    faq: [
+      {
+        q: 'Como a taxa anual é convertida para mensal nos juros compostos?',
+        a: 'Utilizamos a fórmula exata de taxa equivalente composta: (1 + taxa anual)^(1/12) − 1.',
+      },
+      {
+        q: 'A simulação já desconta Imposto de Renda sobre investimentos?',
+        a: 'Exibe o rendimento bruto (ou líquido caso informe uma taxa já líquida, como LCI/LCA isentas de IR).',
+      },
+    ],
+  },
+  {
     path: '/ferramentas/pdf-privado',
     name: 'PDF Privado — Juntar e Dividir PDF',
     title: 'Juntar e Dividir PDF Grátis e Seguro Sem Upload | Utilia',
