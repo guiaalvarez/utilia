@@ -1,3 +1,4 @@
+import { escapeCsvTextCell } from '../csvSafe';
 import { NfeInvoice } from './nfeParser';
 
 function buildFilename(ext: 'xlsx' | 'csv'): string {
@@ -137,11 +138,6 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
   XLSX.writeFile(wb, buildFilename('xlsx'));
 }
 
-function escapeCsv(v: string): string {
-  if (/[;"\r\n]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
-  return v;
-}
-
 export function exportNfeToCsv(invoices: NfeInvoice[]): void {
   const header = [
     'Data',
@@ -166,12 +162,12 @@ export function exportNfeToCsv(invoices: NfeInvoice[]): void {
     lines.push(
       [
         n.dataEmissao,
-        n.numero,
-        n.serie,
-        n.modelo,
-        escapeCsv(n.emitenteNome),
-        n.emitenteCnpj,
-        escapeCsv(n.destinatarioNome),
+        escapeCsvTextCell(n.numero),
+        escapeCsvTextCell(n.serie),
+        escapeCsvTextCell(n.modelo),
+        escapeCsvTextCell(n.emitenteNome),
+        escapeCsvTextCell(n.emitenteCnpj),
+        escapeCsvTextCell(n.destinatarioNome),
         n.valorProdutos.toFixed(2).replace('.', ','),
         n.valorIcms.toFixed(2).replace('.', ','),
         n.valorIpi.toFixed(2).replace('.', ','),
@@ -180,7 +176,7 @@ export function exportNfeToCsv(invoices: NfeInvoice[]): void {
         n.valorCbs.toFixed(2).replace('.', ','),
         n.valorIbs.toFixed(2).replace('.', ','),
         n.valorTotal.toFixed(2).replace('.', ','),
-        `="${n.chaveAcesso}"`,
+        `="${n.chaveAcesso.replace(/\D/g, '')}"`,
       ].join(';'),
     );
   }

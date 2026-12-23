@@ -91,6 +91,21 @@ export function LimpaExtratoPage() {
         return;
       }
 
+      if (loadedFiles.length + validFiles.length > 20) {
+        setErrorMessage('Limite de segurança: selecione no máximo 20 extratos por vez para evitar travamento do navegador.');
+        return;
+      }
+      const oversized = validFiles.find((f) => f.size > 15 * 1024 * 1024);
+      if (oversized) {
+        setErrorMessage(`O arquivo "${oversized.name}" ultrapassa o limite de 15 MB por arquivo.`);
+        return;
+      }
+      const batchBytes = validFiles.reduce((acc, f) => acc + f.size, 0);
+      if (batchBytes > 30 * 1024 * 1024) {
+        setErrorMessage('O lote selecionado ultrapassa 30 MB no total. Divida em lotes menores para processar com folga.');
+        return;
+      }
+
       const results = await Promise.all(validFiles.map((f) => processBankFile(f)));
       const newSummaries: LoadedFileSummary[] = [];
       const newTransactions: Transaction[] = [];

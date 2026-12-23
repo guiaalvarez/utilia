@@ -79,6 +79,21 @@ export function XmlNfePage() {
       return;
     }
 
+    if (invoices.length + incoming.length > 200) {
+      setErrorMsg('Limite de segurança: processe no máximo 200 arquivos XML por lote para manter o navegador fluido.');
+      return;
+    }
+    const oversized = incoming.find((f) => f.size > 5 * 1024 * 1024);
+    if (oversized) {
+      setErrorMsg(`O arquivo "${oversized.name}" ultrapassa o limite de 5 MB por XML.`);
+      return;
+    }
+    const totalBytes = incoming.reduce((acc, f) => acc + f.size, 0);
+    if (totalBytes > 40 * 1024 * 1024) {
+      setErrorMsg('O lote ultrapassa 40 MB no total. Processe em lotes menores.');
+      return;
+    }
+
     setErrorMsg(null);
     const parsed: NfeInvoice[] = [];
     const errors: string[] = [];

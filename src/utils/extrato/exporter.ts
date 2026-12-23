@@ -1,4 +1,5 @@
 ﻿import { CategoryName, Transaction } from '../../types/transaction';
+import { escapeCsvTextCell } from '../csvSafe';
 
 function buildExportFilename(ext: 'xlsx' | 'csv'): string {
   const now = new Date();
@@ -109,13 +110,6 @@ export async function exportToExcel(transactions: Transaction[]): Promise<void> 
   XLSX.writeFile(wb, buildExportFilename('xlsx'));
 }
 
-function escapeCsvCell(value: string): string {
-  if (/[;"\r\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
-
 /**
  * Exports transactions as UTF-8 with BOM CSV using semicolon (;) separator
  * and Brazilian decimal comma so it opens natively in Excel in Brazil.
@@ -129,11 +123,11 @@ export function exportToCsv(transactions: Transaction[]): void {
     const origin = t.bankName ? `${t.bankName} (${t.sourceFile})` : t.sourceFile;
     const row = [
       t.date,
-      escapeCsvCell(t.description),
+      escapeCsvTextCell(t.description),
       formattedValue,
       t.type,
-      escapeCsvCell(t.category),
-      escapeCsvCell(origin),
+      escapeCsvTextCell(t.category),
+      escapeCsvTextCell(origin),
     ];
     lines.push(row.join(';'));
   }

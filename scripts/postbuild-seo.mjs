@@ -1,5 +1,19 @@
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+
+function getGitLastMod(relPath, fallback) {
+  try {
+    const out = execSync(`git log -1 --format=%cs -- "${relPath}"`, {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  } catch {
+    // Fallback when git history is unavailable
+  }
+  return fallback;
+}
 
 const SITE_URL = (process.env.SITE_URL || 'https://useutilia.com.br').replace(/\/+$/, '');
 const SITE_NAME = 'Utilia';
@@ -445,8 +459,40 @@ for (const route of LEGAL_ROUTES) {
   fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf-8');
 }
 
-// 4. Generate sitemap.xml & robots.txt
-const today = new Date().toISOString().slice(0, 10);
+// 3b. Generate static 404.html so Vercel returns real HTTP 404 (not soft-404)
+const html404 = injectHeadExtras(BASE_HTML, {
+  title: 'Página não encontrada (404) | Utilia',
+  description:
+    'A página solicitada não foi encontrada na Utilia. Acesse nossas ferramentas financeiras, tributárias e de documentos 100% no navegador.',
+  canonicalUrl: `${SITE_URL}/404`,
+  schemas: [],
+}).replace(
+  /<meta\s+name="robots"\s+content="[^"]*"\s*\/>/i,
+  '<meta name="robots" content="noindex, follow" />',
+);
+fs.writeFileSync(path.join(DIST_DIR, '404.html'), html404, 'utf-8');
+
+// 4. Generate sitemap.xml & robots.txt using git last-modified dates per page
+const FALLBACK_DATE = '2026-12-23';
+const ROUTE_SOURCE_MAP = {
+  '/': 'src/pages/HomePage.tsx',
+  '/ferramentas/reforma-tributaria': 'src/pages/ReformaTributariaPage.tsx',
+  '/ferramentas/limpa-extrato': 'src/pages/LimpaExtratoPage.tsx',
+  '/ferramentas/xml-nfe-excel': 'src/pages/XmlNfePage.tsx',
+  '/ferramentas/clt-vs-pj': 'src/pages/CltVsPjPage.tsx',
+  '/ferramentas/rescisao-clt': 'src/pages/RescisaoCltPage.tsx',
+  '/ferramentas/ferias-clt': 'src/pages/FeriasCltPage.tsx',
+  '/ferramentas/decimo-terceiro': 'src/pages/DecimoTerceiroPage.tsx',
+  '/ferramentas/juros-compostos': 'src/pages/JurosCompostosPage.tsx',
+  '/ferramentas/pdf-privado': 'src/pages/PdfPrivadoPage.tsx',
+  '/ferramentas/gerador-recibo-pdf': 'src/pages/GeradorReciboPage.tsx',
+  '/sobre': 'src/pages/SobrePage.tsx',
+  '/metodologia': 'src/pages/MetodologiaPage.tsx',
+  '/privacidade': 'src/pages/PrivacidadePage.tsx',
+  '/termos': 'src/pages/TermosPage.tsx',
+  '/contato': 'src/pages/ContatoPage.tsx',
+};
+
 const sitemapEntries = [
   { path: '/', priority: '1.0' },
   ...TOOL_ROUTES.map((r) => ({ path: r.path, priority: '0.9' })),
@@ -456,13 +502,15 @@ const sitemapEntries = [
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapEntries
-  .map(
-    (entry) => `  <url>
+  .map((entry) => {
+    const srcFile = ROUTE_SOURCE_MAP[entry.path];
+    const lastmod = srcFile ? getGitLastMod(srcFile, FALLBACK_DATE) : FALLBACK_DATE;
+    return `  <url>
     <loc>${SITE_URL}${entry.path}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${lastmod}</lastmod>
     <priority>${entry.priority}</priority>
-  </url>`,
-  )
+  </url>`;
+  })
   .join('\n')}
 </urlset>
 `;

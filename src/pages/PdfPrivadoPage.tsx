@@ -79,6 +79,21 @@ export function PdfPrivadoPage() {
       return;
     }
 
+    if (mode === 'merge' && mergeFiles.length + pdfs.length > 30) {
+      setErrorMsg('Limite de segurança: selecione no máximo 30 arquivos PDF por operação.');
+      return;
+    }
+    const oversized = pdfs.find((f) => f.size > 50 * 1024 * 1024);
+    if (oversized) {
+      setErrorMsg(`O arquivo "${oversized.name}" ultrapassa o limite de 50 MB por PDF no navegador.`);
+      return;
+    }
+    const totalBytes = pdfs.reduce((acc, f) => acc + f.size, 0);
+    if (totalBytes > 100 * 1024 * 1024) {
+      setErrorMsg('Os PDFs selecionados ultrapassam 100 MB no total. Processe em lotes menores para evitar falta de memória.');
+      return;
+    }
+
     setErrorMsg(null);
     setIsBusy(true);
     try {
