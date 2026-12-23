@@ -184,23 +184,23 @@ export function CltVsPjPage() {
       />
 
       {/* Seletor de Modo + Toggle IRRF 2026 */}
-      <div className="mx-auto mb-6 flex max-w-5xl flex-col items-center justify-between gap-3 sm:flex-row">
+      <div className="mx-auto mb-6 flex max-w-5xl flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
         <div
           role="tablist"
-          className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs"
+          className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:inline-flex sm:w-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'clt-pj'}
             onClick={() => setMode('clt-pj')}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
               mode === 'clt-pj'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Briefcase className="h-4 w-4" />
+            <Briefcase className="h-4 w-4 shrink-0" />
             Comparador CLT vs PJ
           </button>
           <button
@@ -208,18 +208,18 @@ export function CltVsPjPage() {
             role="tab"
             aria-selected={mode === 'salario'}
             onClick={() => setMode('salario')}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
               mode === 'salario'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Calculator className="h-4 w-4" />
+            <Calculator className="h-4 w-4 shrink-0" />
             Salário Líquido (INSS + IRRF)
           </button>
         </div>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs">
+        <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-700 shadow-2xs sm:py-2">
           <input
             type="checkbox"
             checked={applyIr2026}
@@ -358,7 +358,7 @@ export function CltVsPjPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="clt-benefits" className="block text-xs font-semibold text-slate-700">
                       Benefícios / mês (VR, VA, Saúde)

@@ -348,7 +348,7 @@ export function XmlNfePage() {
                   await exportNfeToExcel(filteredInvoices);
                   showToast('Planilha Excel de NF-e gerada com sucesso!');
                 }}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
               >
                 <FileSpreadsheet className="h-4 w-4" />
                 Baixar Excel (.xlsx)
@@ -361,10 +361,10 @@ export function XmlNfePage() {
                   exportNfeToCsv(filteredInvoices);
                   showToast('CSV de NF-e baixado com sucesso!');
                 }}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
               >
                 <FileText className="h-4 w-4 text-slate-500" />
-                Baixar CSV (Excel BR)
+                CSV (BR)
               </button>
               <button
                 type="button"
@@ -384,7 +384,7 @@ export function XmlNfePage() {
                     window.setTimeout(() => setCopiedSummary(false), 2500);
                   }
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
               >
                 {copiedSummary ? (
                   <>
@@ -415,7 +415,7 @@ export function XmlNfePage() {
           {/* Tabela com abas Notas vs Itens */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+              <div className="grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setActiveTab('notas')}

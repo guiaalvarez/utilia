@@ -261,43 +261,43 @@ export function ReformaTributariaPage() {
       />
 
       {/* Seletor de Modo */}
-      <div className="mx-auto mb-6 flex max-w-5xl flex-col items-center justify-between gap-3 sm:flex-row">
+      <div className="mx-auto mb-6 flex max-w-5xl flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
         <div
           role="tablist"
-          className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs"
+          className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:inline-flex sm:w-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'transicao'}
             onClick={() => setMode('transicao')}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
               mode === 'transicao'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <CalendarClock className="h-4 w-4" aria-hidden="true" />
-            Transição 2027–2033 (CBS/IBS)
+            <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Transição 2027–2033 (CBS/IBS)</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'simples-hibrido'}
             onClick={() => setMode('simples-hibrido')}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
               mode === 'simples-hibrido'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
-            Simples Híbrido (Por Dentro × Por Fora)
+            <ArrowRightLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Simples Híbrido (Por Dentro × Por Fora)</span>
           </button>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
-          <Scale className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+        <span className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+          <Scale className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
           Cartilha RFB (18/12/2026) • LC nº 214/2025
         </span>
       </div>
@@ -419,7 +419,7 @@ export function ReformaTributariaPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-2.5 border-t border-slate-100 pt-3">
+                <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3 sm:gap-2.5">
                   <div>
                     <label htmlFor="ref-sub-rate" className="block text-xs font-semibold text-slate-700">
                       {subnationalLabel} (%)
@@ -617,8 +617,11 @@ export function ReformaTributariaPage() {
               {/* Decomposição por Imposto (Atual x 2027 x 2033) */}
               {transitionReady && (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                  <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Decomposição por Tributo (Mensal)
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 sm:px-5">
+                    <span>Decomposição por Tributo (Mensal)</span>
+                    <span className="text-[11px] font-normal normal-case text-slate-500 sm:hidden">
+                      ← deslize →
+                    </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[480px] text-left text-xs">
@@ -700,8 +703,11 @@ export function ReformaTributariaPage() {
               {/* Cronograma ano a ano 2026-2033 */}
               {transitionReady && (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                  <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Cronograma Financeiro da Transição (2026 → 2033)
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 sm:px-5">
+                    <span>Cronograma Financeiro (2026 → 2033)</span>
+                    <span className="text-[11px] font-normal normal-case text-slate-500 sm:hidden">
+                      ← deslize →
+                    </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[580px] text-left text-xs">

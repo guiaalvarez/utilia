@@ -391,7 +391,8 @@ export function JurosCompostosPage() {
                   </div>
                 </div>
 
-                <div className="flex h-44 items-end gap-1.5 pt-2">
+                <div className="overflow-x-auto pb-1">
+                  <div className="flex h-44 min-w-[300px] items-end gap-1.5 pt-2">
                   {chartPoints.map((pt) => {
                     const totalPct = Math.max(4, (pt.total / maxTotal) * 100);
                     const invShare = pt.total > 0 ? (pt.invested / pt.total) * 100 : 100;
@@ -415,12 +416,13 @@ export function JurosCompostosPage() {
                             style={{ height: `${invShare}%` }}
                           />
                         </div>
-                        <span className="mt-1.5 truncate text-[10px] font-medium text-slate-400">
+                        <span className="mt-1.5 truncate text-[10px] font-medium text-slate-600">
                           {pt.label.replace('Ano ', 'A').replace('Mês ', 'M')}
                         </span>
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               </div>
             )}
@@ -430,8 +432,11 @@ export function JurosCompostosPage() {
         {/* Tabela de evolução */}
         {simReady && result.evolution.length > 0 && (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-              Tabela de Evolução ({result.totalMonths <= 12 ? 'Mês a Mês' : 'Ano a Ano'})
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 sm:px-5">
+              <span>Tabela de Evolução ({result.totalMonths <= 12 ? 'Mês a Mês' : 'Ano a Ano'})</span>
+              <span className="text-[11px] font-normal normal-case text-slate-500 sm:hidden">
+                ← deslize →
+              </span>
             </div>
             <div className="max-h-72 overflow-y-auto overflow-x-auto">
               <table className="w-full min-w-[480px] text-left text-xs">

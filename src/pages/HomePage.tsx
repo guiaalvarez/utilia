@@ -86,10 +86,10 @@ export function HomePage() {
               </p>
             </div>
 
-            <div className="shrink-0">
+            <div className="w-full shrink-0 md:w-auto">
               <a
                 href="#ferramentas"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 md:w-auto"
               >
                 Escolher ferramenta
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function HomePage() {
             id="ferramentas"
             className="mt-6 flex flex-col gap-3 border-t border-slate-200/80 pt-5 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {TOOL_CATEGORIES.map((cat) => {
                 const active = selectedCategory === cat;
                 return (
@@ -110,7 +110,7 @@ export function HomePage() {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    className={`shrink-0 cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition-all sm:px-3 sm:py-1.5 ${
                       active
                         ? 'bg-slate-900 text-white shadow-2xs'
                         : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-slate-900'
@@ -124,7 +124,7 @@ export function HomePage() {
 
             <div className="relative w-full sm:w-64">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 sm:h-3.5 sm:w-3.5"
                 aria-hidden="true"
               />
               <input
@@ -134,7 +134,7 @@ export function HomePage() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filtrar (OFX, NF-e, CLT, PDF...)"
                 aria-label="Filtrar ferramentas na Utilia"
-                className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 sm:rounded-lg sm:py-1.5 sm:pl-8 sm:text-xs"
               />
             </div>
           </div>

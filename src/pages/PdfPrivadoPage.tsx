@@ -220,20 +220,20 @@ export function PdfPrivadoPage() {
 
       {/* Seletor de Modo */}
       <div className="mx-auto mb-6 flex max-w-4xl justify-center">
-        <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs">
+        <div className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => {
               setMode('merge');
               setErrorMsg(null);
             }}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
               mode === 'merge'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <FilePlus2 className="h-4 w-4" />
+            <FilePlus2 className="h-4 w-4 shrink-0" />
             Juntar PDFs
           </button>
           <button
@@ -247,13 +247,13 @@ export function PdfPrivadoPage() {
                 setRangeSpec(first.pageCount > 1 ? `1-${Math.min(2, first.pageCount)}` : '1');
               }
             }}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
               mode === 'split'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Scissors className="h-4 w-4" />
+            <Scissors className="h-4 w-4 shrink-0" />
             Dividir / Extrair Páginas
           </button>
         </div>
@@ -405,7 +405,7 @@ export function PdfPrivadoPage() {
                 type="button"
                 onClick={handleMerge}
                 disabled={isBusy || mergeFiles.length < 2}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
               >
                 <Download className="h-4 w-4" />
                 {isBusy ? 'Gerando PDF...' : `Juntar ${mergeFiles.length} PDFs e Baixar`}
@@ -504,7 +504,7 @@ export function PdfPrivadoPage() {
                 type="button"
                 onClick={handleSplit}
                 disabled={isBusy || (rangePreview !== null && !rangePreview.ok)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
               >
                 <Scissors className="h-4 w-4" />
                 {isBusy ? 'Extraindo...' : 'Extrair Páginas e Baixar PDF'}

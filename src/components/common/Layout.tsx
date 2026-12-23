@@ -110,38 +110,42 @@ export function Layout({ children }: LayoutProps) {
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100"
-              aria-label="Abrir menu de ferramentas"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100"
+              aria-label={mobileOpen ? 'Fechar menu de ferramentas' : 'Abrir menu de ferramentas'}
               aria-expanded={mobileOpen}
             >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
         {/* Menu mobile */}
         {mobileOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
+          <div className="max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 shadow-lg lg:hidden">
             <div className="flex flex-col gap-1">
               <NavLink
                 to="/"
                 end
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm font-semibold ${
-                    isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-700 hover:bg-slate-100'
+                  `rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
+                    isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-800 hover:bg-slate-100'
                   }`
                 }
               >
                 Todas as ferramentas (Início)
               </NavLink>
-              {HUB_TOOLS.map((tool) => (
+
+              <p className="mt-2.5 px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Reforma & Fiscal
+              </p>
+              {primaryTools.map((tool) => (
                 <NavLink
                   key={tool.id}
                   to={tool.path}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-2 text-sm font-medium ${
+                    `rounded-xl px-3.5 py-2.5 text-sm font-medium ${
                       isActive ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'text-slate-700 hover:bg-slate-100'
                     }`
                   }
@@ -149,12 +153,54 @@ export function Layout({ children }: LayoutProps) {
                   {tool.shortName}
                 </NavLink>
               ))}
+
+              <p className="mt-2.5 px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Outras Ferramentas
+              </p>
+              {overflowTools.map((tool) => (
+                <NavLink
+                  key={tool.id}
+                  to={tool.path}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `rounded-xl px-3.5 py-2.5 text-sm font-medium ${
+                      isActive ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'text-slate-700 hover:bg-slate-100'
+                    }`
+                  }
+                >
+                  {tool.shortName}
+                </NavLink>
+              ))}
+
+              <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 px-2">
+                <Link
+                  to="/metodologia"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
+                >
+                  Metodologia
+                </Link>
+                <Link
+                  to="/privacidade"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
+                >
+                  Privacidade
+                </Link>
+                <Link
+                  to="/contato"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
+                >
+                  Contato
+                </Link>
+              </div>
             </div>
           </div>
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 sm:px-6">{children}</main>
 
       <footer className="mt-12 border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
