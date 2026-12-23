@@ -122,4 +122,33 @@ describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 21
     expect(b2bSemRepasse.companyNetDiffWithHibrido).toBeLessThan(0);
     expect(b2bSemRepasse.recommended).toBe('POR_DENTRO');
   });
+
+  it('valida os cenários dos presets Comércio Varejista e Saúde/Educação (-60%)', () => {
+    const comercio = calculateReformaTransition({
+      monthlyRevenue: 120_000,
+      creditablePurchases: 75_000,
+      currentRegime: 'presumido-comercio',
+      currentSubnationalRate: 18,
+      sectorReduction: 'padrao',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    // Comércio com alto crédito (75k/120k): margem de 45k -> 2033 = 26.5% de 45k = 11.925 (menor que 2026: 4380 + 8100 = 12.480!)
+    expect(comercio.currentMonthlyTax).toBe(12480);
+    expect(comercio.tax2033Monthly).toBe(11925);
+    expect(comercio.diff2033Monthly).toBeLessThan(0);
+
+    const saude = calculateReformaTransition({
+      monthlyRevenue: 60_000,
+      creditablePurchases: 12_000,
+      currentRegime: 'presumido-servicos',
+      currentSubnationalRate: 5,
+      sectorReduction: 'reducao-60',
+      purchaseCreditProfile: 'padrao',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    // 2033: débito 10.6% de 60k = 6360; crédito padrão 26.5% de 12k = 3180 -> 3180
+    expect(saude.tax2033Monthly).toBe(3180);
+  });
 });

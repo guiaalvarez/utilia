@@ -5,6 +5,9 @@ import {
   CalendarClock,
   Check,
   Copy,
+  Download,
+  FileSpreadsheet,
+  FileText,
   Info,
   Landmark,
   Scale,
@@ -22,10 +25,17 @@ import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { ReformaChecklist } from '../components/reforma/ReformaChecklist';
+import { TransitionChart } from '../components/reforma/TransitionChart';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
+import {
+  exportReformaToPdf,
+  exportSimplesToExcel,
+  exportTransitionToExcel,
+} from '../utils/tributario/reformaExporter';
 import {
   CURRENT_REGIME_LABELS,
   CURRENT_REGIME_SHORT,
@@ -42,6 +52,80 @@ import {
 } from '../utils/tributario/reformaTributaria';
 
 type ReformaMode = 'transicao' | 'simples-hibrido';
+
+interface ProfilePreset {
+  id: string;
+  label: string;
+  tag: string;
+  mode: ReformaMode;
+  revenue: string;
+  purchases: string;
+  regime?: CurrentTaxRegime;
+  subRate?: string;
+  sector: SectorReduction;
+  anexo?: SimplesAnexoReforma;
+  clientType?: 'b2b' | 'b2c';
+  pricingMode?: SimplesPricingMode;
+}
+
+const PROFILE_PRESETS: ProfilePreset[] = [
+  {
+    id: 'servicos-b2b',
+    label: 'Prestador de Serviços B2B',
+    tag: 'Presumido • ISS 5%',
+    mode: 'transicao',
+    revenue: '50000,00',
+    purchases: '10000,00',
+    regime: 'presumido-servicos',
+    subRate: '5',
+    sector: 'padrao',
+  },
+  {
+    id: 'comercio-varejo',
+    label: 'Comércio Varejista',
+    tag: 'Presumido • ICMS 18%',
+    mode: 'transicao',
+    revenue: '120000,00',
+    purchases: '75000,00',
+    regime: 'presumido-comercio',
+    subRate: '18',
+    sector: 'padrao',
+  },
+  {
+    id: 'simples-anexo3',
+    label: 'Simples Anexo III (B2B)',
+    tag: 'Por Dentro × Híbrido',
+    mode: 'simples-hibrido',
+    revenue: '30000,00',
+    purchases: '8000,00',
+    anexo: 'anexo3',
+    clientType: 'b2b',
+    pricingMode: 'manter-margem',
+    sector: 'padrao',
+  },
+  {
+    id: 'saude-educacao',
+    label: 'Saúde / Educação (–60%)',
+    tag: 'Redução de 60%',
+    mode: 'transicao',
+    revenue: '60000,00',
+    purchases: '12000,00',
+    regime: 'presumido-servicos',
+    subRate: '5',
+    sector: 'reducao-60',
+  },
+  {
+    id: 'profissao-reg',
+    label: 'Profissão Regulamentada (–30%)',
+    tag: 'Contadores, Advogados...',
+    mode: 'transicao',
+    revenue: '35000,00',
+    purchases: '6000,00',
+    regime: 'presumido-servicos',
+    subRate: '5',
+    sector: 'reducao-30',
+  },
+];
 
 const REFORMA_FAQ: FaqEntry[] = [
   {
@@ -114,8 +198,37 @@ export function ReformaTributariaPage() {
   const [simplesAnexo, setSimplesAnexo] = useState<SimplesAnexoReforma>('anexo3');
   const [clientType, setClientType] = useState<'b2b' | 'b2c'>('b2b');
   const [pricingMode, setPricingMode] = useState<SimplesPricingMode>('manter-margem');
+  const [activePresetId, setActivePresetId] = useState<string | null>('servicos-b2b');
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  const applyPreset = (preset: ProfilePreset) => {
+    setActivePresetId(preset.id);
+    setMode(preset.mode);
+    setSectorReduction(preset.sector);
+    setPurchaseCreditProfile('padrao');
+    setCbsRefStr('10,5');
+    setIbsRefStr('16,0');
+    if (preset.mode === 'transicao') {
+      setMonthlyRevenue(preset.revenue);
+      setCreditablePurchases(preset.purchases);
+      if (preset.regime) setCurrentRegime(preset.regime);
+      if (preset.subRate) setSubnationalRateStr(preset.subRate);
+    } else {
+      setSimplesRevenue(preset.revenue);
+      setSimplesPurchases(preset.purchases);
+      if (preset.anexo) setSimplesAnexo(preset.anexo);
+      if (preset.clientType) setClientType(preset.clientType);
+      if (preset.pricingMode) setPricingMode(preset.pricingMode);
+    }
+  };
+
+  const showExportFeedback = (msg: string) => {
+    setExportStatus(msg);
+    window.setTimeout(() => setExportStatus((c) => (c === msg ? null : c)), 3500);
+  };
 
   const parsedCbsRef = parseRate(cbsRefStr);
   const parsedIbsRef = parseRate(ibsRefStr);
@@ -251,6 +364,72 @@ export function ReformaTributariaPage() {
     window.setTimeout(() => setCopyFeedback('idle'), 3000);
   };
 
+  const handleExportExcel = async () => {
+    setIsExporting(true);
+    try {
+      if (mode === 'transicao' && transitionReady) {
+        await exportTransitionToExcel(transition, {
+          regime: currentRegime,
+          sectorReduction,
+          subnationalLabel,
+          subnationalRate: parsedSubRate ?? 5,
+          cbsRefRate: parsedCbsRef ?? 10.5,
+          ibsRefRate: parsedIbsRef ?? 16.0,
+        });
+        showExportFeedback('Planilha Excel (2026–2033) baixada para enviar ao contador!');
+      } else if (mode === 'simples-hibrido' && simplesReady) {
+        await exportSimplesToExcel(simples, {
+          anexo: simplesAnexo,
+          clientType,
+          pricingMode,
+          sectorReduction,
+          cbsRefRate: parsedCbsRef ?? 10.5,
+          ibsRefRate: parsedIbsRef ?? 16.0,
+        });
+        showExportFeedback('Planilha Excel do Simples Híbrido baixada!');
+      }
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    setIsExporting(true);
+    try {
+      if (mode === 'transicao' && transitionReady) {
+        await exportReformaToPdf({
+          mode: 'transicao',
+          result: transition,
+          meta: {
+            regime: currentRegime,
+            sectorReduction,
+            subnationalLabel,
+            subnationalRate: parsedSubRate ?? 5,
+            cbsRefRate: parsedCbsRef ?? 10.5,
+            ibsRefRate: parsedIbsRef ?? 16.0,
+          },
+        });
+        showExportFeedback('Relatório PDF A4 (2026–2033) gerado com sucesso!');
+      } else if (mode === 'simples-hibrido' && simplesReady) {
+        await exportReformaToPdf({
+          mode: 'simples-hibrido',
+          result: simples,
+          meta: {
+            anexo: simplesAnexo,
+            clientType,
+            pricingMode,
+            sectorReduction,
+            cbsRefRate: parsedCbsRef ?? 10.5,
+            ibsRefRate: parsedIbsRef ?? 16.0,
+          },
+        });
+        showExportFeedback('Relatório PDF A4 do Simples Híbrido gerado!');
+      }
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div>
       <ToolHeader
@@ -259,6 +438,52 @@ export function ReformaTributariaPage() {
         highlight="Reforma Tributária 2027"
         description="Projete a virada de 2027 (CBS 10,4% + IBS 0,1% conforme Cartilha RFB dez/2026) até 2033, decomponha cada tributo e compare o Simples Nacional Por Dentro × Híbrido."
       />
+
+      {/* Presets rápidos por perfil */}
+      <div className="mx-auto mb-5 max-w-5xl rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+            Comece por um perfil pronto (1 clique)
+          </span>
+          <span className="text-xs text-slate-600">
+            Preenche automaticamente regime, faturamento, créditos e enquadramento
+          </span>
+        </div>
+        <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          {PROFILE_PRESETS.map((preset) => {
+            const active = activePresetId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                className={`shrink-0 cursor-pointer rounded-xl border px-3 py-2 text-left transition-all ${
+                  active
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-2xs'
+                    : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'
+                }`}
+              >
+                <span className="block text-xs font-bold">{preset.label}</span>
+                <span className="block text-[11px] text-slate-600">{preset.tag}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {exportStatus && (
+        <div className="mx-auto mb-4 max-w-5xl">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-900"
+          >
+            <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span>{exportStatus}</span>
+          </div>
+        </div>
+      )}
 
       {/* Seletor de Modo */}
       <div className="mx-auto mb-6 flex max-w-5xl flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
@@ -610,9 +835,35 @@ export function ReformaTributariaPage() {
                     <p className="mt-3 text-xs text-slate-400">
                       Estimativa educativa • Cartilha RFB (18/12/2026) + LC nº 214/2025 • Revisado em 23/12/2026
                     </p>
+
+                    {/* Barra de exportação para o contador */}
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3.5">
+                      <button
+                        type="button"
+                        disabled={isExporting}
+                        onClick={handleExportExcel}
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 sm:flex-none"
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                        Baixar Excel (.xlsx)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isExporting}
+                        onClick={handleExportPdf}
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50 sm:flex-none"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                        Relatório PDF
+                        <Download className="h-3 w-3 opacity-80" aria-hidden="true" />
+                      </button>
+                    </div>
                   </>
                 )}
               </div>
+
+              {/* Gráfico empilhado 2026-2033 */}
+              {transitionReady && <TransitionChart timeline={transition.timeline} />}
 
               {/* Decomposição por Imposto (Atual x 2027 x 2033) */}
               {transitionReady && (
@@ -1026,6 +1277,28 @@ export function ReformaTributariaPage() {
                     <p className="mt-3 text-xs text-slate-400">
                       Simulação em cenário pleno (CBS + IBS) • Revisado em 23/12/2026
                     </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3.5">
+                      <button
+                        type="button"
+                        disabled={isExporting}
+                        onClick={handleExportExcel}
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 sm:flex-none"
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                        Baixar Excel (.xlsx)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isExporting}
+                        onClick={handleExportPdf}
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50 sm:flex-none"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                        Relatório PDF
+                        <Download className="h-3 w-3 opacity-80" aria-hidden="true" />
+                      </button>
+                    </div>
                   </>
                 )}
               </div>
@@ -1076,6 +1349,24 @@ export function ReformaTributariaPage() {
               )}
             </div>
           </div>
+        )}
+
+        {/* Checklist prático de preparação por regime */}
+        {((mode === 'transicao' && transitionReady) ||
+          (mode === 'simples-hibrido' && simplesReady)) && (
+          <ReformaChecklist
+            mode={mode}
+            currentRegime={currentRegime}
+            sectorReduction={sectorReduction}
+            clientType={clientType}
+            splitPayment2027={transition.splitPayment2027}
+            hasCreditSurplus={
+              mode === 'transicao'
+                ? transition.creditSurplus2027 > 0 || transition.creditSurplus2033 > 0
+                : simples.hibridoCreditSurplus > 0
+            }
+            recommendedHibrido={simples.recommended === 'HIBRIDO'}
+          />
         )}
 
         <AdSlot slotId="utilia-reforma-abaixo-resumo" label="Publicidade" format="horizontal" />
