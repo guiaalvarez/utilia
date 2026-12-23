@@ -512,7 +512,7 @@ export function RescisaoCltPage() {
               rel="noopener noreferrer"
               className="underline hover:text-emerald-700"
             >
-              INSS 2026 (Portaria MPS/MF nº 13, de 09/01/2026)
+              INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 09/01/2026)
             </a>{' '}
             e{' '}
             <a

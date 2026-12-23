@@ -228,7 +228,7 @@ export function GeradorReciboPage() {
                     type="text"
                     value={pagadorNome}
                     onChange={(e) => setPagadorNome(e.target.value)}
-                    placeholder="Nome completo ou Razão Social"
+                    placeholder="Nome ou razão social"
                     className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                   />
                 </div>

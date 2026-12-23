@@ -249,10 +249,10 @@ export function LimpaExtratoPage() {
 
       <ToolHeader
         category="Planilhas & Notas"
-        title="LimpaExtrato"
-        highlight="OFX e CSV → Excel"
-        description="Converta extratos bancários OFX e CSV em planilhas Excel (.xlsx) e CSV BR limpas e categorizadas."
-        compact
+        title="LimpaExtrato —"
+        highlight="OFX, OFC e CSV para Excel"
+        description="Converta e limpe extratos bancários OFX, OFC e CSV em planilhas Excel (.xlsx) e CSV BR padronizadas e categorizadas localmente no navegador."
+        compact={transactions.length > 0}
       />
 
       <HeroDropzone

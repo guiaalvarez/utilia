@@ -73,7 +73,7 @@ export function HomePage() {
               </p>
               <p className="mt-2 text-xs text-slate-500">
                 Seus arquivos e valores ficam apenas no navegador (auditável no DevTools); coletamos
-                apenas estatísticas anônimas de visitação e espaços de anúncio —{' '}
+                apenas estatísticas anônimas de acesso e exibimos espaços de anúncio —{' '}
                 <Link
                   to="/privacidade"
                   className="font-medium text-emerald-700 underline hover:text-emerald-800"

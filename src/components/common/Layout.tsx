@@ -160,7 +160,7 @@ export function Layout({ children }: LayoutProps) {
               </Link>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-500">
                 Hub gratuito de ferramentas financeiras, tributárias e de documentos para o Brasil.
-                Processamento 100% client-side: seus arquivos nunca são enviados a servidores.
+                Arquivos e cálculos rodam localmente no seu navegador.
               </p>
             </div>
 

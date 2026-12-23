@@ -3,7 +3,6 @@
   CheckCircle2,
   FileCode2,
   FileSpreadsheet,
-  Lock,
   Sparkles,
   UploadCloud,
   X,
@@ -72,28 +71,7 @@ export function HeroDropzone({
   };
 
   return (
-    <section id="topo" className={hasFiles ? 'pt-6 pb-4' : 'pt-10 pb-8 sm:pt-14 sm:pb-10'}>
-      {!hasFiles && (
-        <div className="mx-auto mb-8 max-w-3xl text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-2xs">
-            <Lock className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            <span>Seus dados nunca saem do seu navegador • Zero upload para servidor</span>
-          </div>
-
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-            Converta e limpe extratos{' '}
-            <span className="text-emerald-600">OFX e CSV</span> para Excel
-          </h1>
-
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Transforme extratos bancários bagunçados em planilhas{' '}
-            <strong className="font-semibold text-slate-800">.xlsx</strong> e{' '}
-            <strong className="font-semibold text-slate-800">.csv</strong> limpas, com acentos
-            corrigidos, colunas padronizadas e categorias automáticas — grátis e instantâneo.
-          </p>
-        </div>
-      )}
-
+    <section id="topo" className={hasFiles ? 'pt-2 pb-4' : 'pt-2 pb-6'}>
       <div className="mx-auto max-w-4xl">
         <div
           onDragOver={handleDragOver}
