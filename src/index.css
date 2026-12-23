@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+@theme {
+  /* Escala tipográfica otimizada para leitura confortável (padrão web moderno) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+
+  /* Tons de cinza-ardósia com contraste reforçado (WCAG AA/AAA) */
+  --color-slate-500: #526072;
+  --color-slate-600: #3b4758;
+}
+
 @layer base {
   html {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
