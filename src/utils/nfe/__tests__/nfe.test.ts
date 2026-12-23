@@ -75,4 +75,66 @@ describe('XML NF-e para Excel — Parser e Edge Cases', () => {
     expect(formatDocumentId('12345678901')).toBe('123.456.789-01');
     expect(formatDocumentId('abc')).toBe('abc');
   });
+
+  it('extracts Reforma Tributária CBS and IBS tags (NT 2025.002) at invoice and item levels', () => {
+    const nfeReforma = `<?xml version="1.0" encoding="UTF-8"?>
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe Id="NFe35270111122233000144550010000009991000009999" versao="4.00">
+    <ide>
+      <natOp>PRESTACAO SERVICO / VENDA 2027</natOp>
+      <mod>55</mod>
+      <serie>1</serie>
+      <nNF>999</nNF>
+      <dhEmi>2027-01-15T10:00:00-03:00</dhEmi>
+    </ide>
+    <emit>
+      <CNPJ>11122233000144</CNPJ>
+      <xNome>EMPRESA EXEMPLO 2027 LTDA</xNome>
+      <enderEmit><UF>SP</UF></enderEmit>
+    </emit>
+    <det nItem="1">
+      <prod>
+        <cProd>PROD-27</cProd>
+        <xProd>Equipamento Industrial</xProd>
+        <NCM>84713019</NCM>
+        <CFOP>5102</CFOP>
+        <uCom>UN</uCom>
+        <qCom>1</qCom>
+        <vUnCom>1000.00</vUnCom>
+        <vProd>1000.00</vProd>
+      </prod>
+      <imposto>
+        <IBSCBS>
+          <gIBSCBS>
+            <gIBSUF><vIBSUF>0.50</vIBSUF></gIBSUF>
+            <gIBSMun><vIBSMun>0.50</vIBSMun></gIBSMun>
+            <gCBS><vCBS>88.00</vCBS></gCBS>
+          </gIBSCBS>
+        </IBSCBS>
+      </imposto>
+    </det>
+    <total>
+      <ICMSTot>
+        <vProd>1000.00</vProd>
+        <vICMS>180.00</vICMS>
+        <vIPI>0.00</vIPI>
+        <vPIS>0.00</vPIS>
+        <vCOFINS>0.00</vCOFINS>
+        <vNF>1000.00</vNF>
+      </ICMSTot>
+      <IBSCBSTot>
+        <gIBS><vIBS>1.00</vIBS></gIBS>
+        <gCBS><vCBS>88.00</vCBS></gCBS>
+      </IBSCBSTot>
+    </total>
+  </infNFe>
+</NFe>`;
+
+    const inv = parseNfeXml(nfeReforma, 'nfe_2027.xml');
+    expect(inv.valorCbs).toBe(88);
+    expect(inv.valorIbs).toBe(1);
+    expect(inv.itens[0].valorCbs).toBe(88);
+    expect(inv.itens[0].valorIbs).toBe(1);
+    expect(inv.valorTributosTotal).toBe(269); // 180 ICMS + 88 CBS + 1 IBS
+  });
 });

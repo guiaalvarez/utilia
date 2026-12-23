@@ -375,4 +375,41 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
       },
     ],
   },
+
+  'reforma-tributaria': {
+    title: 'Guia prático da transição da Reforma Tributária (2026–2033)',
+    intro:
+      'Entenda como a substituição de PIS, COFINS, ICMS e ISS pelo IVA Dual (CBS e IBS) impacta empresas do Lucro Presumido, Lucro Real e Simples Nacional a partir de janeiro de 2027.',
+    sections: [
+      {
+        heading: 'O que muda em cada etapa do cronograma (LC nº 214/2025)',
+        table: {
+          headers: ['Período', 'Tributos que saem', 'Tributos que entram'],
+          rows: [
+            ['2026', 'Nenhum (fase de teste)', 'CBS 0,9% e IBS 0,1% (destaque operacional compensável)'],
+            ['2027–2028', 'Extinção de PIS/COFINS e redução geral do IPI', 'CBS plena + IBS 0,1% + Imposto Seletivo'],
+            ['2029–2032', 'Redução escalonada de ICMS e ISS (10% ao ano)', 'Aumento gradual do IBS até 40% em 2032'],
+            ['2033', 'Extinção definitiva de ICMS e ISS', 'IVA Dual pleno: 100% CBS + 100% IBS'],
+          ],
+        },
+      },
+      {
+        heading: 'Simples Nacional Híbrido e Split Payment: pontos de atenção',
+        bullets: [
+          {
+            label: 'Por Dentro vs. Por Fora no Simples (B2B)',
+            text: 'No DAS tradicional, seu cliente empresa recebe apenas um crédito pequeno (equivalente à fração paga no DAS). No Simples Híbrido, você recolhe CBS e IBS por fora no regime regular e transfere crédito integral ao cliente B2B.',
+          },
+          {
+            label: 'Não cumulatividade plena',
+            text: 'Quase todas as aquisições tributadas vinculadas à atividade (mercadorias, softwares, aluguel PJ, serviços de terceiros) passam a gerar crédito integral de CBS e IBS. Folha de pagamento CLT continua não gerando crédito.',
+          },
+          {
+            label: 'Impacto do Split Payment no capital de giro',
+            text: 'Com a retenção automática do imposto no momento do pagamento (Pix, boleto ou cartão), empresas que antes usavam o dinheiro do imposto como capital de giro até o mês seguinte precisarão revisar prazos e fluxo de caixa.',
+          },
+        ],
+      },
+    ],
+  },
 };

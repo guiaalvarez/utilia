@@ -31,6 +31,8 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     IPI: n.valorIpi,
     PIS: n.valorPis,
     COFINS: n.valorCofins,
+    'CBS (Reforma)': n.valorCbs,
+    'IBS (Reforma)': n.valorIbs,
     'Valor Total NF': n.valorTotal,
     'Qtd. Itens': n.itens.length,
     'Chave de Acesso': n.chaveAcesso,
@@ -55,14 +57,16 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     { wch: 12 },
     { wch: 12 },
     { wch: 12 },
+    { wch: 14 },
+    { wch: 14 },
     { wch: 16 },
     { wch: 10 },
     { wch: 46 },
   ];
 
   if (notaRows.length > 0) {
-    wsNotas['!autofilter'] = { ref: `A1:T${notaRows.length + 1}` };
-    const moneyCols = ['K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R'];
+    wsNotas['!autofilter'] = { ref: `A1:V${notaRows.length + 1}` };
+    const moneyCols = ['K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'];
     for (let r = 2; r <= notaRows.length + 1; r++) {
       for (const col of moneyCols) {
         const ref = `${col}${r}`;
@@ -91,6 +95,8 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     'Valor Unitário': it.valorUnitario,
     Desconto: it.valorDesconto,
     'Valor Total': it.valorTotal,
+    'CBS Item': it.valorCbs,
+    'IBS Item': it.valorIbs,
     'Chave de Acesso': it.nfeChave,
   }));
 
@@ -109,13 +115,15 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     { wch: 15 },
     { wch: 12 },
     { wch: 15 },
+    { wch: 12 },
+    { wch: 12 },
     { wch: 46 },
   ];
 
   if (itemRows.length > 0) {
-    wsItens['!autofilter'] = { ref: `A1:N${itemRows.length + 1}` };
+    wsItens['!autofilter'] = { ref: `A1:P${itemRows.length + 1}` };
     for (let r = 2; r <= itemRows.length + 1; r++) {
-      for (const col of ['K', 'L', 'M']) {
+      for (const col of ['K', 'L', 'M', 'N', 'O']) {
         const ref = `${col}${r}`;
         if (wsItens[ref]) {
           wsItens[ref].t = 'n';
@@ -148,6 +156,8 @@ export function exportNfeToCsv(invoices: NfeInvoice[]): void {
     'IPI',
     'PIS',
     'COFINS',
+    'CBS',
+    'IBS',
     'Valor Total',
     'Chave de Acesso',
   ];
@@ -167,6 +177,8 @@ export function exportNfeToCsv(invoices: NfeInvoice[]): void {
         n.valorIpi.toFixed(2).replace('.', ','),
         n.valorPis.toFixed(2).replace('.', ','),
         n.valorCofins.toFixed(2).replace('.', ','),
+        n.valorCbs.toFixed(2).replace('.', ','),
+        n.valorIbs.toFixed(2).replace('.', ','),
         n.valorTotal.toFixed(2).replace('.', ','),
         `="${n.chaveAcesso}"`,
       ].join(';'),

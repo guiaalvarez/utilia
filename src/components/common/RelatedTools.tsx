@@ -7,6 +7,7 @@ import {
   FileText,
   Gift,
   Receipt,
+  Scale,
   Sun,
   TrendingUp,
 } from 'lucide-react';
@@ -15,6 +16,8 @@ import { HUB_TOOLS } from '../../data/tools';
 
 export function getToolIcon(id: string) {
   switch (id) {
+    case 'reforma-tributaria':
+      return Scale;
     case 'limpa-extrato':
       return FileSpreadsheet;
     case 'xml-nfe-excel':

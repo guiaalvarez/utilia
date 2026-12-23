@@ -13,6 +13,7 @@ import { LimpaExtratoPage } from './pages/LimpaExtratoPage';
 import { MetodologiaPage } from './pages/MetodologiaPage';
 import { PdfPrivadoPage } from './pages/PdfPrivadoPage';
 import { PrivacidadePage } from './pages/PrivacidadePage';
+import { ReformaTributariaPage } from './pages/ReformaTributariaPage';
 import { RescisaoCltPage } from './pages/RescisaoCltPage';
 import { SobrePage } from './pages/SobrePage';
 import { TermosPage } from './pages/TermosPage';
@@ -33,6 +34,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/ferramentas/limpa-extrato" element={<LimpaExtratoPage />} />
+        <Route path="/ferramentas/reforma-tributaria" element={<ReformaTributariaPage />} />
         <Route path="/ferramentas/xml-nfe-excel" element={<XmlNfePage />} />
         <Route path="/ferramentas/clt-vs-pj" element={<CltVsPjPage />} />
         <Route path="/ferramentas/rescisao-clt" element={<RescisaoCltPage />} />

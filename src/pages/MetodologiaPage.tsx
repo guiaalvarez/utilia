@@ -14,6 +14,15 @@ interface ReferenceTable {
 
 const REFERENCE_TABLES: ReferenceTable[] = [
   {
+    area: 'Reforma Tributária 2027–2033 (CBS, IBS e Simples Híbrido)',
+    rule: 'Transição gradual: 2027 extingue PIS/COFINS e inicia CBS plena + IBS 0,1%; 2029–2033 substitui ICMS/ISS pelo IBS',
+    sourceLabel: 'Lei Complementar nº 214/2025, LC nº 227/2026 e NT NF-e 2025.002',
+    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
+    lastReview: 'Dezembro/2026',
+    details:
+      'Simulação baseada em não cumulatividade plena (débito na venda menos crédito nas compras elegíveis), reduções setoriais de 30%, 60% e alíquota zero, e opção do Simples Híbrido (CBS/IBS por fora). As alíquotas de referência são editáveis pelo usuário. O conversor de XML NF-e também lê automaticamente as tags <IBSCBSTot> e <IBSCBS>.',
+  },
+  {
     area: 'INSS Progressivo 2026',
     rule: '4 faixas progressivas (7,5%, 9%, 12%, 14%) • Mínimo R$ 1.621,00 • Teto R$ 8.475,55',
     sourceLabel: 'Portaria Interministerial MPS/MF nº 13, de 09/01/2026',
@@ -64,11 +73,11 @@ const REFERENCE_TABLES: ReferenceTable[] = [
 const CHANGELOG_ENTRIES = [
   {
     date: '23/12/2026',
-    title: 'Metodologia pública, validação inline e acessibilidade WCAG',
+    title: 'Reforma Tributária 2027 (CBS/IBS), metodologia pública e acessibilidade WCAG',
     items: [
-      'Publicação desta página de Metodologia e Registro de Atualizações com links oficiais clicáveis.',
-      'Validação inline em todas as calculadoras e no Gerador de Recibo (eliminação de resultados zerados enganosos).',
-      'Máscara monetária brasileira padronizada (R$ e separadores pt-BR) e associação completa de rótulos (label/id) + foco visível de teclado.',
+      'Lançamento do Simulador da Reforma Tributária 2027 (transição 2026–2033, Simples Nacional Híbrido B2B e alerta de Split Payment).',
+      'Upgrade no Conversor de XML NF-e para Excel com extração automática das novas tags de CBS e IBS (NT 2025.002).',
+      'Publicação desta página de Metodologia e Registro de Atualizações com links oficiais clicáveis, validação inline e acessibilidade completa (label/id + focus-visible).',
     ],
   },
   {

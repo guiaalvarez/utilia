@@ -1,4 +1,8 @@
-export type ToolCategory = 'Planilhas & Notas' | 'Tributário & Renda' | 'Documentos PDF';
+export type ToolCategory =
+  | 'Reforma 2027'
+  | 'Planilhas & Notas'
+  | 'Tributário & Renda'
+  | 'Documentos PDF';
 
 export interface HubTool {
   id: string;
@@ -16,6 +20,22 @@ export interface HubTool {
 }
 
 export const HUB_TOOLS: HubTool[] = [
+  {
+    id: 'reforma-tributaria',
+    slug: 'reforma-tributaria',
+    path: '/ferramentas/reforma-tributaria',
+    name: 'Simulador Reforma Tributária 2027',
+    shortName: 'Reforma 2027',
+    tagline: 'Transição CBS/IBS (2027–2033) e Simples Híbrido',
+    description:
+      'Simule o impacto da extinção de PIS/COFINS e entrada de CBS e IBS (LC 214/2025), compare Simples Nacional Por Dentro × Híbrido (B2B) e veja o efeito do Split Payment no caixa.',
+    category: 'Reforma 2027',
+    badge: 'Novo • 2027',
+    keywords: ['Reforma Tributária', 'CBS', 'IBS', 'Simples Híbrido', 'Split Payment', 'LC 214/2025', '2027'],
+    seoTitle: 'Simulador Reforma Tributária 2027 (CBS, IBS e Simples Híbrido) | Utilia',
+    seoDescription:
+      'Simule o impacto da Reforma Tributária (LC 214/2025) de 2027 a 2033: compare PIS/COFINS/ICMS/ISS vs CBS e IBS, avalie o Simples Nacional Híbrido (B2B) e veja o impacto no fluxo de caixa.',
+  },
   {
     id: 'limpa-extrato',
     slug: 'limpa-extrato',
@@ -39,9 +59,10 @@ export const HUB_TOOLS: HubTool[] = [
     shortName: 'XML NF-e',
     tagline: 'Extraia notas fiscais e itens em lote para .xlsx',
     description:
-      'Selecione dezenas de arquivos XML de NF-e ou NFC-e de uma vez e gere uma planilha Excel com resumo de notas, tributos (ICMS, IPI, PIS, COFINS) e todos os itens (NCM e CFOP).',
+      'Selecione dezenas de arquivos XML de NF-e ou NFC-e de uma vez e gere uma planilha Excel com resumo de notas, tributos (ICMS, IPI, PIS, COFINS, CBS e IBS) e todos os itens (NCM e CFOP).',
     category: 'Planilhas & Notas',
-    keywords: ['XML', 'NF-e', 'NFC-e', 'Excel', 'NCM', 'CFOP', 'ICMS', 'Contabilidade'],
+    badge: 'Lê CBS/IBS',
+    keywords: ['XML', 'NF-e', 'NFC-e', 'Excel', 'NCM', 'CFOP', 'ICMS', 'CBS', 'IBS', 'Contabilidade'],
     seoTitle: 'Converter XML de NF-e para Excel (.xlsx) Grátis em Lote | Utilia',
     seoDescription:
       'Extraia notas fiscais eletrônicas (XML NF-e e NFC-e) em lote para Excel com aba de notas, tributos (ICMS, PIS, COFINS, IPI) e itens detalhados (NCM e CFOP). Zero upload.',
@@ -159,6 +180,7 @@ export const HUB_TOOLS: HubTool[] = [
 
 export const TOOL_CATEGORIES: Array<'Todas' | ToolCategory> = [
   'Todas',
+  'Reforma 2027',
   'Planilhas & Notas',
   'Tributário & Renda',
   'Documentos PDF',

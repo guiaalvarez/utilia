@@ -14,6 +14,8 @@ export interface NfeItem {
   valorUnitario: number;
   valorTotal: number;
   valorDesconto: number;
+  valorCbs: number;
+  valorIbs: number;
 }
 
 export interface NfeInvoice {
@@ -41,6 +43,8 @@ export interface NfeInvoice {
   valorIpi: number;
   valorPis: number;
   valorCofins: number;
+  valorCbs: number;
+  valorIbs: number;
   valorTributosTotal: number;
   valorTotal: number;
   itens: NfeItem[];
@@ -120,6 +124,7 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
   const emit = getFirstByLocalName(infNFe, 'emit');
   const dest = getFirstByLocalName(infNFe, 'dest');
   const icmsTot = getFirstByLocalName(infNFe, 'ICMSTot');
+  const ibsCbsTot = getFirstByLocalName(infNFe, 'IBSCBSTot');
 
   const rawChave =
     getText(doc, 'chNFe') ||
@@ -154,18 +159,33 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
   const valorIpi = getNum(icmsTot, 'vIPI');
   const valorPis = getNum(icmsTot, 'vPIS');
   const valorCofins = getNum(icmsTot, 'vCOFINS');
+  const valorCbs = getNum(ibsCbsTot, 'vCBS');
+  const rawIbsTot = getNum(ibsCbsTot, 'vIBS');
+  const valorIbs =
+    rawIbsTot > 0
+      ? rawIbsTot
+      : Math.round((getNum(ibsCbsTot, 'vIBSUF') + getNum(ibsCbsTot, 'vIBSMun')) * 100) / 100;
   const valorTotal = getNum(icmsTot, 'vNF');
   const vTotTrib = getNum(icmsTot, 'vTotTrib');
   const valorTributosTotal =
     vTotTrib > 0
       ? vTotTrib
-      : Math.round((valorIcms + valorIcmsSt + valorIpi + valorPis + valorCofins) * 100) / 100;
+      : Math.round(
+          (valorIcms + valorIcmsSt + valorIpi + valorPis + valorCofins + valorCbs + valorIbs) * 100,
+        ) / 100;
 
   const detNodes = getAllByLocalName(infNFe, 'det');
   const invoiceId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   const itens: NfeItem[] = detNodes.map((det, idx) => {
     const prod = getFirstByLocalName(det, 'prod');
+    const ibsCbsItem = getFirstByLocalName(det, 'IBSCBS');
+    const itemCbs = getNum(ibsCbsItem, 'vCBS');
+    const rawItemIbs = getNum(ibsCbsItem, 'vIBS');
+    const itemIbs =
+      rawItemIbs > 0
+        ? rawItemIbs
+        : Math.round((getNum(ibsCbsItem, 'vIBSUF') + getNum(ibsCbsItem, 'vIBSMun')) * 100) / 100;
     const nItemAttr = Number(det.getAttribute('nItem') ?? idx + 1);
     return {
       id: `${invoiceId}-item-${idx}`,
@@ -183,6 +203,8 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
       valorUnitario: getNum(prod, 'vUnCom'),
       valorTotal: getNum(prod, 'vProd'),
       valorDesconto: getNum(prod, 'vDesc'),
+      valorCbs: itemCbs,
+      valorIbs: itemIbs,
     };
   });
 
@@ -211,6 +233,8 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
     valorIpi,
     valorPis,
     valorCofins,
+    valorCbs,
+    valorIbs,
     valorTributosTotal,
     valorTotal,
     itens,
