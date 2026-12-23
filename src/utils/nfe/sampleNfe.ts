@@ -18,7 +18,7 @@ const SAMPLE_NFE_1 = `<?xml version="1.0" encoding="UTF-8"?>
       </emit>
       <dest>
         <CNPJ>98765432000110</CNPJ>
-        <xNome>ESCRITORIO ALVAREZ CONSULTORIA LTDA</xNome>
+        <xNome>ESCRITORIO HORIZONTE CONSULTORIA LTDA</xNome>
         <enderDest><UF>SP</UF></enderDest>
       </dest>
       <det nItem="1">
@@ -81,7 +81,7 @@ const SAMPLE_NFE_2 = `<?xml version="1.0" encoding="UTF-8"?>
       </emit>
       <dest>
         <CNPJ>98765432000110</CNPJ>
-        <xNome>ESCRITORIO ALVAREZ CONSULTORIA LTDA</xNome>
+        <xNome>ESCRITORIO HORIZONTE CONSULTORIA LTDA</xNome>
         <enderDest><UF>SP</UF></enderDest>
       </dest>
       <det nItem="1">

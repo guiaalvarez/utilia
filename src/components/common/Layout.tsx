@@ -1,7 +1,7 @@
 import { ChevronDown, LayoutGrid, Menu, X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { SITE_MAINTAINER, SITE_REPO_URL } from '../../data/siteConfig';
+import { SITE_MAINTAINER } from '../../data/siteConfig';
 import { HUB_TOOLS } from '../../data/tools';
 import { AdSlot } from './AdSlot';
 
@@ -209,28 +209,23 @@ export function Layout({ children }: LayoutProps) {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                Responsável & Código
+                Transparência
               </h3>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
                 Projeto independente mantido por{' '}
-                <strong className="font-semibold text-slate-800">{SITE_MAINTAINER}</strong>. Código
-                público e auditável no{' '}
-                <a
-                  href={SITE_REPO_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-emerald-700 underline hover:text-emerald-800"
-                >
-                  GitHub
-                </a>
-                .
+                <strong className="font-semibold text-slate-800">{SITE_MAINTAINER}</strong>. O
+                processamento local pode ser conferido a qualquer momento na aba{' '}
+                <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">
+                  Network
+                </code>{' '}
+                do navegador.
               </p>
             </div>
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-400 sm:flex-row">
             <span>
-              © {year} Utilia — Mantido por {SITE_MAINTAINER}.
+              © {year} {SITE_MAINTAINER}. Todos os direitos reservados.
             </span>
             <div className="flex items-center gap-4">
               <Link to="/privacidade" className="hover:text-slate-600 hover:underline">

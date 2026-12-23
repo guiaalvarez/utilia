@@ -113,7 +113,7 @@ export function GeradorReciboPage() {
     setFormaPagamento('Pix');
     setCidade('São Paulo - SP');
     setData(todayIso);
-    setEmitenteNome('Guilherme Alvarez Consultoria ME');
+    setEmitenteNome('Silva & Martins Consultoria ME');
     setEmitenteDoc('41.298.765/0001-19');
     setEmitenteContato('(11) 99999-0000');
     setDuasVias(true);
