@@ -386,10 +386,10 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
         table: {
           headers: ['Período', 'Tributos que saem', 'Tributos que entram'],
           rows: [
-            ['2026', 'Nenhum (fase de teste)', 'CBS 0,9% e IBS 0,1% (destaque operacional compensável)'],
-            ['2027–2028', 'Extinção de PIS/COFINS e redução geral do IPI', 'CBS plena + IBS 0,1% + Imposto Seletivo'],
-            ['2029–2032', 'Redução escalonada de ICMS e ISS (10% ao ano)', 'Aumento gradual do IBS até 40% em 2032'],
-            ['2033', 'Extinção definitiva de ICMS e ISS', 'IVA Dual pleno: 100% CBS + 100% IBS'],
+            ['2026', 'Nenhum (fase de teste)', 'CBS 0,9% e IBS 0,1% (destaque operacional dispensado)'],
+            ['2027–2028', 'Extinção de PIS/COFINS e redução geral do IPI', 'CBS 10,4% (ref. 10,5% − 0,1 p.p.) + IBS 0,1% + Imposto Seletivo'],
+            ['2029–2032', 'Redução escalonada de ICMS e ISS (10% ao ano até 60%)', 'CBS 10,5% + aumento gradual do IBS (10% a 40%)'],
+            ['2033', 'Extinção definitiva dos 60% finais de ICMS e ISS', 'IVA Dual pleno: 100% CBS + 100% IBS (teto de referência 26,5%)'],
           ],
         },
       },

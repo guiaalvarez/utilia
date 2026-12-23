@@ -70,8 +70,15 @@ export function JurosCompostosPage() {
     parsedInitial <= 0 && parsedMonthly <= 0
       ? 'Informe um valor inicial ou aporte mensal maior que zero.'
       : null;
-  const rateError = parsedRate === null ? 'Informe uma taxa válida (ex.: 0,8 ou 12).' : null;
-  const durationError = parsedDuration <= 0 ? 'Informe um prazo de pelo menos 1.' : null;
+  const rateError =
+    parsedRate === null || parsedRate < 0 || parsedRate > 100
+      ? 'Informe uma taxa válida entre 0% e 100% (ex.: 0,8 ou 12).'
+      : null;
+  const maxDuration = durationUnit === 'anos' ? 100 : 1200;
+  const durationError =
+    parsedDuration <= 0 || parsedDuration > maxDuration
+      ? `Informe um prazo entre 1 e ${maxDuration} ${durationUnit}.`
+      : null;
   const simReady = !capitalError && !rateError && !durationError;
 
   const result = useMemo(

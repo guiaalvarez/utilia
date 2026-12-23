@@ -24,23 +24,23 @@ const HOME_FAQ = [
 const TOOL_ROUTES = [
   {
     path: '/ferramentas/reforma-tributaria',
-    name: 'Simulador Reforma Tributária 2027 (CBS, IBS e Simples Híbrido)',
-    title: 'Simulador Reforma Tributária 2027 — CBS, IBS e Simples Híbrido | Utilia',
+    name: 'Simulador Reforma Tributária 2027 (CBS 10,4%, IBS e Simples Híbrido)',
+    title: 'Simulador Reforma Tributária 2027 — CBS 10,4%, IBS e Simples Híbrido | Utilia',
     description:
-      'Simule o impacto da Reforma Tributária (LC 214/2025) de 2027 a 2033: compare PIS/COFINS/ICMS/ISS vs CBS e IBS, avalie o Simples Nacional Híbrido (B2B) e veja o efeito do Split Payment.',
+      'Simule o impacto da Reforma Tributária (Cartilha RFB dez/2026 e LC 214/2025) de 2027 a 2033: CBS 10,4% + IBS 0,1%, decomposição por imposto, saldo credor e Simples Nacional Híbrido (B2B).',
     category: 'FinanceApplication',
     faq: [
       {
-        q: 'O que muda de verdade em janeiro de 2027 na Reforma Tributária?',
-        a: 'Em 2027 ocorre a extinção do PIS e da COFINS e o início da cobrança efetiva da CBS, além do início do IBS com alíquota de 0,1% e do Imposto Seletivo. ICMS e ISS continuam vigentes até a redução gradual entre 2029 e 2032.',
+        q: 'Qual é a alíquota oficial da CBS em 2027 segundo a Receita Federal?',
+        a: 'Pela cartilha da Receita Federal (18/12/2026), a CBS de referência fixada pelo Senado é 10,5%, mas em 2027 e 2028 ela fica em 10,4% para abrir espaço ao IBS inicial de 0,1% (soma de 10,5%).',
+      },
+      {
+        q: 'O MEI muda com a Reforma Tributária em 2027?',
+        a: 'Não. O MEI continua pagando a guia fixa mensal (DAS-MEI) e não recolhe CBS/IBS por fora, salvo se ultrapassar o limite e se desenquadrar para Microempresa (ME).',
       },
       {
         q: 'O que é o Simples Nacional Híbrido (CBS/IBS por fora)?',
         a: 'Pela LC nº 214/2025, empresas do Simples podem optar por recolher CBS e IBS por fora do DAS no regime regular para repassar crédito integral aos clientes empresas (B2B).',
-      },
-      {
-        q: 'Quais setores têm redução de 30% ou 60% na CBS e no IBS?',
-        a: 'Profissões intelectuais regulamentadas (contadores, advogados, engenheiros, arquitetos, médicos) têm redução de 30%. Saúde, educação, transporte coletivo e cultura têm redução de 60%, e a Cesta Básica Nacional tem alíquota zero.',
       },
     ],
   },

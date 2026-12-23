@@ -1,94 +1,125 @@
 import { describe, expect, it } from 'vitest';
 import { calculateReformaTransition, calculateSimplesHibrido } from '../reformaTributaria';
 
-describe('Simulador Reforma Tributária 2027-2033 (CBS/IBS)', () => {
-  it('calcula corretamente transição de serviços no Lucro Presumido (padrão) de 2026 a 2033', () => {
+describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 214/2025)', () => {
+  it('aplica CBS 10,4% em 2027 (-0,1 p.p. da referência 10,5%) + IBS 0,1% e 26,5% em 2033', () => {
     const res = calculateReformaTransition({
       monthlyRevenue: 50_000,
       creditablePurchases: 10_000,
       currentRegime: 'presumido-servicos',
       currentSubnationalRate: 5,
       sectorReduction: 'padrao',
-      cbsRefRate: 8.8,
-      ibsRefRate: 17.7,
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
     });
 
     // Atual: 3,65% PIS/COFINS (1825) + 5% ISS (2500) = 4325
+    expect(res.currentPisCofinsMonthly).toBe(1825);
+    expect(res.currentSubnationalMonthly).toBe(2500);
     expect(res.currentMonthlyTax).toBe(4325);
-    expect(res.timeline).toHaveLength(8); // 2026..2033
+    expect(res.timeline).toHaveLength(8);
 
-    // 2027: sem PIS/COFINS + ISS 100% (2500) + CBS líquida (4400 - 880 = 3520) + IBS 0,1% (50 - 10 = 40) = 6060
-    expect(res.tax2027Monthly).toBe(6060);
+    // 2027: CBS 10,4% s/ (50k - 10k) = 4160; IBS 0,1% s/ 40k = 40; ISS 100% = 2500 -> Total 6700
+    expect(res.cbs2027Rate).toBe(10.4);
+    expect(res.ibs2027Rate).toBe(0.1);
+    expect(res.cbs2027Monthly).toBe(4160);
+    expect(res.ibs2027Monthly).toBe(40);
+    expect(res.tax2027Monthly).toBe(6700);
 
-    // 2033: CBS líquida (3520) + IBS líquido (8850 - 1770 = 7080) = 10600
+    // 2033: CBS 10,5% s/ 40k (4200) + IBS 16,0% s/ 40k (6400) = 10600
+    expect(res.combinedIva2033Rate).toBe(26.5);
+    expect(res.cbs2033Monthly).toBe(4200);
+    expect(res.ibs2033Monthly).toBe(6400);
     expect(res.tax2033Monthly).toBe(10600);
-    expect(res.splitPayment2033).toBe(10600);
+    expect(res.creditSurplus2033).toBe(0);
   });
 
-  it('aplica redução de 30% para profissões regulamentadas e 60% para saúde/educação', () => {
+  it('aplica redução de 30% e 60% e reporta saldo credor quando créditos superam débitos', () => {
     const profReg = calculateReformaTransition({
       monthlyRevenue: 20_000,
       creditablePurchases: 0,
       currentRegime: 'presumido-servicos',
       currentSubnationalRate: 5,
       sectorReduction: 'reducao-30',
-      cbsRefRate: 8.8,
-      ibsRefRate: 17.7,
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
     });
     expect(profReg.reductionPercent).toBe(30);
-    expect(profReg.combinedIvaRate).toBe(18.55); // 26.5 * 0.7
+    expect(profReg.combinedIva2033Rate).toBe(18.55); // 26.5 * 0.7
 
-    const saude = calculateReformaTransition({
-      monthlyRevenue: 20_000,
-      creditablePurchases: 0,
-      currentRegime: 'presumido-servicos',
-      currentSubnationalRate: 5,
-      sectorReduction: 'reducao-60',
-      cbsRefRate: 8.8,
-      ibsRefRate: 17.7,
-    });
-    expect(saude.reductionPercent).toBe(60);
-    expect(saude.combinedIvaRate).toBe(10.6); // 26.5 * 0.4
-  });
-
-  it('zera CBS e IBS na Cesta Básica (alíquota zero)', () => {
+    // Cesta básica (alíquota zero) com R$ 60k em insumos tributados na alíquota padrão -> gera saldo credor explícito
     const cesta = calculateReformaTransition({
       monthlyRevenue: 100_000,
       creditablePurchases: 60_000,
       currentRegime: 'lucro-real-comercio',
       currentSubnationalRate: 18,
       sectorReduction: 'aliquota-zero',
-      cbsRefRate: 8.8,
-      ibsRefRate: 17.7,
+      purchaseCreditProfile: 'padrao',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
     });
     expect(cesta.tax2033Monthly).toBe(0);
-    expect(cesta.splitPayment2033).toBe(0);
+    expect(cesta.creditSurplus2033).toBe(15_900); // 26.5% de 60k em saldo credor ressarcível
+    expect(cesta.creditSurplus2027).toBe(6_300); // (10.4% + 0.1%) de 60k
   });
 
-  it('compara Simples Por Dentro vs Simples Híbrido corretamente para B2C e B2B', () => {
+  it('permite escolher perfil de crédito igual à alíquota do setor', () => {
+    const saude = calculateReformaTransition({
+      monthlyRevenue: 50_000,
+      creditablePurchases: 20_000,
+      currentRegime: 'presumido-servicos',
+      currentSubnationalRate: 5,
+      sectorReduction: 'reducao-60',
+      purchaseCreditProfile: 'mesma-aliquota',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    // 26.5% * 0.4 = 10.6% sobre (50k - 20k = 30k) = 3180
+    expect(saude.tax2033Monthly).toBe(3180);
+    expect(saude.creditSurplus2033).toBe(0);
+  });
+
+  it('compara Simples Híbrido preservando margem da empresa (repasse B2B) e no modo mesmo preço', () => {
     const b2c = calculateSimplesHibrido({
       monthlyRevenue: 15_000,
       anexo: 'anexo3',
       creditablePurchases: 1_000,
       clientType: 'b2c',
       sectorReduction: 'padrao',
-      cbsRefRate: 8.8,
-      ibsRefRate: 17.7,
+      pricingMode: 'manter-margem',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
     });
     expect(b2c.recommended).toBe('POR_DENTRO');
-    expect(b2c.porDentroDasTotal).toBe(900); // 6% de 15k (RBT12 = 180k)
+    expect(b2c.porDentroDasTotal).toBe(900);
 
-    const b2b = calculateSimplesHibrido({
+    // B2B preservando margem da empresa: empresa mantém mesmo líquido, cliente B2B economiza com créditos
+    const b2bRepasse = calculateSimplesHibrido({
       monthlyRevenue: 30_000,
       anexo: 'anexo3',
       creditablePurchases: 10_000,
       clientType: 'b2b',
       sectorReduction: 'padrao',
-      cbsRefRate: 8.8,
-      ibsRefRate: 17.7,
+      pricingMode: 'manter-margem',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
     });
-    expect(b2b.hibridoClientCredit).toBeGreaterThan(b2b.porDentroClientCredit);
-    expect(b2b.b2bClientSavingsWithHibrido).toBeGreaterThan(0);
-    expect(b2b.recommended).toBe('HIBRIDO');
+    expect(Math.abs(b2bRepasse.hibridoCompanyNet - b2bRepasse.porDentroCompanyNet)).toBeLessThan(2);
+    expect(b2bRepasse.hibridoNetPriceForB2B).toBeLessThan(b2bRepasse.porDentroNetPriceForB2B);
+    expect(b2bRepasse.recommended).toBe('HIBRIDO');
+
+    // B2B sem repasse (mesmo preço): empresa absorve o imposto e perde margem -> alerta recomenda Por Dentro
+    const b2bSemRepasse = calculateSimplesHibrido({
+      monthlyRevenue: 30_000,
+      anexo: 'anexo3',
+      creditablePurchases: 2_000,
+      clientType: 'b2b',
+      sectorReduction: 'padrao',
+      pricingMode: 'mesmo-preco',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    expect(b2bSemRepasse.companyNetDiffWithHibrido).toBeLessThan(0);
+    expect(b2bSemRepasse.recommended).toBe('POR_DENTRO');
   });
 });

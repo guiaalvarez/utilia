@@ -8,6 +8,7 @@ import {
   Info,
   Landmark,
   Scale,
+  Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
@@ -22,11 +23,15 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
   CURRENT_REGIME_LABELS,
+  CURRENT_REGIME_SHORT,
   CurrentTaxRegime,
-  SECTOR_REDUCTION_LABELS,
+  PurchaseCreditProfile,
+  SECTOR_REDUCTION_HELP,
+  SECTOR_REDUCTION_SHORT,
   SIMPLES_ANEXO_LABELS,
   SectorReduction,
   SimplesAnexoReforma,
+  SimplesPricingMode,
   calculateReformaTransition,
   calculateSimplesHibrido,
 } from '../utils/tributario/reformaTributaria';
@@ -35,24 +40,29 @@ type ReformaMode = 'transicao' | 'simples-hibrido';
 
 const REFORMA_FAQ: FaqEntry[] = [
   {
-    question: 'O que muda de verdade em janeiro de 2027 na Reforma Tributária?',
+    question: 'Qual é a alíquota oficial da CBS em 2027 segundo a Receita Federal?',
     answer:
-      'Em 2027 ocorre a extinção do PIS e da COFINS e o início da cobrança efetiva da CBS (Contribuição sobre Bens e Serviços), além do início do IBS com alíquota de 0,1% e do Imposto Seletivo. ICMS e ISS continuam vigentes até começarem a ser reduzidos gradualmente entre 2029 e 2032.',
+      'Segundo a cartilha oficial da Receita Federal (18/12/2026), a alíquota de referência da CBS fixada pelo Senado é de 10,5%. Em 2027 e 2028 ela recebe redução de 0,1 ponto percentual — ficando em 10,4% — para abrir espaço ao IBS inicial de 0,1% (soma de 10,5%). Já a alíquota plena do IBS em 2033 ainda será calibrada e pode ser editada livremente no simulador (padrão 16,0% para ilustrar o teto de 26,5%).',
   },
   {
-    question: 'O que é o Simples Nacional Híbrido (CBS/IBS por fora)?',
+    question: 'O MEI muda com a Reforma Tributária em 2027?',
     answer:
-      'Pela LC nº 214/2025, empresas do Simples Nacional podem optar por recolher CBS e IBS por fora do DAS, no regime regular. Isso permite repassar crédito integral de CBS/IBS aos clientes empresas (B2B), evitando perda de competitividade em vendas corporativas.',
+      'Não. O Microempreendedor Individual (MEI) permanece no regime simplificado com guia fixa mensal (DAS-MEI) e não recolhe CBS nem IBS por fora. O MEI só passa a se enquadrar nas regras do Simples Nacional Híbrido ou regime regular caso ultrapasse o limite de faturamento e se desenquadre para Microempresa (ME).',
   },
   {
-    question: 'Quais profissões têm redução de 30% ou 60% na alíquota da CBS e do IBS?',
+    question: 'O que é o Simples Nacional Híbrido (CBS/IBS por fora) e quando vale a pena?',
     answer:
-      'Profissões intelectuais regulamentadas por conselho (como contadores, advogados, engenheiros, arquitetos, administradores, economistas e médicos) têm redução de 30%. Serviços de saúde, educação, transporte coletivo, cultura e alimentos da cesta estendida têm redução de 60%, e a Cesta Básica Nacional tem alíquota zero.',
+      'Pela LC nº 214/2025, empresas do Simples Nacional podem optar por recolher CBS e IBS por fora do DAS no regime regular. Isso permite repassar crédito integral de CBS/IBS aos clientes empresas (B2B). Para a comparação ser justa, avalie sempre o cenário preservando sua margem líquida (repassando o IVA por fora na nota B2B).',
   },
   {
-    question: 'Como o Split Payment afeta o fluxo de caixa da empresa?',
+    question: 'Por que há um salto maior de carga entre 2032 e 2033?',
     answer:
-      'No Split Payment, a parcela de CBS e IBS devida na operação é retida automaticamente no momento da liquidação financeira (Pix, boleto ou cartão) e enviada direto ao Fisco — reduzindo o capital de giro que antes ficava no caixa da empresa até o vencimento da guia no mês seguinte.',
+      'Pelo Art. 128 do ADCT (EC 132/2023) e LC 214/2025, entre 2029 e 2032 o ICMS e o ISS caem 10% ao ano (90%, 80%, 70% e 60%) enquanto o IBS sobe na mesma proporção (10% a 40%). Em 2033 ocorre a extinção dos 60% restantes de ICMS/ISS e a entrada dos 60% finais do IBS de uma só vez.',
+  },
+  {
+    question: 'O que acontece quando meus créditos de CBS/IBS superam os débitos?',
+    answer:
+      'Quando uma empresa tem compras tributadas maiores que as vendas ou vende produtos com alíquota zero/reduzida (como Cesta Básica ou saúde/educação), gera saldo credor de CBS/IBS — que pode ser compensado em meses seguintes ou solicitado para ressarcimento em dinheiro conforme prazos da LC 214/2025.',
   },
 ];
 
@@ -66,18 +76,20 @@ function parseRate(raw: string): number | null {
 
 export function ReformaTributariaPage() {
   usePageMeta({
-    title: 'Simulador Reforma Tributária 2027 (CBS, IBS e Simples Híbrido) | Utilia',
+    title: 'Simulador Reforma Tributária 2027 — CBS 10,4%, IBS e Simples Híbrido | Utilia',
     description:
-      'Simule o impacto da Reforma Tributária (LC 214/2025) de 2027 a 2033: compare PIS/COFINS/ICMS/ISS vs CBS e IBS, avalie o Simples Nacional Híbrido (B2B) e veja o impacto no fluxo de caixa.',
+      'Simule o impacto da Reforma Tributária (Cartilha RFB dez/2026 e LC 214/2025) de 2027 a 2033: CBS 10,4% + IBS 0,1%, decomposição por imposto, saldo credor e Simples Nacional Híbrido (B2B).',
     canonicalPath: '/ferramentas/reforma-tributaria',
   });
 
   const [mode, setMode] = useState<ReformaMode>('transicao');
 
-  // Parâmetros compartilhados
-  const [cbsRefStr, setCbsRefStr] = useState('8,8');
-  const [ibsRefStr, setIbsRefStr] = useState('17,7');
+  // Parâmetros compartilhados (Cartilha RFB 18/12/2026: CBS ref. 10,5% -> 10,4% em 2027-2028; IBS est. 16,0% -> 26,5% em 2033)
+  const [cbsRefStr, setCbsRefStr] = useState('10,5');
+  const [ibsRefStr, setIbsRefStr] = useState('16,0');
   const [sectorReduction, setSectorReduction] = useState<SectorReduction>('padrao');
+  const [purchaseCreditProfile, setPurchaseCreditProfile] =
+    useState<PurchaseCreditProfile>('padrao');
 
   // Modo 1: Transição 2027–2033
   const [monthlyRevenue, setMonthlyRevenue] = useState('50000,00');
@@ -90,6 +102,7 @@ export function ReformaTributariaPage() {
   const [simplesPurchases, setSimplesPurchases] = useState('5000,00');
   const [simplesAnexo, setSimplesAnexo] = useState<SimplesAnexoReforma>('anexo3');
   const [clientType, setClientType] = useState<'b2b' | 'b2c'>('b2b');
+  const [pricingMode, setPricingMode] = useState<SimplesPricingMode>('manter-margem');
 
   const [copied, setCopied] = useState(false);
 
@@ -108,11 +121,18 @@ export function ReformaTributariaPage() {
       ? 'Informe um faturamento mensal maior que R$ 0,00.'
       : null;
   const subRateError =
-    parsedSubRate === null || parsedSubRate > 35
-      ? 'Informe uma alíquota válida entre 0% e 35%.'
+    parsedSubRate === null || parsedSubRate < 0 || parsedSubRate > 100
+      ? 'Informe um percentual de ICMS/ISS entre 0% e 100%.'
       : null;
-  const cbsError = parsedCbsRef === null || parsedCbsRef > 30 ? 'Alíquota CBS inválida.' : null;
-  const ibsError = parsedIbsRef === null || parsedIbsRef > 35 ? 'Alíquota IBS inválida.' : null;
+  const cbsError =
+    parsedCbsRef === null || parsedCbsRef < 0 || parsedCbsRef > 100
+      ? 'Informe uma alíquota de CBS entre 0% e 100%.'
+      : null;
+  const ibsError =
+    parsedIbsRef === null || parsedIbsRef < 0 || parsedIbsRef > 100
+      ? 'Informe uma alíquota de IBS entre 0% e 100%.'
+      : null;
+
   const transitionReady = !revenueError && !subRateError && !cbsError && !ibsError;
 
   const simplesRevError =
@@ -129,8 +149,9 @@ export function ReformaTributariaPage() {
         currentRegime,
         currentSubnationalRate: parsedSubRate ?? 5,
         sectorReduction,
-        cbsRefRate: parsedCbsRef ?? 8.8,
-        ibsRefRate: parsedIbsRef ?? 17.7,
+        purchaseCreditProfile,
+        cbsRefRate: parsedCbsRef ?? 10.5,
+        ibsRefRate: parsedIbsRef ?? 16.0,
       }),
     [
       parsedRevenue,
@@ -138,6 +159,7 @@ export function ReformaTributariaPage() {
       currentRegime,
       parsedSubRate,
       sectorReduction,
+      purchaseCreditProfile,
       parsedCbsRef,
       parsedIbsRef,
     ],
@@ -151,8 +173,10 @@ export function ReformaTributariaPage() {
         creditablePurchases: parsedSimplesPurch,
         clientType,
         sectorReduction,
-        cbsRefRate: parsedCbsRef ?? 8.8,
-        ibsRefRate: parsedIbsRef ?? 17.7,
+        purchaseCreditProfile,
+        pricingMode,
+        cbsRefRate: parsedCbsRef ?? 10.5,
+        ibsRefRate: parsedIbsRef ?? 16.0,
       }),
     [
       parsedSimplesRev,
@@ -160,10 +184,14 @@ export function ReformaTributariaPage() {
       parsedSimplesPurch,
       clientType,
       sectorReduction,
+      purchaseCreditProfile,
+      pricingMode,
       parsedCbsRef,
       parsedIbsRef,
     ],
   );
+
+  const subnationalLabel = currentRegime.endsWith('comercio') ? 'ICMS' : 'ISS';
 
   const handleCopySummary = async () => {
     const lines =
@@ -171,18 +199,20 @@ export function ReformaTributariaPage() {
         ? [
             'Simulação Reforma Tributária (2027–2033) — Utilia',
             `• Faturamento: ${formatBRL(transition.monthlyRevenue)}/mês | Compras c/ crédito: ${formatBRL(transition.creditablePurchases)}/mês`,
-            `• Carga atual estimada: ${formatBRL(transition.currentMonthlyTax)}/mês (${formatPercentBR(transition.currentEffectiveRate, 1)})`,
-            `• Estimativa 2027 (CBS + IBS 0,1% + ICMS/ISS): ${formatBRL(transition.tax2027Monthly)}/mês (${formatPercentBR(transition.effectiveRate2027, 1)})`,
-            `• Estimativa 2033 (CBS + IBS plenos): ${formatBRL(transition.tax2033Monthly)}/mês (${formatPercentBR(transition.effectiveRate2033, 1)})`,
-            `• Alíquota IVA Dual efetiva simulada: ${formatPercentBR(transition.combinedIvaRate, 2)}`,
+            `• Carga atual: ${formatBRL(transition.currentMonthlyTax)}/mês (PIS/COFINS ${formatBRL(transition.currentPisCofinsMonthly)} + ${subnationalLabel} ${formatBRL(transition.currentSubnationalMonthly)})`,
+            `• 2027 (CBS ${formatPercentBR(transition.cbs2027Rate, 2)} + IBS ${formatPercentBR(transition.ibs2027Rate, 2)} + ${subnationalLabel}): ${formatBRL(transition.tax2027Monthly)}/mês`,
+            `• 2033 (CBS ${formatPercentBR(transition.cbs2033Rate, 2)} + IBS est. ${formatPercentBR(transition.ibs2033Rate, 2)}): ${formatBRL(transition.tax2033Monthly)}/mês`,
+            transition.creditSurplus2033 > 0
+              ? `• Saldo credor estimado (2033): ${formatBRL(transition.creditSurplus2033)}/mês`
+              : '',
             'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
-          ]
+          ].filter(Boolean)
         : [
             'Simulação Simples Nacional Híbrido (Reforma Tributária) — Utilia',
             `• Faturamento: ${formatBRL(simples.monthlyRevenue)}/mês (${SIMPLES_ANEXO_LABELS[simplesAnexo]})`,
-            `• Por Dentro (DAS): imposto ${formatBRL(simples.porDentroDasTotal)}/mês | crédito ao cliente: ${formatBRL(simples.porDentroClientCredit)}`,
-            `• Híbrido (CBS/IBS por fora): imposto ${formatBRL(simples.hibridoTotalCompanyTax)}/mês | crédito integral ao cliente: ${formatBRL(simples.hibridoClientCredit)}`,
-            `• Recomendação (${clientType.toUpperCase()}): ${simples.recommended === 'HIBRIDO' ? 'Simples Híbrido' : simples.recommended === 'POR_DENTRO' ? 'Simples Por Dentro (DAS)' : 'Empate técnico'}`,
+            `• Premissa de preço: ${pricingMode === 'manter-margem' ? 'Repasse de IVA preservando margem da empresa' : 'Mesmo preço bruto (empresa absorve)'}`,
+            `• Por Dentro (DAS): imposto ${formatBRL(simples.porDentroDasTotal)}/mês | custo líq. B2B: ${formatBRL(simples.porDentroNetPriceForB2B)}`,
+            `• Híbrido (Por Fora): nota ${formatBRL(simples.hibridoInvoicePrice)} | crédito B2B: ${formatBRL(simples.hibridoClientCredit)} | custo líq. B2B: ${formatBRL(simples.hibridoNetPriceForB2B)}`,
             'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
           ];
 
@@ -201,7 +231,7 @@ export function ReformaTributariaPage() {
         category="Reforma 2027"
         title="Simulador da"
         highlight="Reforma Tributária 2027"
-        description="Projete o impacto da transição de PIS/COFINS/ICMS/ISS para CBS e IBS (2027–2033), avalie o Simples Nacional Híbrido para vendas B2B e estime o efeito do Split Payment no caixa."
+        description="Projete a virada de 2027 (CBS 10,4% + IBS 0,1% conforme Cartilha RFB dez/2026) até 2033, decomponha cada tributo e compare o Simples Nacional Por Dentro × Híbrido."
       />
 
       {/* Seletor de Modo */}
@@ -242,7 +272,7 @@ export function ReformaTributariaPage() {
 
         <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
           <Scale className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-          Base LC nº 214/2025 • Alíquotas editáveis
+          Cartilha RFB (18/12/2026) • LC nº 214/2025
         </span>
       </div>
 
@@ -277,7 +307,7 @@ export function ReformaTributariaPage() {
 
                 <div>
                   <label htmlFor="ref-purchases" className="block text-xs font-semibold text-slate-700">
-                    Compras e insumos com crédito de CBS/IBS / mês
+                    Compras e insumos com crédito / mês
                   </label>
                   <CurrencyInput
                     id="ref-purchases"
@@ -303,12 +333,15 @@ export function ReformaTributariaPage() {
                     }}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
-                    {(Object.keys(CURRENT_REGIME_LABELS) as CurrentTaxRegime[]).map((k) => (
+                    {(Object.keys(CURRENT_REGIME_SHORT) as CurrentTaxRegime[]).map((k) => (
                       <option key={k} value={k}>
-                        {CURRENT_REGIME_LABELS[k]}
+                        {CURRENT_REGIME_SHORT[k]}
                       </option>
                     ))}
                   </select>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {CURRENT_REGIME_LABELS[currentRegime]}
+                  </p>
                 </div>
 
                 <div>
@@ -321,18 +354,48 @@ export function ReformaTributariaPage() {
                     onChange={(e) => setSectorReduction(e.target.value as SectorReduction)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
-                    {(Object.keys(SECTOR_REDUCTION_LABELS) as SectorReduction[]).map((k) => (
+                    {(Object.keys(SECTOR_REDUCTION_SHORT) as SectorReduction[]).map((k) => (
                       <option key={k} value={k}>
-                        {SECTOR_REDUCTION_LABELS[k]}
+                        {SECTOR_REDUCTION_SHORT[k]}
                       </option>
                     ))}
                   </select>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {SECTOR_REDUCTION_HELP[sectorReduction]}
+                  </p>
                 </div>
+
+                {sectorReduction !== 'padrao' && (
+                  <div>
+                    <label
+                      htmlFor="ref-credit-profile"
+                      className="block text-xs font-semibold text-slate-700"
+                    >
+                      Premissa de alíquota nas compras (crédito)
+                    </label>
+                    <select
+                      id="ref-credit-profile"
+                      value={purchaseCreditProfile}
+                      onChange={(e) =>
+                        setPurchaseCreditProfile(e.target.value as PurchaseCreditProfile)
+                      }
+                      className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                    >
+                      <option value="padrao">Fornecedores na alíquota padrão (cheia)</option>
+                      <option value="mesma-aliquota">Mesma alíquota reduzida do seu setor</option>
+                    </select>
+                    <p className="mt-1 text-xs text-slate-600">
+                      {purchaseCreditProfile === 'padrao'
+                        ? 'Insumos gerais (energia, software, aluguel, mercadorias) costumam vir tributados na alíquota padrão.'
+                        : 'Aplica a mesma redução setorial sobre os créditos tomados nas compras.'}
+                    </p>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-2.5 border-t border-slate-100 pt-3">
                   <div>
                     <label htmlFor="ref-sub-rate" className="block text-xs font-semibold text-slate-700">
-                      {currentRegime.endsWith('comercio') ? 'ICMS (%)' : 'ISS (%)'}
+                      {subnationalLabel} (%)
                     </label>
                     <input
                       id="ref-sub-rate"
@@ -364,7 +427,7 @@ export function ReformaTributariaPage() {
                   </div>
                   <div>
                     <label htmlFor="ref-ibs-rate" className="block text-xs font-semibold text-slate-700">
-                      IBS ref. (%)
+                      IBS est. (%)
                     </label>
                     <input
                       id="ref-ibs-rate"
@@ -379,11 +442,19 @@ export function ReformaTributariaPage() {
                     />
                   </div>
                 </div>
+                <p className="text-xs text-slate-600">
+                  Padrão oficial: <strong>CBS 10,5%</strong> (10,4% em 2027–2028 + 0,1% IBS). O{' '}
+                  <strong>IBS pleno de 2033 (16,0%)</strong> é uma estimativa editável para ilustrar o teto de 26,5%.
+                </p>
                 {(subRateError || cbsError || ibsError) && (
                   <p role="alert" className="text-xs font-medium text-rose-600">
                     {subRateError || cbsError || ibsError}
                   </p>
                 )}
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+                  <strong>É MEI?</strong> O MEI não entra nesta tabela: continua no DAS fixo mensal, sem recolher CBS/IBS por fora (salvo desenquadramento para ME).
+                </div>
               </div>
             </div>
 
@@ -397,22 +468,19 @@ export function ReformaTributariaPage() {
                       Aguardando parâmetros válidos
                     </span>
                     <p className="mt-2.5 text-lg font-bold text-white">
-                      Informe o faturamento e alíquotas válidas para projetar a transição
+                      Informe faturamento maior que R$ 0,00 e alíquotas entre 0% e 100%
                     </p>
                     <p className="mt-1 text-xs text-slate-300">
-                      Preencha um faturamento maior que R$ 0,00 para comparar 2026, 2027 e 2033.
+                      Corrija os campos destacados ao lado para visualizar a projeção de 2026 a 2033.
                     </p>
                   </div>
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                       <span>
-                        Alíquota IVA Dual efetiva:{' '}
-                        <strong className="text-white">
-                          {formatPercentBR(transition.combinedIvaRate, 2)}
-                        </strong>{' '}
-                        (CBS {formatPercentBR(transition.cbsEffectiveRate, 2)} + IBS{' '}
-                        {formatPercentBR(transition.ibsEffectiveRate, 2)})
+                        2027: CBS <strong className="text-white">{formatPercentBR(transition.cbs2027Rate, 2)}</strong> + IBS{' '}
+                        <strong className="text-white">{formatPercentBR(transition.ibs2027Rate, 2)}</strong> • 2033 est.:{' '}
+                        <strong className="text-white">{formatPercentBR(transition.combinedIva2033Rate, 2)}</strong>
                       </span>
                       <button
                         type="button"
@@ -461,7 +529,7 @@ export function ReformaTributariaPage() {
 
                       <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
                         <span className="text-xs font-medium uppercase text-emerald-200">
-                          Pleno 2033 (CBS+IBS)
+                          Pleno 2033 (est.)
                         </span>
                         <p className="mt-1 text-xl font-bold text-emerald-300 tabular-nums">
                           {formatBRL(transition.tax2033Monthly)}
@@ -473,9 +541,29 @@ export function ReformaTributariaPage() {
                       </div>
                     </div>
 
+                    {/* Alerta de Saldo Credor se existir */}
+                    {(transition.creditSurplus2027 > 0 || transition.creditSurplus2033 > 0) && (
+                      <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-3 text-xs text-emerald-100">
+                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                        <span>
+                          <strong className="text-white">Saldo Credor Acumulado (crédito excedente):</strong>{' '}
+                          seus créditos nas compras superam os débitos nas vendas — gerando crédito
+                          ressarcível/compensável de{' '}
+                          <strong className="text-white tabular-nums">
+                            {formatBRL(transition.creditSurplus2027)}/mês em 2027
+                          </strong>{' '}
+                          e{' '}
+                          <strong className="text-white tabular-nums">
+                            {formatBRL(transition.creditSurplus2033)}/mês em 2033
+                          </strong>
+                          .
+                        </span>
+                      </div>
+                    )}
+
                     <div className="mt-4 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-slate-200">
-                      <strong className="text-white">Alerta de Fluxo de Caixa (Split Payment):</strong>{' '}
-                      em 2027, até{' '}
+                      <strong className="text-white">Fluxo de Caixa (Split Payment):</strong> em 2027,
+                      até{' '}
                       <strong className="text-emerald-300 tabular-nums">
                         {formatBRL(transition.splitPayment2027)}/mês
                       </strong>{' '}
@@ -485,9 +573,96 @@ export function ReformaTributariaPage() {
                       </strong>{' '}
                       em 2033) podem ser retidos automaticamente na liquidação financeira.
                     </div>
+
+                    <p className="mt-3 text-xs text-slate-400">
+                      Estimativa educativa • Cartilha RFB (18/12/2026) + LC nº 214/2025 • Revisado em 23/12/2026
+                    </p>
                   </>
                 )}
               </div>
+
+              {/* Decomposição por Imposto (Atual x 2027 x 2033) */}
+              {transitionReady && (
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                  <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Decomposição por Tributo (Mensal)
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[480px] text-left text-xs">
+                      <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="px-4 py-2.5 font-semibold">Tributo</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">Atual (2026)</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">Virada 2027</th>
+                          <th className="px-4 py-2.5 text-right font-semibold">Pleno 2033 (est.)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        <tr>
+                          <td className="px-4 py-2.5 font-medium text-slate-800">PIS / COFINS</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-900">
+                            {formatBRL(transition.currentPisCofinsMonthly)}
+                          </td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-emerald-700">
+                            R$ 0,00 (extinto)
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-emerald-700">
+                            R$ 0,00
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="px-4 py-2.5 font-medium text-slate-800">{subnationalLabel}</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-900">
+                            {formatBRL(transition.currentSubnationalMonthly)}
+                          </td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-900">
+                            {formatBRL(transition.subnational2027Monthly)}
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-emerald-700">
+                            R$ 0,00 (extinto)
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="px-4 py-2.5 font-medium text-slate-800">CBS (Federal)</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-500">
+                            Teste (dispensado)
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                            {formatBRL(transition.cbs2027Monthly)}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                            {formatBRL(transition.cbs2033Monthly)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="px-4 py-2.5 font-medium text-slate-800">IBS (Est./Mun.)</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-500">
+                            Teste (dispensado)
+                          </td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-900">
+                            {formatBRL(transition.ibs2027Monthly)}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                            {formatBRL(transition.ibs2033Monthly)}
+                          </td>
+                        </tr>
+                        <tr className="bg-slate-50/70 font-bold text-slate-900">
+                          <td className="px-4 py-3">Total a recolher / mês</td>
+                          <td className="px-3 py-3 text-right tabular-nums">
+                            {formatBRL(transition.currentMonthlyTax)}
+                          </td>
+                          <td className="px-3 py-3 text-right tabular-nums">
+                            {formatBRL(transition.tax2027Monthly)}
+                          </td>
+                          <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
+                            {formatBRL(transition.tax2033Monthly)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               {/* Cronograma ano a ano 2026-2033 */}
               {transitionReady && (
@@ -496,13 +671,14 @@ export function ReformaTributariaPage() {
                     Cronograma Financeiro da Transição (2026 → 2033)
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[540px] text-left text-xs">
+                    <table className="w-full min-w-[580px] text-left text-xs">
                       <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
                         <tr>
                           <th className="px-4 py-2.5 font-semibold">Ano</th>
-                          <th className="px-3 py-2.5 font-semibold">Fase</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">Tributos/mês</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">Efetiva</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">Legado</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">CBS</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">IBS</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">Total/mês</th>
                           <th className="px-4 py-2.5 text-right font-semibold">Vs. Atual</th>
                         </tr>
                       </thead>
@@ -512,15 +688,21 @@ export function ReformaTributariaPage() {
                             key={row.year}
                             className={row.year === 2027 ? 'bg-amber-50/50' : 'hover:bg-slate-50/60'}
                           >
-                            <td className="px-4 py-2.5 font-bold text-slate-900 tabular-nums">
-                              {row.year}
+                            <td className="px-4 py-2.5">
+                              <span className="font-bold text-slate-900 tabular-nums">{row.year}</span>
+                              <span className="block text-[11px] text-slate-600">{row.phase}</span>
                             </td>
-                            <td className="px-3 py-2.5 text-slate-700">{row.phase}</td>
+                            <td className="px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                              {formatBRL(row.legacyTax)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                              {formatBRL(row.cbsTax)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                              {formatBRL(row.ibsTax)}
+                            </td>
                             <td className="px-3 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
                               {formatBRL(row.totalTax)}
-                            </td>
-                            <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums">
-                              {formatPercentBR(row.effectiveRate, 1)}
                             </td>
                             <td
                               className={`px-4 py-2.5 text-right font-semibold tabular-nums ${
@@ -539,6 +721,9 @@ export function ReformaTributariaPage() {
                       </tbody>
                     </table>
                   </div>
+                  <p className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-600">
+                    <strong>Por que 2033 tem um degrau maior que 2032?</strong> Pelo Art. 128 do ADCT, ICMS e ISS caem 10% ao ano entre 2029 e 2032 (chegando a 60% legado + 40% IBS em 2032) e os 60% finais migram integralmente para o IBS em 2033.
+                  </p>
                 </div>
               )}
             </div>
@@ -553,7 +738,7 @@ export function ReformaTributariaPage() {
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-slate-900">Simples Nacional na Reforma</h2>
-                  <p className="text-xs text-slate-600">DAS tradicional × CBS/IBS por fora</p>
+                  <p className="text-xs text-slate-600">DAS tradicional × CBS/IBS por fora (cenário pleno)</p>
                 </div>
               </div>
 
@@ -602,7 +787,7 @@ export function ReformaTributariaPage() {
 
                 <div>
                   <label htmlFor="simp-clients" className="block text-xs font-semibold text-slate-700">
-                    Perfil predominante dos seus clientes
+                    Perfil predominante dos clientes
                   </label>
                   <select
                     id="simp-clients"
@@ -610,9 +795,29 @@ export function ReformaTributariaPage() {
                     onChange={(e) => setClientType(e.target.value as 'b2b' | 'b2c')}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
-                    <option value="b2b">Empresas (B2B — aproveitam crédito de CBS/IBS)</option>
+                    <option value="b2b">Empresas (B2B — aproveitam crédito)</option>
                     <option value="b2c">Consumidor final (B2C — pessoa física)</option>
                   </select>
+                </div>
+
+                <div>
+                  <label htmlFor="simp-pricing" className="block text-xs font-semibold text-slate-700">
+                    Política de preço no Simples Híbrido
+                  </label>
+                  <select
+                    id="simp-pricing"
+                    value={pricingMode}
+                    onChange={(e) => setPricingMode(e.target.value as SimplesPricingMode)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                  >
+                    <option value="manter-margem">Preservar margem líquida (repassa IVA por fora)</option>
+                    <option value="mesmo-preco">Manter preço bruto (empresa absorve a diferença)</option>
+                  </select>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {pricingMode === 'manter-margem'
+                      ? 'Recalcula o valor da nota no Híbrido para que sua empresa fique com o mesmo líquido no bolso.'
+                      : 'Mantém exatamente o mesmo valor na nota e mostra o impacto direto na sua margem líquida.'}
+                  </p>
                 </div>
 
                 <div>
@@ -625,12 +830,56 @@ export function ReformaTributariaPage() {
                     onChange={(e) => setSectorReduction(e.target.value as SectorReduction)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
-                    {(Object.keys(SECTOR_REDUCTION_LABELS) as SectorReduction[]).map((k) => (
+                    {(Object.keys(SECTOR_REDUCTION_SHORT) as SectorReduction[]).map((k) => (
                       <option key={k} value={k}>
-                        {SECTOR_REDUCTION_LABELS[k]}
+                        {SECTOR_REDUCTION_SHORT[k]}
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+                  <div>
+                    <label htmlFor="simp-cbs-rate" className="block text-xs font-semibold text-slate-700">
+                      CBS ref. (%)
+                    </label>
+                    <input
+                      id="simp-cbs-rate"
+                      type="text"
+                      inputMode="decimal"
+                      value={cbsRefStr}
+                      aria-invalid={Boolean(cbsError)}
+                      onChange={(e) => setCbsRefStr(e.target.value.replace(/[^\d.,]/g, ''))}
+                      className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
+                        cbsError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="simp-ibs-rate" className="block text-xs font-semibold text-slate-700">
+                      IBS est. (%)
+                    </label>
+                    <input
+                      id="simp-ibs-rate"
+                      type="text"
+                      inputMode="decimal"
+                      value={ibsRefStr}
+                      aria-invalid={Boolean(ibsError)}
+                      onChange={(e) => setIbsRefStr(e.target.value.replace(/[^\d.,]/g, ''))}
+                      className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
+                        ibsError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white'
+                      }`}
+                    />
+                  </div>
+                </div>
+                {(cbsError || ibsError) && (
+                  <p role="alert" className="text-xs font-medium text-rose-600">
+                    {cbsError || ibsError}
+                  </p>
+                )}
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+                  <strong>Atenção MEI:</strong> o MEI permanece no DAS fixo mensal e não adere ao Simples Híbrido, exceto se desenquadrar para ME.
                 </div>
               </div>
             </div>
@@ -641,18 +890,19 @@ export function ReformaTributariaPage() {
                   <div className="py-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
                       <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Aguardando faturamento válido
+                      Aguardando parâmetros válidos
                     </span>
                     <p className="mt-2.5 text-lg font-bold text-white">
-                      Informe o faturamento mensal para comparar Por Dentro × Híbrido
+                      Informe faturamento maior que R$ 0,00 e alíquotas entre 0% e 100%
                     </p>
                   </div>
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                       <span>
-                        DAS estimado: <strong className="text-white">{formatPercentBR(simples.dasEffectiveRate, 2)}</strong> • Perfil{' '}
-                        <strong className="text-white">{clientType.toUpperCase()}</strong>
+                        DAS estimado: <strong className="text-white">{formatPercentBR(simples.dasEffectiveRate, 2)}</strong> •{' '}
+                        <strong className="text-white">{clientType.toUpperCase()}</strong> •{' '}
+                        {pricingMode === 'manter-margem' ? 'Margem preservada' : 'Mesmo preço bruto'}
                       </span>
                       <button
                         type="button"
@@ -690,11 +940,12 @@ export function ReformaTributariaPage() {
                           Por Dentro (DAS tradicional)
                         </span>
                         <p className="mt-1.5 text-xl font-bold text-white tabular-nums">
-                          {formatBRL(simples.porDentroDasTotal)}/mês
+                          {formatBRL(simples.porDentroCompanyNet)}/mês
                         </p>
-                        <p className="mt-1 text-xs text-slate-300">
-                          Crédito repassado ao cliente B2B:{' '}
-                          <strong className="text-white">{formatBRL(simples.porDentroClientCredit)}</strong>
+                        <p className="mt-0.5 text-xs text-slate-300">Líquido da sua empresa</p>
+                        <p className="mt-1.5 text-xs text-slate-300">
+                          Custo líq. cliente B2B:{' '}
+                          <strong className="text-white">{formatBRL(simples.porDentroNetPriceForB2B)}</strong>
                         </p>
                       </div>
 
@@ -703,14 +954,32 @@ export function ReformaTributariaPage() {
                           Simples Híbrido (Por Fora)
                         </span>
                         <p className="mt-1.5 text-xl font-bold text-emerald-300 tabular-nums">
-                          {formatBRL(simples.hibridoTotalCompanyTax)}/mês
+                          {formatBRL(simples.hibridoCompanyNet)}/mês
                         </p>
-                        <p className="mt-1 text-xs text-emerald-100/90">
-                          Crédito integral ao cliente B2B:{' '}
-                          <strong className="text-white">{formatBRL(simples.hibridoClientCredit)}</strong>
+                        <p className="mt-0.5 text-xs text-emerald-100/90">Líquido da sua empresa</p>
+                        <p className="mt-1.5 text-xs text-emerald-100/90">
+                          Custo líq. cliente B2B:{' '}
+                          <strong className="text-white">{formatBRL(simples.hibridoNetPriceForB2B)}</strong>
                         </p>
                       </div>
                     </div>
+
+                    {simples.hibridoCreditSurplus > 0 && (
+                      <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-3 text-xs text-emerald-100">
+                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                        <span>
+                          <strong className="text-white">Saldo Credor no Híbrido:</strong> suas compras geram{' '}
+                          <strong className="text-white tabular-nums">
+                            {formatBRL(simples.hibridoCreditSurplus)}/mês
+                          </strong>{' '}
+                          de crédito excedente ressarcível/compensável.
+                        </span>
+                      </div>
+                    )}
+
+                    <p className="mt-3 text-xs text-slate-400">
+                      Simulação em cenário pleno (CBS + IBS) • Revisado em 23/12/2026
+                    </p>
                   </>
                 )}
               </div>
@@ -718,31 +987,42 @@ export function ReformaTributariaPage() {
               {simplesReady && (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                   <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Comparativo Detalhado (Empresa × Cliente B2B)
+                    Decomposição: Sua Empresa × Cliente B2B
                   </div>
                   <div className="divide-y divide-slate-100 text-sm">
                     <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">DAS residual no Híbrido (IRPJ, CSLL, CPP)</span>
+                      <span className="text-slate-700">Valor bruto da nota (Por Dentro vs Híbrido)</span>
                       <span className="font-semibold text-slate-900 tabular-nums">
-                        {formatBRL(simples.hibridoDasResidual)}
+                        {formatBRL(simples.monthlyRevenue)} → {formatBRL(simples.hibridoInvoicePrice)}
                       </span>
                     </div>
                     <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">CBS + IBS líquido por fora (após seus créditos)</span>
+                      <span className="text-slate-700">DAS tradicional (Por Dentro)</span>
                       <span className="font-semibold text-slate-900 tabular-nums">
-                        {formatBRL(simples.hibridoIvaPayable)}
+                        {formatBRL(simples.porDentroDasTotal)}
                       </span>
                     </div>
                     <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">Custo líquido real para cliente B2B (Por Dentro)</span>
+                      <span className="text-slate-700">No Híbrido: DAS residual + CBS/IBS líquido</span>
                       <span className="font-semibold text-slate-900 tabular-nums">
-                        {formatBRL(simples.porDentroNetPriceForB2B)}
+                        {formatBRL(simples.hibridoDasResidual)} + {formatBRL(simples.hibridoIvaPayable)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between px-5 py-3">
+                      <span className="text-slate-700">Crédito transferido ao cliente B2B</span>
+                      <span className="font-semibold text-emerald-700 tabular-nums">
+                        {formatBRL(simples.porDentroClientCredit)} → {formatBRL(simples.hibridoClientCredit)}
                       </span>
                     </div>
                     <div className="flex justify-between bg-slate-50/60 px-5 py-3.5 font-bold text-slate-900">
-                      <span>Custo líquido real para cliente B2B (Híbrido)</span>
-                      <span className="text-emerald-700 tabular-nums">
-                        {formatBRL(simples.hibridoNetPriceForB2B)}
+                      <span>Economia líquida do cliente B2B com Híbrido</span>
+                      <span
+                        className={`tabular-nums ${
+                          simples.b2bClientSavingsWithHibrido >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {simples.b2bClientSavingsWithHibrido >= 0 ? '+' : ''}
+                        {formatBRL(simples.b2bClientSavingsWithHibrido)}/mês
                       </span>
                     </div>
                   </div>
@@ -765,6 +1045,15 @@ export function ReformaTributariaPage() {
               className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               Lei Complementar nº 214/2025 (CBS, IBS e Imposto Seletivo)
+            </a>
+            ,{' '}
+            <a
+              href="https://www.gov.br/receitafederal/pt-br/assuntos/noticias"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
+            >
+              Cartilha da Receita Federal (18/12/2026 — CBS ref. 10,5% / 10,4% em 2027)
             </a>{' '}
             e{' '}
             <a
@@ -775,7 +1064,7 @@ export function ReformaTributariaPage() {
             >
               Simples Nacional (LC nº 123/2006)
             </a>
-            . As alíquotas de referência da CBS e do IBS estão sujeitas a calibragem oficial e podem ser ajustadas nos campos acima. Simulação educativa — valide seu planejamento tributário com um contador.
+            . A alíquota plena do IBS em 2033 (16,0%) é uma estimativa editável para ilustrar o teto de 26,5%. Simulação educativa — valide seu planejamento tributário com um contador.
           </span>
         </p>
         <CalculationFeedbackBar toolName="Simulador da Reforma Tributária 2027" />
