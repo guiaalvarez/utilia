@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { AdSlot } from '../components/common/AdSlot';
 import { getToolIcon } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ADSENSE_ENABLED } from '../data/siteConfig';
 import { HUB_TOOLS, TOOL_CATEGORIES, ToolCategory } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 
@@ -73,7 +74,8 @@ export function HomePage() {
               </p>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
                 Seus arquivos e valores ficam apenas no navegador (auditável no DevTools); coletamos
-                apenas estatísticas anônimas de acesso e exibimos espaços de anúncio —{' '}
+                apenas estatísticas anônimas de visitação
+                {ADSENSE_ENABLED ? ' e exibimos anúncios discretos após os resultados' : ''} —{' '}
                 <Link
                   to="/privacidade"
                   className="font-semibold text-emerald-700 underline hover:text-emerald-800"

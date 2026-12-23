@@ -62,6 +62,20 @@ export function formatMoneyInputDisplay(raw: string): string {
   }).format(num);
 }
 
+function formatLiveTyping(raw: string): string {
+  const cleaned = raw.replace(/[^\d,]/g, '');
+  if (!cleaned) return '';
+  const commaIdx = cleaned.indexOf(',');
+  if (commaIdx === -1) {
+    const intPart = cleaned.replace(/^0+(?=\d)/, '');
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  const intRaw = cleaned.slice(0, commaIdx).replace(/^0+(?=\d)/, '') || '0';
+  const decRaw = cleaned.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2);
+  const intFormatted = intRaw.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${intFormatted},${decRaw}`;
+}
+
 export function CurrencyInput({
   value,
   onChange,
@@ -74,7 +88,11 @@ export function CurrencyInput({
 }: CurrencyInputProps) {
   const [focused, setFocused] = useState(false);
 
-  const displayValue = focused ? value : value.trim() === '' ? '' : formatMoneyInputDisplay(value);
+  const displayValue = focused
+    ? formatLiveTyping(value)
+    : value.trim() === ''
+      ? ''
+      : formatMoneyInputDisplay(value);
 
   const sizeClass =
     size === 'lg' ? 'py-2.5 text-base font-bold' : 'py-2 text-sm font-medium';
@@ -108,8 +126,13 @@ export function CurrencyInput({
             }
           }}
           onChange={(e) => {
-            const next = e.target.value.replace(/[^\d.,]/g, '');
-            onChange(next);
+            const raw = e.target.value.replace(/\./g, '').replace(/[^\d,]/g, '');
+            const commaIdx = raw.indexOf(',');
+            const normalized =
+              commaIdx === -1
+                ? raw
+                : `${raw.slice(0, commaIdx)},${raw.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2)}`;
+            onChange(normalized);
           }}
           className={`w-full rounded-xl border pr-3.5 pl-9 text-slate-900 tabular-nums transition-colors focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 ${sizeClass} ${
             error
@@ -119,7 +142,7 @@ export function CurrencyInput({
         />
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-[11px] font-medium text-rose-600">
+        <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
           {error}
         </p>
       )}

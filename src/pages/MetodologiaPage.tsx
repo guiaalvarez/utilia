@@ -77,7 +77,8 @@ const CHANGELOG_ENTRIES = [
     items: [
       'Lançamento do Simulador da Reforma Tributária 2027 (transição 2026–2033, Simples Nacional Híbrido B2B e alerta de Split Payment).',
       'Upgrade no Conversor de XML NF-e para Excel com extração automática das novas tags de CBS e IBS (NT 2025.002).',
-      'Publicação desta página de Metodologia e Registro de Atualizações com links oficiais clicáveis, validação inline e acessibilidade completa (label/id + focus-visible).',
+      'Botão "Copiar resumo" (WhatsApp), blocos de ferramentas relacionadas, guias editoriais e FAQ com dados estruturados em todas as 10 ferramentas.',
+      'Publicação desta página de Metodologia e Registro de Atualizações com links oficiais clicáveis, validação inline, máscara monetária em tempo real e acessibilidade completa (label/id + focus-visible).',
     ],
   },
   {

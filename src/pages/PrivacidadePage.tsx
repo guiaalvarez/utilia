@@ -1,9 +1,22 @@
-import { ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LAST_LEGAL_UPDATE, SITE_CONTACT_EMAIL, SITE_NAME } from '../data/siteConfig';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 export function PrivacidadePage() {
+  const [clearedLocal, setClearedLocal] = useState(false);
+
+  const handleClearLocalData = () => {
+    try {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    } catch {
+      // Ignore storage access restrictions
+    }
+    setClearedLocal(true);
+    window.setTimeout(() => setClearedLocal(false), 3500);
+  };
   usePageMeta({
     title: `Política de Privacidade | ${SITE_NAME}`,
     description:
@@ -96,8 +109,36 @@ export function PrivacidadePage() {
           </p>
         </section>
 
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-slate-900">5. Dados locais no navegador (Controle do usuário)</h2>
+          <p>
+            A {SITE_NAME} não grava seus extratos, notas fiscais ou cálculos no navegador. Caso
+            alguma preferência local venha a ser armazenada pelo navegador durante o uso do site,
+            você pode limpar todo o armazenamento local deste domínio com um clique:
+          </p>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={handleClearLocalData}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              <Trash2 className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
+              Limpar dados locais do navegador
+            </button>
+            {clearedLocal && (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                Armazenamento local limpo com sucesso!
+              </span>
+            )}
+          </div>
+        </section>
+
         <section className="space-y-2">
-          <h2 className="text-lg font-bold text-slate-900">5. Alterações e Contato</h2>
+          <h2 className="text-lg font-bold text-slate-900">6. Alterações e Contato</h2>
           <p>
             Esta Política de Privacidade pode ser atualizada periodicamente para refletir melhorias
             no site ou adequações legais. Dúvidas sobre privacidade podem ser enviadas para{' '}

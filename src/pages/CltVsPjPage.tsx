@@ -395,7 +395,7 @@ export function CltVsPjPage() {
                   Incluir FGTS (8%) no ganho equivalente CLT
                 </label>
 
-                {!cltGrossError && (
+                {comparisonReady && (
                 <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
                   <div className="flex justify-between">
                     <span className="text-slate-600">Salário líquido no holerite</span>
@@ -529,7 +529,7 @@ export function CltVsPjPage() {
                   </select>
                 </div>
 
-                {!pjGrossError && (
+                {comparisonReady && (
                 <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
                   <div className="flex justify-between text-slate-600">
                     <span>Imposto PJ (DAS / Tributos — {formatPercentBR(comparison.pj.taxRate, 2)})</span>
