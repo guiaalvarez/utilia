@@ -47,10 +47,22 @@ const PAYMENT_METHODS = [
 ];
 
 const QUICK_REFS = [
-  'Prestação de serviços de consultoria referente ao mês vigente',
-  'Pagamento de aluguel residencial mensal',
-  'Serviços de manutenção e suporte técnico',
-  'Venda de mercadoria conforme combinado',
+  {
+    label: 'Consultoria mensal',
+    text: 'Prestação de serviços de consultoria referente ao mês vigente',
+  },
+  {
+    label: 'Aluguel residencial',
+    text: 'Pagamento de aluguel residencial mensal',
+  },
+  {
+    label: 'Manutenção e suporte',
+    text: 'Serviços de manutenção e suporte técnico',
+  },
+  {
+    label: 'Venda de mercadoria',
+    text: 'Venda de mercadoria conforme combinado',
+  },
 ];
 
 function parseAmount(raw: string): number {
@@ -247,12 +259,12 @@ export function GeradorReciboPage() {
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {QUICK_REFS.map((preset) => (
                     <button
-                      key={preset}
+                      key={preset.label}
                       type="button"
-                      onClick={() => setReferente(preset)}
-                      className="cursor-pointer rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+                      onClick={() => setReferente(preset.text)}
+                      className="cursor-pointer rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
                     >
-                      {preset.slice(0, 26)}...
+                      {preset.label}
                     </button>
                   ))}
                 </div>

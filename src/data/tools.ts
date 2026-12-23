@@ -26,8 +26,7 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Transforme extratos OFX (SGML/ISO-8859-1 e XML) e CSV de bancos brasileiros em planilhas Excel (.xlsx) e CSV BR limpas, sem códigos sujos e categorizadas.',
     category: 'Planilhas & Notas',
-    badge: 'Popular',
-    keywords: ['OFX', 'CSV', 'Excel', 'Itaú', 'Bradesco', 'Nubank', 'BB', 'Santander'],
+    keywords: ['OFX', 'OFC', 'CSV', 'Excel', 'Itaú', 'Bradesco', 'Nubank', 'BB', 'Santander'],
     seoTitle: 'LimpaExtrato — Converter OFX e CSV para Excel Grátis | Utilia',
     seoDescription:
       'Converta e limpe extratos bancários OFX e CSV (Itaú, Bradesco, BB, Santander, Nubank e Caixa) em planilhas Excel (.xlsx) e CSV categorizadas. 100% no navegador.',
@@ -40,9 +39,8 @@ export const HUB_TOOLS: HubTool[] = [
     shortName: 'XML NF-e',
     tagline: 'Extraia notas fiscais e itens em lote para .xlsx',
     description:
-      'Suba dezenas de arquivos XML de NF-e ou NFC-e de uma vez e gere uma planilha Excel com resumo de notas, tributos (ICMS, IPI, PIS, COFINS) e todos os itens (NCM e CFOP).',
+      'Selecione dezenas de arquivos XML de NF-e ou NFC-e de uma vez e gere uma planilha Excel com resumo de notas, tributos (ICMS, IPI, PIS, COFINS) e todos os itens (NCM e CFOP).',
     category: 'Planilhas & Notas',
-    badge: 'Para Empresas e MEI',
     keywords: ['XML', 'NF-e', 'NFC-e', 'Excel', 'NCM', 'CFOP', 'ICMS', 'Contabilidade'],
     seoTitle: 'Converter XML de NF-e para Excel (.xlsx) Grátis em Lote | Utilia',
     seoDescription:
@@ -58,7 +56,7 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Descubra qual proposta compensa mais considerando FGTS, 13º, férias, benefícios, Simples Nacional (Anexo III, V, Fator R) e MEI, mais calculadora detalhada de salário líquido.',
     category: 'Tributário & Renda',
-    badge: 'Atualizado 2026',
+    badge: 'Tabelas 2026',
     keywords: ['CLT', 'PJ', 'Simples Nacional', 'Fator R', 'MEI', 'INSS', 'IRRF', 'Salário Líquido'],
     seoTitle: 'Calculadora CLT vs PJ e Salário Líquido (INSS e IRRF) | Utilia',
     seoDescription:
@@ -74,7 +72,7 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Calcule sua rescisão trabalhista completa (sem justa causa, pedido de demissão, acordo mútuo ou justa causa) com INSS, IRRF 2026, aviso proporcional e saque FGTS.',
     category: 'Tributário & Renda',
-    badge: 'Atualizado 2026',
+    badge: 'Tabelas 2026',
     keywords: ['Rescisão CLT', 'FGTS 40%', 'Aviso Prévio', 'Férias', '13º Proporcional', 'TRCT'],
     seoTitle: 'Calculadora de Rescisão CLT 2026 — FGTS, 40%, Férias e 13º | Utilia',
     seoDescription:
@@ -90,7 +88,7 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Calcule o líquido das suas férias CLT com 1/3 constitucional, abono pecuniário (venda de 10 dias isento de IR/INSS), adiantamento do 13º e tabelas INSS/IRRF 2026.',
     category: 'Tributário & Renda',
-    badge: 'Novo',
+    badge: 'Tabelas 2026',
     keywords: ['Férias CLT', 'Abono Pecuniário', 'Vender 10 dias', '1/3 Férias', 'INSS', 'IRRF 2026'],
     seoTitle: 'Calculadora de Férias CLT 2026 — 1/3, Abono Pecuniário, INSS e IRRF | Utilia',
     seoDescription:
@@ -106,7 +104,7 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Simule seu 13º salário integral ou proporcional (1/12 a 12/12) e descubra quanto cai na 1ª parcela em novembro e na 2ª parcela em dezembro já com INSS e IRRF 2026.',
     category: 'Tributário & Renda',
-    badge: 'Novo',
+    badge: 'Tabelas 2026',
     keywords: ['13º Salário', 'Décimo Terceiro', '1ª Parcela', '2ª Parcela', 'INSS', 'IRRF 2026'],
     seoTitle: 'Calculadora de 13º Salário 2026 — 1ª e 2ª Parcela, INSS e IRRF | Utilia',
     seoDescription:
@@ -122,7 +120,6 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Simule investimentos com juros compostos (Selic, CDI, LCI/LCA, IPCA+), aportes mensais, gráfico de evolução ano a ano e estimativa de renda mensal passiva.',
     category: 'Tributário & Renda',
-    badge: 'Novo',
     keywords: ['Juros Compostos', 'Investimentos', 'CDI', 'Selic', 'Aportes Mensais', 'Renda Passiva'],
     seoTitle: 'Simulador de Juros Compostos Online Grátis com Aportes Mensais | Utilia',
     seoDescription:
@@ -138,7 +135,6 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Una vários arquivos PDF na ordem que quiser ou extraia páginas específicas (ex.: 1-3, 5) localmente no seu navegador com privacidade total.',
     category: 'Documentos PDF',
-    badge: 'Zero Upload',
     keywords: ['PDF', 'Juntar PDF', 'Dividir PDF', 'Extrair páginas', 'Contratos', 'Boletos'],
     seoTitle: 'Juntar e Dividir PDF Grátis e Seguro Sem Upload | Utilia',
     seoDescription:
@@ -154,7 +150,6 @@ export const HUB_TOOLS: HubTool[] = [
     description:
       'Crie recibos profissionais em PDF com valor por extenso automático, CPF/CNPJ, forma de pagamento (Pix, dinheiro, transferência) e 2 vias prontas para imprimir.',
     category: 'Documentos PDF',
-    badge: 'Novo',
     keywords: ['Recibo PDF', 'Recibo de Pagamento', 'Recibo Aluguel', 'Valor por Extenso', '2 Vias'],
     seoTitle: 'Gerador de Recibo em PDF Grátis (1 ou 2 Vias c/ Valor por Extenso) | Utilia',
     seoDescription:

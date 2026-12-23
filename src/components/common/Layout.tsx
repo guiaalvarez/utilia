@@ -1,6 +1,7 @@
 import { ChevronDown, LayoutGrid, Lock, Menu, ShieldCheck, X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { SITE_MAINTAINER, SITE_REPO_URL } from '../../data/siteConfig';
 import { HUB_TOOLS } from '../../data/tools';
 import { AdSlot } from './AdSlot';
 
@@ -217,21 +218,28 @@ export function Layout({ children }: LayoutProps) {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                Privacidade Garantida
+                Responsável & Código
               </h3>
-              <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-slate-600">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                <span>
-                  Seus extratos OFX/CSV, notas fiscais XML, salários e arquivos PDF são processados
-                  exclusivamente na memória do seu navegador.
-                </span>
+              <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                Projeto independente mantido por{' '}
+                <strong className="font-semibold text-slate-800">{SITE_MAINTAINER}</strong>. Código
+                público e auditável no{' '}
+                <a
+                  href={SITE_REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-emerald-700 underline hover:text-emerald-800"
+                >
+                  GitHub
+                </a>
+                .
               </p>
             </div>
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-400 sm:flex-row">
             <span>
-              © {year} Utilia. Ferramentas financeiras, tributárias e de documentos 100% gratuitas e privadas.
+              © {year} Utilia — Mantido por {SITE_MAINTAINER}.
             </span>
             <div className="flex items-center gap-4">
               <Link to="/privacidade" className="hover:text-slate-600 hover:underline">

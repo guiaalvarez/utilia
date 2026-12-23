@@ -17,7 +17,7 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { formatBRL } from '../utils/extrato/cleaner';
+import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
   calculateNetSalary,
   compareCltVsPj,
@@ -138,7 +138,7 @@ export function CltVsPjPage() {
             'Cálculo de Salário Líquido 2026 — Utilia',
             `• Salário Bruto: ${formatBRL(parseNumericInput(salGross))}`,
             `• INSS: -${formatBRL(netSalary.inss)} | IRRF: -${formatBRL(netSalary.irrf)}`,
-            `• Salário Líquido: ${formatBRL(netSalary.netSalary)} (${netSalary.netPercentage.toFixed(1)}% do bruto)`,
+            `• Salário Líquido: ${formatBRL(netSalary.netSalary)} (${formatPercentBR(netSalary.netPercentage, 1)} do bruto)`,
             'Simulado em https://useutilia.com.br/ferramentas/clt-vs-pj',
           ];
 
@@ -227,7 +227,7 @@ export function CltVsPjPage() {
                 <p className="mt-1 text-sm text-slate-300">
                   {comparison.winner === 'EMPATE'
                     ? 'A diferença líquida mensal entre as duas propostas é inferior a R$ 50.'
-                    : `Diferença estimada de ${formatBRL(Math.abs(comparison.annualDiff))} por ano (+${comparison.diffPercent.toFixed(1)}% líquido equivalente).`}
+                    : `Diferença estimada de ${formatBRL(Math.abs(comparison.annualDiff))} por ano (+${formatPercentBR(comparison.diffPercent, 1)} líquido equivalente).`}
                 </p>
                 {pjBreakEven > 0 && (
                   <p className="mt-2 text-xs text-emerald-200/90">
@@ -449,10 +449,10 @@ export function CltVsPjPage() {
                   </select>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Contabilidade
+                      Contabilidade (R$)
                     </label>
                     <input
                       type="number"
@@ -466,7 +466,7 @@ export function CltVsPjPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Saúde / Outros
+                      Saúde e outros (R$)
                     </label>
                     <input
                       type="number"
@@ -479,7 +479,7 @@ export function CltVsPjPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Meses fat./ano
+                      Meses faturados/ano
                     </label>
                     <select
                       value={pjBilledMonths}
@@ -494,7 +494,7 @@ export function CltVsPjPage() {
 
                 <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
                   <div className="flex justify-between text-slate-600">
-                    <span>Imposto PJ (DAS / Tributos — {comparison.pj.taxRate.toFixed(2)}%)</span>
+                    <span>Imposto PJ (DAS / Tributos — {formatPercentBR(comparison.pj.taxRate, 2)})</span>
                     <span className="tabular-nums text-rose-700">
                       -{formatBRL(comparison.pj.taxAmount)}
                     </span>
@@ -622,7 +622,7 @@ export function CltVsPjPage() {
                   {formatBRL(netSalary.netSalary)}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Você recebe <strong>{netSalary.netPercentage.toFixed(1)}%</strong> do salário
+                  Você recebe <strong>{formatPercentBR(netSalary.netPercentage, 1)}</strong> do salário
                   bruto ({formatBRL(netSalary.totalDiscounts)} em descontos totais).
                 </p>
 
@@ -633,7 +633,7 @@ export function CltVsPjPage() {
                       -{formatBRL(netSalary.inss)}
                     </p>
                     <span className="text-[11px] text-slate-400">
-                      Efetiva: {netSalary.inssEffectiveRate.toFixed(2)}%
+                      Efetiva: {formatPercentBR(netSalary.inssEffectiveRate, 2)}
                     </span>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3.5">
@@ -677,7 +677,7 @@ export function CltVsPjPage() {
                         <tr key={b.faixa}>
                           <td className="px-5 py-2.5 text-slate-700">{b.faixa}</td>
                           <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
-                            {b.aliquota.toFixed(1)}%
+                            {formatPercentBR(b.aliquota, 1)}
                           </td>
                           <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
                             {formatBRL(b.base)}
@@ -702,9 +702,10 @@ export function CltVsPjPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            Simulação estimativa para apoio à decisão financeira. Regras específicas de ISS municipal,
-            benefícios flexíveis e enquadramento CNAE podem variar — consulte um contador para
-            validação formal.
+            <strong>Fontes e vigência (2026):</strong> INSS progressivo (Portaria Interministerial
+            MPS/MF nº 6 — mínimo R$ 1.518,00 / teto R$ 8.157,41), IRRF com faixa isenta até R$ 5.000
+            (Lei nº 15.270/2025) e Simples Nacional (LC nº 123/2006). Simulação estimativa — valide
+            enquadramento CNAE e ISS municipal com um contador.
           </span>
         </p>
       </div>

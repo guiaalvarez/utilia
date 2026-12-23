@@ -271,7 +271,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   if (salaryTaxes.inss > 0) {
     items.push({
       label: 'INSS sobre saldo de salário',
-      detail: `Tabela progressiva (${salaryTaxes.inssEffectiveRate.toFixed(2)}% efetiva)`,
+      detail: `Tabela progressiva (${salaryTaxes.inssEffectiveRate.toFixed(2).replace('.', ',')}% efetiva)`,
       amount: salaryTaxes.inss,
       kind: 'desconto',
     });

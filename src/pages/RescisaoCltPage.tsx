@@ -47,6 +47,18 @@ function parseNumber(v: string): number {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
+function formatTenurePT(totalMonths: number): string {
+  const months = Math.max(0, Math.round(totalMonths));
+  const years = Math.floor(months / 12);
+  const remMonths = months % 12;
+  if (years === 0) {
+    return `${remMonths} ${remMonths === 1 ? 'mês' : 'meses'}`;
+  }
+  const yLabel = `${years} ${years === 1 ? 'ano' : 'anos'}`;
+  if (remMonths === 0) return yLabel;
+  return `${yLabel} e ${remMonths} ${remMonths === 1 ? 'mês' : 'meses'}`;
+}
+
 export function RescisaoCltPage() {
   usePageMeta({
     title: 'Calculadora de Rescisão CLT 2026 — FGTS, 40%, Férias e 13º | Utilia',
@@ -101,7 +113,7 @@ export function RescisaoCltPage() {
     const lines = [
       'Simulação de Rescisão CLT 2026 — Utilia',
       `• Motivo: ${RESCISAO_REASON_LABELS[reason]}`,
-      `• Salário bruto: ${formatBRL(parseNumber(grossSalary))} (${result.fullYearsWorked} ano(s) de casa)`,
+      `• Salário bruto: ${formatBRL(parseNumber(grossSalary))} (${formatTenurePT(result.totalMonthsApprox)} de casa)`,
       `• Líquido da rescisão (TRCT): ${formatBRL(result.netRescisao)}`,
       result.fgtsWithdrawable > 0
         ? `• Total com saque FGTS: ${formatBRL(result.totalWithFgts)} (FGTS liberado: ${formatBRL(result.fgtsWithdrawable)})`
@@ -317,8 +329,7 @@ export function RescisaoCltPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays className="h-3.5 w-3.5 text-emerald-400" />
-                  Tempo de casa: <strong>{result.fullYearsWorked} ano(s)</strong> (~
-                  {result.totalMonthsApprox} meses)
+                  Tempo de casa: <strong>{formatTenurePT(result.totalMonthsApprox)}</strong>
                 </span>
                 {result.hasUnemploymentInsurance ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-semibold text-emerald-300">
@@ -476,8 +487,10 @@ export function RescisaoCltPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            *Cálculo estimativo baseado na CLT. Médias de horas extras, comissões, adicional
-            noturno/insalubridade e convenções coletivas podem alterar os valores finais do TRCT.
+            <strong>Fontes e vigência (2026):</strong> CLT (Decreto-Lei nº 5.452/1943), Aviso Prévio
+            Proporcional (Lei nº 12.506/2011), Acordo Mútuo (Art. 484-A), INSS (Portaria MPS/MF nº 6)
+            e IRRF 2026 (Lei nº 15.270/2025). Médias de horas extras, adicionais e convenções
+            coletivas podem alterar os valores finais do TRCT.
           </span>
         </p>
       </div>

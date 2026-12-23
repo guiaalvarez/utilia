@@ -369,8 +369,10 @@ export function FeriasCltPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            Simulação estimativa pela CLT. Descontos específicos do holerite (como pensão
-            alimentícia, empréstimo consignado ou coparticipação) podem alterar o valor final.
+            <strong>Fontes e vigência (2026):</strong> CLT (Arts. 129 a 145 — abono pecuniário isento
+            de IR/INSS), INSS progressivo (Portaria MPS/MF nº 6) e IRRF 2026 (Lei nº 15.270/2025).
+            Descontos específicos do holerite (pensão, consignado ou coparticipação) podem alterar o
+            líquido final.
           </span>
         </p>
       </div>

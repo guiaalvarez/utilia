@@ -1,6 +1,6 @@
 import { ArrowRight, CheckCircle2, Lock, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { SITE_NAME } from '../data/siteConfig';
+import { SITE_MAINTAINER, SITE_NAME, SITE_REPO_URL } from '../data/siteConfig';
 import { HUB_TOOLS } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 
@@ -23,10 +23,20 @@ export function SobrePage() {
         Sobre a <span className="text-emerald-600">{SITE_NAME}</span>
       </h1>
       <p className="mt-4 text-base leading-relaxed text-slate-600">
-        A <strong>{SITE_NAME}</strong> nasceu com um objetivo simples: oferecer utilitários
-        financeiros, tributários e de documentos feitos sob medida para a realidade do Brasil —
-        rápidos, gratuitos, sem cadastro e sem exigir que você envie seus arquivos sensíveis para
-        servidores desconhecidos.
+        A <strong>{SITE_NAME}</strong> é um projeto independente brasileiro mantido por{' '}
+        <strong className="font-semibold text-slate-900">{SITE_MAINTAINER}</strong>, criado para
+        oferecer utilitários financeiros, tributários e de documentos rápidos, gratuitos e sem
+        cadastro. Todo o código-fonte é aberto e auditável no{' '}
+        <a
+          href={SITE_REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-emerald-700 underline hover:text-emerald-800"
+        >
+          GitHub
+        </a>
+        , permitindo conferir na aba <em>Network</em> do navegador que nenhum arquivo sai do seu
+        computador.
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">

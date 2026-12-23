@@ -320,3 +320,7 @@ export function formatBRL(value: number): string {
     currency: 'BRL',
   }).format(value);
 }
+
+export function formatPercentBR(value: number, decimals = 2): string {
+  return `${value.toFixed(decimals).replace('.', ',')}%`;
+}

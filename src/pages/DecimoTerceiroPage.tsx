@@ -281,8 +281,10 @@ export function DecimoTerceiroPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            Se você já recebeu a 1ª parcela adiantada nas férias, na data de dezembro receberá
-            apenas o valor correspondente à 2ª parcela acima.
+            <strong>Fontes e vigência (2026):</strong> Lei nº 4.090/1962 (13º salário), INSS
+            progressivo (Portaria MPS/MF nº 6) e IRRF 2026 (Lei nº 15.270/2025 — tributação
+            exclusiva na 2ª parcela). Se você recebeu a 1ª parcela adiantada nas férias, em dezembro
+            receberá apenas a 2ª parcela acima.
           </span>
         </p>
       </div>

@@ -39,9 +39,9 @@ const NFE_FAQ: FaqEntry[] = [
       'Sim! A planilha .xlsx é gerada com duas abas: "Notas Fiscais" (emitente, destinatário, chave, frete, descontos, ICMS, IPI, PIS, COFINS e valor total) e "Itens das Notas" (todos os produtos linha a linha com código, NCM, CFOP, quantidade e valores).',
   },
   {
-    question: 'Posso subir dezenas ou centenas de XMLs de uma vez?',
+    question: 'Posso abrir dezenas ou centenas de XMLs de uma vez?',
     answer:
-      'Sim! Todo o processamento ocorre localmente no seu navegador, permitindo arrastar uma pasta inteira de XMLs do mês sem enviar dados fiscais da empresa para terceiros.',
+      'Sim! Todo o processamento ocorre localmente no seu navegador, permitindo selecionar uma pasta inteira de XMLs do mês sem transferir dados fiscais da empresa para terceiros.',
   },
 ];
 

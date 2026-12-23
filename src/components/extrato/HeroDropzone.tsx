@@ -108,7 +108,7 @@ export function HeroDropzone({
               inputRef.current?.click();
             }
           }}
-          aria-label="Área para enviar arquivos OFX ou CSV"
+          aria-label="Área para selecionar arquivos OFX, OFC ou CSV"
           className={`group relative cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-200 ${
             isDragging
               ? 'border-emerald-500 bg-emerald-50/70 scale-[1.005]'

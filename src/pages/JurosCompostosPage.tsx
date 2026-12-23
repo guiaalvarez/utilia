@@ -7,7 +7,7 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { formatBRL } from '../utils/extrato/cleaner';
+import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
   calculateJurosCompostos,
   DurationUnit,
@@ -90,7 +90,7 @@ export function JurosCompostosPage() {
       `• Inicial: ${formatBRL(parseNum(initialAmount))} | Aporte mensal: ${formatBRL(parseNum(monthlyContribution))}`,
       `• Taxa: ${parseNum(interestRate)}% (${ratePeriod}) | Prazo: ${parseNum(duration)} ${durationUnit}`,
       `• Total Investido: ${formatBRL(result.totalInvested)}`,
-      `• Total em Juros: ${formatBRL(result.totalInterest)} (${result.interestSharePercent.toFixed(1)}% do patrimônio)`,
+      `• Total em Juros: ${formatBRL(result.totalInterest)} (${formatPercentBR(result.interestSharePercent, 1)} do patrimônio)`,
       `• Valor Final Acumulado: ${formatBRL(result.finalAmount)}`,
       `• Renda mensal estimada na mesma taxa: ${formatBRL(result.estimatedMonthlyPassiveIncome)}/mês`,
       'Simulado em https://useutilia.com.br/ferramentas/juros-compostos',
@@ -225,8 +225,8 @@ export function JurosCompostosPage() {
               </div>
 
               <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-500">
-                Taxa equivalente: <strong>{result.monthlyRatePercent.toFixed(3)}% a.m.</strong> |{' '}
-                <strong>{result.annualRatePercent.toFixed(2)}% a.a.</strong>
+                Taxa equivalente: <strong>{formatPercentBR(result.monthlyRatePercent, 3)} a.m.</strong> |{' '}
+                <strong>{formatPercentBR(result.annualRatePercent, 2)} a.a.</strong>
               </p>
             </div>
           </div>
@@ -277,7 +277,7 @@ export function JurosCompostosPage() {
                     +{formatBRL(result.totalInterest)}
                   </p>
                   <span className="text-[10px] text-emerald-100/80">
-                    {result.interestSharePercent.toFixed(1)}% do total
+                    {formatPercentBR(result.interestSharePercent, 1)} do total
                   </span>
                 </div>
                 <div className="rounded-xl bg-white/10 p-3.5">
