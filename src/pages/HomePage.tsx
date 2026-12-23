@@ -71,7 +71,7 @@ export function HomePage() {
                 Converta OFX/CSV e XML de NF-e para Excel, simule CLT vs PJ, rescisão, férias, 13º
                 e juros compostos ou gere recibos e junte PDFs — sem criar conta.
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
                 Seus arquivos e valores ficam apenas no navegador (auditável no DevTools); coletamos
                 apenas estatísticas anônimas de acesso e exibimos espaços de anúncio —{' '}
                 <Link

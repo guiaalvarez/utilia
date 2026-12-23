@@ -394,6 +394,7 @@ export function CltVsPjPage() {
                   Incluir FGTS (8%) no ganho equivalente CLT
                 </label>
 
+                {!cltGrossError && (
                 <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
                   <div className="flex justify-between">
                     <span className="text-slate-600">Salário líquido no holerite</span>
@@ -401,7 +402,7 @@ export function CltVsPjPage() {
                       {formatBRL(comparison.clt.monthlyNetSalary)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-slate-500">
+                  <div className="flex justify-between text-slate-600">
                     <span>Descontos mensais (INSS + IRRF)</span>
                     <span className="tabular-nums">
                       -{formatBRL(comparison.clt.monthlyInss + comparison.clt.monthlyIrrf)}
@@ -433,13 +434,14 @@ export function CltVsPjPage() {
                       {formatBRL(comparison.clt.totalMonthlyEquivalent)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-[11px] text-slate-500">
+                  <div className="flex justify-between text-xs text-slate-600">
                     <span>Total líquido anual estimado</span>
                     <span className="font-semibold tabular-nums">
                       {formatBRL(comparison.clt.totalAnnualEquivalent)}
                     </span>
                   </div>
                 </div>
+                )}
               </div>
             </div>
 
@@ -526,6 +528,7 @@ export function CltVsPjPage() {
                   </select>
                 </div>
 
+                {!pjGrossError && (
                 <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
                   <div className="flex justify-between text-slate-600">
                     <span>Imposto PJ (DAS / Tributos — {formatPercentBR(comparison.pj.taxRate, 2)})</span>
@@ -559,13 +562,14 @@ export function CltVsPjPage() {
                       {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-[11px] text-slate-500">
+                  <div className="flex justify-between text-xs text-slate-600">
                     <span>Total líquido anual estimado</span>
                     <span className="font-semibold tabular-nums">
                       {formatBRL(comparison.pj.totalAnnualNet)}
                     </span>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           </div>
@@ -706,7 +710,7 @@ export function CltVsPjPage() {
               </div>
 
               {/* Detalhamento progressivo INSS */}
-              {netSalary.inssBrackets.length > 0 && (
+              {!salGrossError && netSalary.inssBrackets.length > 0 && (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                   <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-600">
                     Detalhamento progressivo do INSS
@@ -747,8 +751,8 @@ export function CltVsPjPage() {
       )}
 
       <div className="mx-auto mt-6 max-w-5xl">
-        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
             <strong>Fontes oficiais (vigência 2026):</strong>{' '}
             <a

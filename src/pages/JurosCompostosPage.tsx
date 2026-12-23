@@ -348,7 +348,7 @@ export function JurosCompostosPage() {
             </div>
 
             {/* Gráfico de evolução empilhado */}
-            {chartPoints.length > 0 && (
+            {simReady && chartPoints.length > 0 && (
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -403,7 +403,7 @@ export function JurosCompostosPage() {
         </div>
 
         {/* Tabela de evolução */}
-        {result.evolution.length > 0 && (
+        {simReady && result.evolution.length > 0 && (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
               Tabela de Evolução ({result.totalMonths <= 12 ? 'Mês a Mês' : 'Ano a Ano'})
@@ -441,8 +441,8 @@ export function JurosCompostosPage() {
 
         <AdSlot slotId="utilia-juros-abaixo-resumo" label="Publicidade" format="horizontal" />
 
-        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
             <strong>Metodologia:</strong> juros compostos com taxa equivalente mensal{' '}
             <code>(1 + taxa anual)^(1/12) − 1</code> (padrão{' '}

@@ -284,7 +284,8 @@ export function FeriasCltPage() {
             </div>
 
             {/* Demonstrativo detalhado */}
-            <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity ${grossError ? 'opacity-45 pointer-events-none select-none' : ''}`}>
+            {!grossError && (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                 Demonstrativo de Férias
               </div>
@@ -295,7 +296,7 @@ export function FeriasCltPage() {
                     <p className="font-medium text-slate-900">
                       Férias ({result.effectiveVacationDays} dias)
                     </p>
-                    <p className="text-xs text-slate-400">Base: {formatBRL(result.baseSalary)}</p>
+                    <p className="text-xs text-slate-600">Base: {formatBRL(result.baseSalary)}</p>
                   </div>
                   <span className="font-semibold text-emerald-700 tabular-nums">
                     +{formatBRL(result.vacationGross)}
@@ -305,7 +306,7 @@ export function FeriasCltPage() {
                 <div className="flex items-center justify-between px-5 py-3">
                   <div>
                     <p className="font-medium text-slate-900">Adicional de 1/3 constitucional</p>
-                    <p className="text-xs text-slate-400">Sobre os dias gozados</p>
+                    <p className="text-xs text-slate-600">Sobre os dias gozados</p>
                   </div>
                   <span className="font-semibold text-emerald-700 tabular-nums">
                     +{formatBRL(result.vacationOneThird)}
@@ -317,7 +318,7 @@ export function FeriasCltPage() {
                     <div className="flex items-center justify-between px-5 py-3">
                       <div>
                         <p className="font-medium text-slate-900">Abono Pecuniário (10 dias)</p>
-                        <p className="text-xs text-slate-400">Isento de INSS e IRRF</p>
+                        <p className="text-xs text-slate-600">Isento de INSS e IRRF</p>
                       </div>
                       <span className="font-semibold text-emerald-700 tabular-nums">
                         +{formatBRL(result.abonoPecuniario)}
@@ -326,7 +327,7 @@ export function FeriasCltPage() {
                     <div className="flex items-center justify-between px-5 py-3">
                       <div>
                         <p className="font-medium text-slate-900">1/3 sobre Abono Pecuniário</p>
-                        <p className="text-xs text-slate-400">Isento de INSS e IRRF</p>
+                        <p className="text-xs text-slate-600">Isento de INSS e IRRF</p>
                       </div>
                       <span className="font-semibold text-emerald-700 tabular-nums">
                         +{formatBRL(result.abonoOneThird)}
@@ -339,7 +340,7 @@ export function FeriasCltPage() {
                   <div className="flex items-center justify-between px-5 py-3">
                     <div>
                       <p className="font-medium text-slate-900">Adiantamento 1ª parcela 13º</p>
-                      <p className="text-xs text-slate-400">50% do salário base (sem descontos)</p>
+                      <p className="text-xs text-slate-600">50% do salário base (sem descontos)</p>
                     </div>
                     <span className="font-semibold text-emerald-700 tabular-nums">
                       +{formatBRL(result.thirteenthAdvance)}
@@ -350,7 +351,7 @@ export function FeriasCltPage() {
                 <div className="flex items-center justify-between px-5 py-3">
                   <div>
                     <p className="font-medium text-slate-900">Desconto INSS</p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-600">
                       Sobre Férias + 1/3 ({formatBRL(result.taxableBase)})
                     </p>
                   </div>
@@ -362,7 +363,7 @@ export function FeriasCltPage() {
                 <div className="flex items-center justify-between px-5 py-3">
                   <div>
                     <p className="font-medium text-slate-900">Desconto IRRF</p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-600">
                       {result.irrf === 0
                         ? 'Isento na faixa informada'
                         : `Redutor 2026 aplicado: ${formatBRL(result.irrf2026Reduction)}`}
@@ -383,13 +384,14 @@ export function FeriasCltPage() {
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
 
         <AdSlot slotId="utilia-ferias-abaixo-resumo" label="Publicidade" format="horizontal" />
 
-        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
             <strong>Fontes oficiais (vigência 2026):</strong>{' '}
             <a

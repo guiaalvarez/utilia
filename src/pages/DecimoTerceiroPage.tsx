@@ -259,7 +259,8 @@ export function DecimoTerceiroPage() {
             </div>
 
             {/* Tabela de descontos */}
-            <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity ${grossError ? 'opacity-45 pointer-events-none select-none' : ''}`}>
+            {!grossError && (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                 Detalhamento de Proventos e Descontos
               </div>
@@ -295,13 +296,14 @@ export function DecimoTerceiroPage() {
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
 
         <AdSlot slotId="utilia-13-abaixo-resumo" label="Publicidade" format="horizontal" />
 
-        <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
             <strong>Fontes oficiais (vigência 2026):</strong>{' '}
             <a
