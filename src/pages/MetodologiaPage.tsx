@@ -6,8 +6,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 interface ReferenceTable {
   area: string;
   rule: string;
-  sourceLabel: string;
-  sourceUrl: string;
+  sources: Array<{ label: string; url: string }>;
   lastReview: string;
   details: string;
 }
@@ -16,56 +15,94 @@ const REFERENCE_TABLES: ReferenceTable[] = [
   {
     area: 'Reforma Tributária 2027–2033 (CBS, IBS e Simples Híbrido)',
     rule: 'CBS ref. 10,5% (10,4% efetiva em 2027–2028 + 0,1% IBS); IBS pleno 2033 em estimativa editável (16,0% → 26,5% teto)',
-    sourceLabel: 'Cartilha da Receita Federal sobre a CBS (18/12/2026) e LC nº 214/2025',
-    sourceUrl:
-      'https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/cartilha-da-receita-federal-tira-duvidas-sobre-a-cbs-e-desmonta-boatos-sobre-a-reforma-tributaria',
+    sources: [
+      {
+        label: 'Cartilhas da Receita Federal — Reforma Tributária',
+        url: 'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas',
+      },
+      {
+        label: 'Lei Complementar nº 214/2025 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
+      },
+    ],
     lastReview: '23/12/2026',
     details:
-      'Conforme a cartilha da RFB (18/12/2026), em 2027 e 2028 a CBS tem desconto de 0,1 p.p. (10,4%) para acomodar o IBS de 0,1%, com extinção de PIS/COFINS. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador declara a premissa de crédito das compras, destaca saldo credor excedente, permite simular repasse de preço no Simples Híbrido e esclarece que o MEI permanece no DAS fixo.',
+      'Conforme as cartilhas oficiais da RFB, em 2027 e 2028 a CBS tem desconto de 0,1 p.p. (10,4%) para acomodar o IBS de 0,1%, com extinção de PIS/COFINS. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador declara a premissa de crédito das compras, destaca saldo credor excedente, permite simular repasse de preço no Simples Híbrido e esclarece que o MEI permanece no DAS fixo.',
   },
   {
     area: 'INSS Progressivo 2026',
     rule: '4 faixas progressivas (7,5%, 9%, 12%, 14%) • Mínimo R$ 1.621,00 • Teto R$ 8.475,55',
-    sourceLabel: 'Portaria Interministerial MPS/MF nº 13, de 09/01/2026',
-    sourceUrl:
-      'https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal',
-    lastReview: 'Dezembro/2026',
+    sources: [
+      {
+        label: 'Tabelas de Contribuição Mensal — INSS (gov.br)',
+        url: 'https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal',
+      },
+    ],
+    lastReview: '23/12/2026',
     details:
-      'Cálculo por faixa marginal (Reforma da Previdência — EC 103/2019), com teto máximo de contribuição de R$ 988,09. DAS MEI Serviços atualizado para R$ 86,05 (5% do mínimo + R$ 5,00 ISS).',
+      'Baseado na Portaria Interministerial MPS/MF nº 13, de 09/01/2026 (faixa marginal — EC 103/2019), com teto máximo de contribuição de R$ 988,09. DAS MEI Serviços atualizado para R$ 86,05 (5% do mínimo + R$ 5,00 ISS).',
   },
   {
     area: 'IRRF 2026 (Imposto de Renda Retido na Fonte)',
     rule: 'Isenção até R$ 5.000,00/mês • Redutor gradual até R$ 7.350,00/mês',
-    sourceLabel: 'Lei nº 15.270, de 26/11/2025',
-    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm',
-    lastReview: 'Dezembro/2026',
+    sources: [
+      {
+        label: 'Lei nº 15.270, de 26/11/2025 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm',
+      },
+    ],
+    lastReview: '23/12/2026',
     details:
       'Aplica automaticamente a opção mais vantajosa entre deduções legais (INSS + R$ 189,59 por dependente) e o desconto simplificado mensal, acrescida do redutor legal de 2026.',
   },
   {
     area: 'Simples Nacional & Fator R (PJ)',
     rule: 'Anexo III (a partir de 6%), Anexo V (a partir de 15,5%) e Fator R ≥ 28%',
-    sourceLabel: 'Lei Complementar nº 123/2006',
-    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
-    lastReview: 'Dezembro/2026',
+    sources: [
+      {
+        label: 'Lei Complementar nº 123/2006 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
+      },
+    ],
+    lastReview: '23/12/2026',
     details:
       'Utiliza alíquota efetiva progressiva por faixa de RBT12 (Receita Bruta dos últimos 12 meses), pró-labore mínimo ou de 28% (Fator R) e INSS de 11% sobre o pró-labore.',
   },
   {
     area: 'Verbas Trabalhistas (Rescisão, Férias e 13º)',
     rule: 'Aviso prévio proporcional (30 + 3 dias/ano até 90 dias), 1/3 constitucional e multa FGTS (40% ou 20%)',
-    sourceLabel: 'CLT (Decreto-Lei nº 5.452/1943), Lei nº 12.506/2011 e Lei nº 4.090/1962',
-    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm',
-    lastReview: 'Dezembro/2026',
+    sources: [
+      {
+        label: 'CLT — Decreto-Lei nº 5.452/1943',
+        url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm',
+      },
+      {
+        label: 'Lei nº 12.506/2011 (Aviso Prévio)',
+        url: 'https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm',
+      },
+      {
+        label: 'Lei nº 4.090/1962 (13º Salário)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/l4090.htm',
+      },
+    ],
+    lastReview: '23/12/2026',
     details:
       'Tributação exclusiva de INSS e IRRF sobre o 13º salário; isenção de INSS/IRRF sobre aviso prévio indenizado, férias indenizadas, abono pecuniário (venda de 10 dias) e multa do FGTS.',
   },
   {
     area: 'Juros Compostos e Taxa Equivalente',
     rule: 'Conversão exata: i_mensal = (1 + i_anual)^(1/12) − 1',
-    sourceLabel: 'Banco Central do Brasil & Tesouro Direto',
-    sourceUrl: 'https://www.bcb.gov.br/estabilidadefinanceira/selic',
-    lastReview: 'Dezembro/2026',
+    sources: [
+      {
+        label: 'Banco Central do Brasil (Taxa Selic)',
+        url: 'https://www.bcb.gov.br/estabilidadefinanceira/selic',
+      },
+      {
+        label: 'Tesouro Direto',
+        url: 'https://www.tesourodireto.com.br/',
+      },
+    ],
+    lastReview: '23/12/2026',
     details:
       'Projeção mensal composta com aportes regulares, evitando o erro comum de dividir a taxa anual por 12. Valores apresentados são nominais (antes de IR/inflação, salvo taxa líquida informada).',
   },
@@ -152,16 +189,19 @@ export function MetodologiaPage() {
               </div>
               <p className="mt-1.5 text-sm font-semibold text-emerald-800">{item.rule}</p>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.details}</p>
-              <div className="mt-3 pt-2.5 border-t border-slate-100">
-                <a
-                  href={item.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 underline hover:text-emerald-800"
-                >
-                  <span>Fonte oficial: {item.sourceLabel}</span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                </a>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-slate-100 pt-2.5">
+                {item.sources.map((src) => (
+                  <a
+                    key={src.url}
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 underline hover:text-emerald-800"
+                  >
+                    <span>{src.label}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                ))}
               </div>
             </article>
           ))}

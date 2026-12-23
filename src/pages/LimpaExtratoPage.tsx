@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -21,6 +22,8 @@ import {
   Transaction,
   TransactionType,
 } from '../types/transaction';
+import { copyToClipboard } from '../utils/clipboard';
+import { formatBRL } from '../utils/extrato/cleaner';
 import { exportToCsv, exportToExcel } from '../utils/extrato/exporter';
 import { processBankFile } from '../utils/extrato/fileProcessor';
 import { getSampleParseResult } from '../utils/extrato/sampleData';
@@ -61,6 +64,7 @@ export function LimpaExtratoPage() {
   const [categoryFilter, setCategoryFilter] = useState<'Todas' | CategoryName>('Todas');
   const [sortField, setSortField] = useState<SortField>('isoDate');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -281,6 +285,23 @@ export function LimpaExtratoPage() {
             visibleCount={filteredTransactions.length}
             totalCount={transactions.length}
             isFiltered={isFiltered}
+            copiedSummary={copiedSummary}
+            onCopySummary={async () => {
+              const summary = [
+                'Resumo do Extrato — Utilia LimpaExtrato',
+                `• Lançamentos: ${filteredTransactions.length}`,
+                `• Total de Entradas: ${formatBRL(financialStats.totalIncome)}`,
+                `• Total de Saídas: ${formatBRL(Math.abs(financialStats.totalExpenses))}`,
+                `• Saldo do Período: ${formatBRL(financialStats.balance)}`,
+                'Processado localmente em https://useutilia.com.br/ferramentas/limpa-extrato',
+              ].join('\n');
+              const ok = await copyToClipboard(summary);
+              if (ok) {
+                setCopiedSummary(true);
+                showToast('Resumo do extrato copiado!');
+                window.setTimeout(() => setCopiedSummary(false), 2500);
+              }
+            }}
             onExportExcel={async () => {
               await exportToExcel(filteredTransactions);
               showToast('Planilha Excel (.xlsx) gerada com sucesso!');
@@ -313,6 +334,10 @@ export function LimpaExtratoPage() {
           <AdSlot slotId="utilia-extrato-resumo" label="Publicidade" format="horizontal" />
         </div>
       )}
+
+      <div className="mx-auto max-w-6xl">
+        <CalculationFeedbackBar toolName="LimpaExtrato (OFX/OFC/CSV)" />
+      </div>
 
       <ToolGuide guide={TOOL_GUIDES['limpa-extrato']} />
       <RelatedTools currentToolId="limpa-extrato" />

@@ -278,9 +278,19 @@ export function RescisaoCltPage() {
                     min="0"
                     max="15"
                     value={dependents}
+                    aria-invalid={Number(dependents) < 0 || Number(dependents) > 15}
                     onChange={(e) => setDependents(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                    className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
+                      Number(dependents) < 0 || Number(dependents) > 15
+                        ? 'border-rose-400 bg-rose-50/40'
+                        : 'border-slate-200'
+                    }`}
                   />
+                  {(Number(dependents) < 0 || Number(dependents) > 15) && (
+                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                      Informe entre 0 e 15 dependentes.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -331,6 +341,19 @@ export function RescisaoCltPage() {
                 <span>
                   A data de demissão está anterior à data de admissão. Ajuste as datas ao lado para
                   um cálculo preciso.
+                </span>
+              </div>
+            )}
+            {result.tenureImplausible && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"
+              >
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <span>
+                  Atenção: o período de vínculo informado ({formatTenurePT(result.totalMonthsApprox)})
+                  supera 50 anos ou possui data de admissão anterior a 1950. Confira se o ano foi
+                  digitado corretamente — a estimativa automática de FGTS pode ficar distorcida.
                 </span>
               </div>
             )}

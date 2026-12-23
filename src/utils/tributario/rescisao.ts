@@ -31,6 +31,7 @@ export interface RescisaoLineItem {
 
 export interface RescisaoResult {
   datesInverted: boolean;
+  tenureImplausible: boolean;
   workedDaysInMonth: number;
   fullYearsWorked: number;
   totalMonthsApprox: number;
@@ -133,6 +134,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   const dismissal = datesInverted ? admission : dismissalRaw;
 
   const fullYearsWorked = calcFullYears(admission, dismissal);
+  const tenureImplausible = fullYearsWorked > 50 || admission.getUTCFullYear() < 1950;
   const totalDaysWorked = Math.max(
     1,
     Math.floor((dismissal.getTime() - admission.getTime()) / (1000 * 60 * 60 * 24)) + 1,
@@ -180,10 +182,11 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
         kind: 'provento',
       });
     } else {
+      const extraNoticeDays = Math.min(60, fullYearsWorked * 3);
       noticeAmount = fullNoticeValue;
       items.push({
         label: 'Aviso prévio indenizado',
-        detail: `${legalNoticeDays} dias (30 + ${fullYearsWorked * 3}d proporcionais — isento de INSS/IRRF)`,
+        detail: `${legalNoticeDays} dias (30 + ${extraNoticeDays} dias proporcionais — isento de INSS/IRRF)`,
         amount: noticeAmount,
         kind: 'provento',
       });
@@ -360,6 +363,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
 
   return {
     datesInverted,
+    tenureImplausible,
     workedDaysInMonth,
     fullYearsWorked,
     totalMonthsApprox,

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ChangeEvent, DragEvent, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -187,22 +188,35 @@ export function PdfPrivadoPage() {
 
   return (
     <div>
-      {toast && (
-        <div
-          role="status"
-          className="fixed right-4 bottom-5 z-50 flex items-center gap-2 rounded-xl border border-emerald-200 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg"
-        >
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
-
       <ToolHeader
         category="Documentos PDF"
         title="PDF Privado —"
         highlight="Juntar e Dividir Sem Upload"
         description="Unifique contratos, notas e boletos ou extraia apenas as páginas desejadas. Tudo roda 100% no seu navegador com zero envio de arquivos."
       />
+
+      {toast && (
+        <div className="mx-auto mb-4 max-w-4xl">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-900"
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+              <span>{toast}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Fechar aviso"
+              className="cursor-pointer rounded-md p-1 text-emerald-700 hover:bg-emerald-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Seletor de Modo */}
       <div className="mx-auto mb-6 flex max-w-4xl justify-center">
@@ -227,6 +241,11 @@ export function PdfPrivadoPage() {
             onClick={() => {
               setMode('split');
               setErrorMsg(null);
+              if (!splitFile && mergeFiles.length > 0) {
+                const first = mergeFiles[0];
+                setSplitFile(first);
+                setRangeSpec(first.pageCount > 1 ? `1-${Math.min(2, first.pageCount)}` : '1');
+              }
             }}
             className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
               mode === 'split'
@@ -495,6 +514,7 @@ export function PdfPrivadoPage() {
         )}
 
         <AdSlot slotId="utilia-pdf-abaixo-acao" label="Publicidade" format="horizontal" />
+        <CalculationFeedbackBar toolName="PDF Privado (Juntar e Dividir)" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['pdf-privado']} />

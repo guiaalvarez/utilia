@@ -379,9 +379,19 @@ export function CltVsPjPage() {
                       min="0"
                       max="15"
                       value={cltDependents}
+                      aria-invalid={Number(cltDependents) < 0 || Number(cltDependents) > 15}
                       onChange={(e) => setCltDependents(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      className={`mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none ${
+                        Number(cltDependents) < 0 || Number(cltDependents) > 15
+                          ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                          : 'border-slate-200 focus:border-emerald-500'
+                      }`}
                     />
+                    {(Number(cltDependents) < 0 || Number(cltDependents) > 15) && (
+                      <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                        Informe entre 0 e 15 dependentes.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -527,6 +537,9 @@ export function CltVsPjPage() {
                     <option value={11}>11 meses faturados (com 1 mês de férias)</option>
                     <option value={12}>12 meses faturados (sem pausa no ano)</option>
                   </select>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Com 11 meses faturados, os custos fixos mensais (contabilidade e saúde) continuam sendo descontados nos 12 meses do ano.
+                  </p>
                 </div>
 
                 {comparisonReady && (
@@ -610,9 +623,19 @@ export function CltVsPjPage() {
                     min="0"
                     max="15"
                     value={salDeps}
+                    aria-invalid={Number(salDeps) < 0 || Number(salDeps) > 15}
                     onChange={(e) => setSalDeps(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    className={`mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none ${
+                      Number(salDeps) < 0 || Number(salDeps) > 15
+                        ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                        : 'border-slate-200 focus:border-emerald-500'
+                    }`}
                   />
+                  {(Number(salDeps) < 0 || Number(salDeps) > 15) && (
+                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                      Informe entre 0 e 15 dependentes.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="sal-other-discounts" className="block text-xs font-semibold text-slate-700">

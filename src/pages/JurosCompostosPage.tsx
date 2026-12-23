@@ -2,13 +2,18 @@ import { AlertTriangle, Check, Copy, Info, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
-import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
+import {
+  CurrencyInput,
+  MAX_CURRENCY_VALUE,
+  parseMoneyInput,
+} from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
   calculateJurosCompostos,
@@ -66,18 +71,24 @@ export function JurosCompostosPage() {
   const parsedRate = parseMoneyInput(interestRate);
   const parsedDuration = Math.round(parseNum(duration));
 
+  const maxRate = ratePeriod === 'mensal' ? 15 : 100;
+  const maxDuration = durationUnit === 'anos' ? 60 : 720;
+
   const capitalError =
-    parsedInitial <= 0 && parsedMonthly <= 0
-      ? 'Informe um valor inicial ou aporte mensal maior que zero.'
-      : null;
+    initialAmount.includes('-') || monthlyContribution.includes('-')
+      ? 'Valores negativos não são permitidos.'
+      : parsedInitial > MAX_CURRENCY_VALUE || parsedMonthly > MAX_CURRENCY_VALUE
+        ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+        : parsedInitial <= 0 && parsedMonthly <= 0
+          ? 'Informe um valor inicial ou aporte mensal maior que zero.'
+          : null;
   const rateError =
-    parsedRate === null || parsedRate < 0 || parsedRate > 100
-      ? 'Informe uma taxa válida entre 0% e 100% (ex.: 0,8 ou 12).'
+    interestRate.includes('-') || parsedRate === null || parsedRate < 0 || parsedRate > maxRate
+      ? `Informe uma taxa entre 0% e ${maxRate}% (${ratePeriod === 'mensal' ? 'a.m.' : 'a.a.'}).`
       : null;
-  const maxDuration = durationUnit === 'anos' ? 100 : 1200;
   const durationError =
-    parsedDuration <= 0 || parsedDuration > maxDuration
-      ? `Informe um prazo entre 1 e ${maxDuration} ${durationUnit}.`
+    duration.includes('-') || parsedDuration <= 0 || parsedDuration > maxDuration
+      ? `Informe um prazo entre 1 e ${maxDuration} ${durationUnit} (limite de 60 anos).`
       : null;
   const simReady = !capitalError && !rateError && !durationError;
 
@@ -117,12 +128,10 @@ export function JurosCompostosPage() {
       `• Renda mensal estimada na mesma taxa: ${formatBRL(result.estimatedMonthlyPassiveIncome)}/mês`,
       'Simulado em https://useutilia.com.br/ferramentas/juros-compostos',
     ];
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+    const ok = await copyToClipboard(lines.join('\n'));
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Clipboard API unavailable
     }
   };
 
@@ -187,7 +196,11 @@ export function JurosCompostosPage() {
                     value={interestRate}
                     aria-invalid={Boolean(rateError)}
                     placeholder="Ex.: 0,8 ou 12"
-                    onChange={(e) => setInterestRate(e.target.value.replace(/[^\d.,]/g, ''))}
+                    onChange={(e) => {
+                      const neg = e.target.value.trimStart().startsWith('-');
+                      const digits = e.target.value.replace(/[^\d.,]/g, '');
+                      setInterestRate(neg ? `-${digits}` : digits);
+                    }}
                     className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
                       rateError
                         ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
@@ -243,7 +256,11 @@ export function JurosCompostosPage() {
                     inputMode="numeric"
                     value={duration}
                     aria-invalid={Boolean(durationError)}
-                    onChange={(e) => setDuration(e.target.value.replace(/[^\d]/g, ''))}
+                    onChange={(e) => {
+                      const neg = e.target.value.trimStart().startsWith('-');
+                      const digits = e.target.value.replace(/[^\d]/g, '');
+                      setDuration(neg ? `-${digits}` : digits);
+                    }}
                     className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
                       durationError
                         ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
@@ -328,24 +345,24 @@ export function JurosCompostosPage() {
               </div>
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-white/10 p-3.5">
+                <div className="min-w-0 rounded-xl bg-white/10 p-3.5">
                   <span className="text-[11px] uppercase text-slate-300">Total Investido</span>
-                  <p className="mt-1 text-base font-bold text-white tabular-nums">
+                  <p className="mt-1 break-words text-base font-bold text-white tabular-nums">
                     {formatBRL(result.totalInvested)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-3.5">
+                <div className="min-w-0 rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-3.5">
                   <span className="text-[11px] uppercase text-emerald-200">Total em Juros</span>
-                  <p className="mt-1 text-base font-bold text-emerald-300 tabular-nums">
+                  <p className="mt-1 break-words text-base font-bold text-emerald-300 tabular-nums">
                     +{formatBRL(result.totalInterest)}
                   </p>
                   <span className="text-[10px] text-emerald-100/80">
                     {formatPercentBR(result.interestSharePercent, 1)} do total
                   </span>
                 </div>
-                <div className="rounded-xl bg-white/10 p-3.5">
+                <div className="min-w-0 rounded-xl bg-white/10 p-3.5">
                   <span className="text-[11px] uppercase text-slate-300">Renda Mensal Est.</span>
-                  <p className="mt-1 text-base font-bold text-white tabular-nums">
+                  <p className="mt-1 break-words text-base font-bold text-white tabular-nums">
                     {formatBRL(result.estimatedMonthlyPassiveIncome)}
                   </p>
                   <span className="text-[10px] text-slate-300">mantendo a mesma taxa</span>

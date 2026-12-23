@@ -543,7 +543,7 @@ export function ReformaTributariaPage() {
                           {formatBRL(transition.currentMonthlyTax)}
                         </p>
                         <span className="text-xs text-slate-300">
-                          {formatPercentBR(transition.currentEffectiveRate, 1)} s/ faturamento
+                          {formatPercentBR(transition.currentEffectiveRate, 2)} s/ faturamento
                         </span>
                       </div>
 
@@ -569,7 +569,7 @@ export function ReformaTributariaPage() {
                         </p>
                         <span className="block break-words text-xs text-emerald-100/90">
                           {transition.diff2033Monthly >= 0 ? '+' : ''}
-                          {formatBRL(transition.diff2033Monthly)}/mês ({formatPercentBR(transition.effectiveRate2033, 1)})
+                          {formatBRL(transition.diff2033Monthly)}/mês ({formatPercentBR(transition.effectiveRate2033, 2)})
                         </span>
                       </div>
                     </div>
@@ -1088,12 +1088,12 @@ export function ReformaTributariaPage() {
             </a>
             ,{' '}
             <a
-              href="https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/cartilha-da-receita-federal-tira-duvidas-sobre-a-cbs-e-desmonta-boatos-sobre-a-reforma-tributaria"
+              href="https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas"
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
-              Cartilha da Receita Federal sobre a CBS (18/12/2026 — ref. 10,5% / 10,4% em 2027)
+              Cartilhas Oficiais da Receita Federal sobre a Reforma Tributária (CBS ref. 10,5% / 10,4% em 2027)
             </a>{' '}
             e{' '}
             <a

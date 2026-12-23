@@ -1,9 +1,11 @@
-﻿import { Download, FileSpreadsheet, FileText, Trash2 } from 'lucide-react';
+﻿import { Check, Copy, Download, FileSpreadsheet, FileText, Trash2 } from 'lucide-react';
 
 interface ExportBarProps {
   visibleCount: number;
   totalCount: number;
   isFiltered: boolean;
+  copiedSummary?: boolean;
+  onCopySummary?: () => void;
   onExportExcel: () => void;
   onExportCsv: () => void;
   onClearAll: () => void;
@@ -13,6 +15,8 @@ export function ExportBar({
   visibleCount,
   totalCount,
   isFiltered,
+  copiedSummary = false,
+  onCopySummary,
   onExportExcel,
   onExportCsv,
   onClearAll,
@@ -51,6 +55,27 @@ export function ExportBar({
           <FileText className="h-4 w-4 text-slate-500" aria-hidden="true" />
           <span>Baixar CSV (Excel BR)</span>
         </button>
+
+        {onCopySummary && (
+          <button
+            type="button"
+            onClick={onCopySummary}
+            disabled={visibleCount === 0}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-all hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {copiedSummary ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                <span>Resumo copiado!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                <span>Copiar resumo</span>
+              </>
+            )}
+          </button>
+        )}
 
         <button
           type="button"

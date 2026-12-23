@@ -1,5 +1,7 @@
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileText,
   Printer,
@@ -8,13 +10,20 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
-import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
+import {
+  CurrencyInput,
+  MAX_CURRENCY_VALUE,
+  parseMoneyInput,
+} from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { copyToClipboard } from '../utils/clipboard';
+import { validateOptionalCpfCnpj } from '../utils/documentValidator';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { formatLongDatePT, generateReceiptPdf } from '../utils/pdf/reciboPdf';
 import { valorPorExtensoBRL } from '../utils/pdf/valorPorExtenso';
@@ -91,10 +100,23 @@ export function GeradorReciboPage() {
   const [duasVias, setDuasVias] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const parsedValor = parseMoneyInput(valorStr);
-  const valorError =
-    parsedValor === null || parsedValor <= 0 ? 'Informe um valor maior que zero.' : null;
+  const valorError = valorStr.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedValor === null || parsedValor <= 0
+      ? 'Informe um valor maior que zero.'
+      : parsedValor > MAX_CURRENCY_VALUE
+        ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+        : null;
+  const pagadorError = !pagadorNome.trim() ? 'Informe o nome ou razão social do pagador.' : null;
+  const emitenteError = !emitenteNome.trim() ? 'Informe o nome ou empresa emitente.' : null;
+  const pagadorDocError = validateOptionalCpfCnpj(pagadorDoc);
+  const emitenteDocError = validateOptionalCpfCnpj(emitenteDoc);
+  const canGenerate =
+    !valorError && !pagadorError && !emitenteError && !pagadorDocError && !emitenteDocError;
+
   const valor = parsedValor ?? 0;
   const extenso = valorPorExtensoBRL(valor);
 
@@ -107,16 +129,33 @@ export function GeradorReciboPage() {
     setNumero('042/2026');
     setValorStr('2450,50');
     setPagadorNome('Construtora Horizonte Paulista Ltda');
-    setPagadorDoc('18.452.910/0001-34');
+    setPagadorDoc('11.222.333/0001-81');
     setReferente('Prestação de serviços de consultoria financeira e revisão de planilhas (Dez/2026)');
     setFormaPagamento('Pix');
     setCidade('São Paulo - SP');
     setData(todayIso);
     setEmitenteNome('Silva & Martins Consultoria ME');
-    setEmitenteDoc('41.298.765/0001-19');
+    setEmitenteDoc('12.345.678/0001-95');
     setEmitenteContato('(11) 99999-0000');
     setDuasVias(true);
     showToast('Campos preenchidos com dados de exemplo.');
+  };
+
+  const handleCopySummary = async () => {
+    const lines = [
+      `Recibo de Pagamento ${numero.trim() ? `Nº ${numero.trim()} ` : ''}— Utilia`,
+      `• Valor: ${formatBRL(valor)} (${extenso})`,
+      `• Pagador: ${pagadorNome.trim() || 'Não informado'}${pagadorDoc.trim() ? ` (${pagadorDoc.trim()})` : ''}`,
+      `• Emitente: ${emitenteNome.trim() || 'Não informado'}${emitenteDoc.trim() ? ` (${emitenteDoc.trim()})` : ''}`,
+      `• Referente a: ${referente.trim() || 'Serviços prestados'}`,
+      `• Forma de pagamento: ${formaPagamento} • ${cidade.trim() || 'Local'}, ${formatLongDatePT(data)}`,
+    ];
+    const ok = await copyToClipboard(lines.join('\n'));
+    if (ok) {
+      setCopiedSummary(true);
+      showToast('Resumo do recibo copiado!');
+      window.setTimeout(() => setCopiedSummary(false), 2500);
+    }
   };
 
   const handleDownloadPdf = async () => {
@@ -221,16 +260,24 @@ export function GeradorReciboPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="recibo-pagador-nome" className="block text-xs font-semibold text-slate-700">
-                    Recebi de (Pagador)
+                    Recebi de (Pagador) *
                   </label>
                   <input
                     id="recibo-pagador-nome"
                     type="text"
                     value={pagadorNome}
+                    aria-invalid={Boolean(pagadorError)}
                     onChange={(e) => setPagadorNome(e.target.value)}
                     placeholder="Nome ou razão social"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                      pagadorError
+                        ? 'border-amber-400 bg-amber-50/30 focus:border-amber-500'
+                        : 'border-slate-200 focus:border-emerald-500'
+                    }`}
                   />
+                  {pagadorError && (
+                    <p className="mt-1 text-xs font-medium text-amber-700">{pagadorError}</p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="recibo-pagador-doc" className="block text-xs font-semibold text-slate-700">
@@ -240,10 +287,20 @@ export function GeradorReciboPage() {
                     id="recibo-pagador-doc"
                     type="text"
                     value={pagadorDoc}
+                    aria-invalid={Boolean(pagadorDocError)}
                     onChange={(e) => setPagadorDoc(e.target.value)}
                     placeholder="000.000.000-00"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                      pagadorDocError
+                        ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                        : 'border-slate-200 focus:border-emerald-500'
+                    }`}
                   />
+                  {pagadorDocError && (
+                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                      {pagadorDocError}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -323,29 +380,47 @@ export function GeradorReciboPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="recibo-emitente-nome" className="block text-xs font-semibold text-slate-700">
-                      Nome / Empresa Emitente
+                      Nome / Empresa Emitente *
                     </label>
                     <input
                       id="recibo-emitente-nome"
                       type="text"
                       value={emitenteNome}
+                      aria-invalid={Boolean(emitenteError)}
                       onChange={(e) => setEmitenteNome(e.target.value)}
                       placeholder="Seu nome ou empresa"
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                        emitenteError
+                          ? 'border-amber-400 bg-amber-50/30 focus:border-amber-500'
+                          : 'border-slate-200 focus:border-emerald-500'
+                      }`}
                     />
+                    {emitenteError && (
+                      <p className="mt-1 text-xs font-medium text-amber-700">{emitenteError}</p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="recibo-emitente-doc" className="block text-xs font-semibold text-slate-700">
-                      CPF / CNPJ Emitente
+                      CPF / CNPJ Emitente (opcional)
                     </label>
                     <input
                       id="recibo-emitente-doc"
                       type="text"
                       value={emitenteDoc}
+                      aria-invalid={Boolean(emitenteDocError)}
                       onChange={(e) => setEmitenteDoc(e.target.value)}
                       placeholder="00.000.000/0001-00"
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                        emitenteDocError
+                          ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                          : 'border-slate-200 focus:border-emerald-500'
+                      }`}
                     />
+                    {emitenteDocError && (
+                      <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                        {emitenteDocError}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="mt-3">
@@ -445,25 +520,53 @@ export function GeradorReciboPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleDownloadPdf}
-              disabled={isGenerating || Boolean(valorError)}
-              className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Download className="h-5 w-5" />
-              <span>
-                {isGenerating
-                  ? 'Gerando PDF no navegador...'
-                  : duasVias
-                    ? 'Baixar Recibo em PDF (2 Vias A4)'
-                    : 'Baixar Recibo em PDF (.pdf)'}
-              </span>
-            </button>
+            <div className="space-y-2.5">
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={isGenerating || !canGenerate}
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Download className="h-5 w-5" />
+                  <span>
+                    {isGenerating
+                      ? 'Gerando PDF no navegador...'
+                      : duasVias
+                        ? 'Baixar Recibo em PDF (2 Vias A4)'
+                        : 'Baixar Recibo em PDF (.pdf)'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  disabled={!canGenerate}
+                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {copiedSummary ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-600" />
+                      Copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 text-slate-500" />
+                      Copiar resumo
+                    </>
+                  )}
+                </button>
+              </div>
+              {!canGenerate && (
+                <p className="text-center text-xs font-medium text-slate-600">
+                  Preencha o nome do pagador, o nome do emitente e corrija eventuais CPFs/CNPJs inválidos (ou clique em &ldquo;Exemplo&rdquo;) para gerar o PDF.
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
         <AdSlot slotId="utilia-recibo-abaixo-acao" label="Publicidade" format="horizontal" />
+        <CalculationFeedbackBar toolName="Gerador de Recibo em PDF" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['gerador-recibo-pdf']} />

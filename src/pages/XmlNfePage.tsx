@@ -1,6 +1,8 @@
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileCode2,
   FileSpreadsheet,
@@ -15,12 +17,14 @@ import {
 } from 'lucide-react';
 import { ChangeEvent, DragEvent, useMemo, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { decodeFileBuffer } from '../utils/extrato/encoding';
 import { exportNfeToCsv, exportNfeToExcel } from '../utils/nfe/nfeExporter';
@@ -58,6 +62,7 @@ export function XmlNfePage() {
   const [isDragging, setIsDragging] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const showToast = (msg: string) => {
@@ -338,11 +343,12 @@ export function XmlNfePage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
+                disabled={filteredInvoices.length === 0}
                 onClick={async () => {
                   await exportNfeToExcel(filteredInvoices);
                   showToast('Planilha Excel de NF-e gerada com sucesso!');
                 }}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FileSpreadsheet className="h-4 w-4" />
                 Baixar Excel (.xlsx)
@@ -350,14 +356,47 @@ export function XmlNfePage() {
               </button>
               <button
                 type="button"
+                disabled={filteredInvoices.length === 0}
                 onClick={() => {
                   exportNfeToCsv(filteredInvoices);
                   showToast('CSV de NF-e baixado com sucesso!');
                 }}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FileText className="h-4 w-4 text-slate-500" />
                 Baixar CSV (Excel BR)
+              </button>
+              <button
+                type="button"
+                disabled={filteredInvoices.length === 0}
+                onClick={async () => {
+                  const summary = [
+                    'Resumo XML NF-e — Utilia',
+                    `• Notas fiscais: ${stats.count} (${stats.totalItems} itens)`,
+                    `• Valor total: ${formatBRL(stats.totalValue)}`,
+                    `• Tributos destacados: ${formatBRL(stats.totalTaxes)}`,
+                    'Processado localmente em https://useutilia.com.br/ferramentas/xml-nfe-excel',
+                  ].join('\n');
+                  const ok = await copyToClipboard(summary);
+                  if (ok) {
+                    setCopiedSummary(true);
+                    showToast('Resumo das notas copiado!');
+                    window.setTimeout(() => setCopiedSummary(false), 2500);
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {copiedSummary ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-600" />
+                    Copiado!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 text-slate-500" />
+                    Copiar resumo
+                  </>
+                )}
               </button>
               <button
                 type="button"
@@ -402,18 +441,24 @@ export function XmlNfePage() {
               </div>
 
               <div className="relative flex-1 max-w-sm">
+                <label htmlFor="nfe-search" className="sr-only">
+                  Buscar por emitente, CNPJ, número da NF, NCM ou produto
+                </label>
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
+                  id="nfe-search"
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar por emitente, CNPJ, NF, NCM, produto..."
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-8 pl-9 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  aria-label="Buscar notas fiscais ou itens"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch('')}
+                    aria-label="Limpar busca"
                     className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-1 text-slate-400 hover:text-slate-600"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -437,7 +482,21 @@ export function XmlNfePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredInvoices.map((n) => (
+                    {filteredInvoices.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-600">
+                          <p>Nenhuma nota fiscal encontrada para &ldquo;{search}&rdquo;.</p>
+                          <button
+                            type="button"
+                            onClick={() => setSearch('')}
+                            className="mt-2 cursor-pointer text-xs font-semibold text-emerald-700 hover:underline"
+                          >
+                            Limpar busca
+                          </button>
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredInvoices.map((n) => (
                       <tr key={n.id} className="hover:bg-slate-50/70">
                         <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-600">
                           {n.dataEmissao}
@@ -471,12 +530,14 @@ export function XmlNfePage() {
                             }
                             className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                             title="Remover esta nota"
+                            aria-label={`Remover nota ${n.numero}`}
                           >
                             <X className="h-4 w-4" />
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      ))
+                    )}
                   </tbody>
                 </table>
               ) : (
@@ -493,7 +554,21 @@ export function XmlNfePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredItems.map((it) => (
+                    {filteredItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-600">
+                          <p>Nenhum item encontrado para &ldquo;{search}&rdquo;.</p>
+                          <button
+                            type="button"
+                            onClick={() => setSearch('')}
+                            className="mt-2 cursor-pointer text-xs font-semibold text-emerald-700 hover:underline"
+                          >
+                            Limpar busca
+                          </button>
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredItems.map((it) => (
                       <tr key={it.id} className="hover:bg-slate-50/70">
                         <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-700">
                           #{it.nfeNumero}
@@ -520,7 +595,8 @@ export function XmlNfePage() {
                           {formatBRL(it.valorTotal)}
                         </td>
                       </tr>
-                    ))}
+                      ))
+                    )}
                   </tbody>
                 </table>
               )}
@@ -532,6 +608,10 @@ export function XmlNfePage() {
           <AdSlot slotId="utilia-nfe-abaixo-resumo" label="Publicidade" format="horizontal" />
         </div>
       )}
+
+      <div className="mx-auto max-w-6xl">
+        <CalculationFeedbackBar toolName="Conversor XML NF-e para Excel" />
+      </div>
 
       <ToolGuide guide={TOOL_GUIDES['xml-nfe-excel']} />
       <RelatedTools currentToolId="xml-nfe-excel" />
