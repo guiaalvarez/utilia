@@ -1,6 +1,7 @@
-import { Check, Copy, Info, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Info, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -51,25 +52,38 @@ export function JurosCompostosPage() {
       'Simule investimentos com juros compostos, valor inicial, aportes mensais, taxa anual ou mensal, gráfico de evolução ano a ano e estimativa de renda passiva mensal.',
   });
 
-  const [initialAmount, setInitialAmount] = useState('10000');
-  const [monthlyContribution, setMonthlyContribution] = useState('1000');
+  const [initialAmount, setInitialAmount] = useState('10000,00');
+  const [monthlyContribution, setMonthlyContribution] = useState('1000,00');
   const [interestRate, setInterestRate] = useState('12');
   const [ratePeriod, setRatePeriod] = useState<RatePeriod>('anual');
   const [duration, setDuration] = useState('10');
   const [durationUnit, setDurationUnit] = useState<DurationUnit>('anos');
   const [copied, setCopied] = useState(false);
 
+  const parsedInitial = parseMoneyInput(initialAmount) ?? 0;
+  const parsedMonthly = parseMoneyInput(monthlyContribution) ?? 0;
+  const parsedRate = parseMoneyInput(interestRate);
+  const parsedDuration = Math.round(parseNum(duration));
+
+  const capitalError =
+    parsedInitial <= 0 && parsedMonthly <= 0
+      ? 'Informe um valor inicial ou aporte mensal maior que zero.'
+      : null;
+  const rateError = parsedRate === null ? 'Informe uma taxa válida (ex.: 0,8 ou 12).' : null;
+  const durationError = parsedDuration <= 0 ? 'Informe um prazo de pelo menos 1.' : null;
+  const simReady = !capitalError && !rateError && !durationError;
+
   const result = useMemo(
     () =>
       calculateJurosCompostos({
-        initialAmount: parseNum(initialAmount),
-        monthlyContribution: parseNum(monthlyContribution),
-        interestRate: parseNum(interestRate),
+        initialAmount: parsedInitial,
+        monthlyContribution: parsedMonthly,
+        interestRate: parsedRate ?? 0,
         ratePeriod,
-        duration: parseNum(duration),
+        duration: parsedDuration,
         durationUnit,
       }),
-    [initialAmount, monthlyContribution, interestRate, ratePeriod, duration, durationUnit],
+    [parsedInitial, parsedMonthly, parsedRate, ratePeriod, parsedDuration, durationUnit],
   );
 
   const chartPoints = useMemo(() => {
@@ -130,29 +144,26 @@ export function JurosCompostosPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Valor Inicial (R$)
+                  Valor Inicial
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="500"
+                <CurrencyInput
                   value={initialAmount}
-                  onChange={(e) => setInitialAmount(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  onChange={setInitialAmount}
+                  error={capitalError}
+                  size="lg"
+                  ariaLabel="Valor inicial do investimento"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Aporte Mensal (R$)
+                  Aporte Mensal
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
+                <CurrencyInput
                   value={monthlyContribution}
-                  onChange={(e) => setMonthlyContribution(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  onChange={setMonthlyContribution}
+                  size="lg"
+                  ariaLabel="Aporte mensal do investimento"
                 />
               </div>
 
@@ -162,13 +173,23 @@ export function JurosCompostosPage() {
                     Taxa de Juros (%)
                   </label>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.5"
+                    type="text"
+                    inputMode="decimal"
                     value={interestRate}
-                    onChange={(e) => setInterestRate(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    aria-invalid={Boolean(rateError)}
+                    placeholder="Ex.: 0,8 ou 12"
+                    onChange={(e) => setInterestRate(e.target.value.replace(/[^\d.,]/g, ''))}
+                    className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
+                      rateError
+                        ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                        : 'border-slate-200 bg-white focus:border-emerald-500'
+                    }`}
                   />
+                  {rateError && (
+                    <p role="alert" className="mt-1 text-[11px] font-medium text-rose-600">
+                      {rateError}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">Período taxa</label>
@@ -203,13 +224,22 @@ export function JurosCompostosPage() {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">Prazo</label>
                   <input
-                    type="number"
-                    min="1"
-                    max="60"
+                    type="text"
+                    inputMode="numeric"
                     value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    aria-invalid={Boolean(durationError)}
+                    onChange={(e) => setDuration(e.target.value.replace(/[^\d]/g, ''))}
+                    className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
+                      durationError
+                        ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                        : 'border-slate-200 bg-white focus:border-emerald-500'
+                    }`}
                   />
+                  {durationError && (
+                    <p role="alert" className="mt-1 text-[11px] font-medium text-rose-600">
+                      {durationError}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">Unidade</label>
@@ -233,8 +263,23 @@ export function JurosCompostosPage() {
 
           {/* Resultados + Gráfico */}
           <div className="space-y-5 lg:col-span-7">
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              {!simReady ? (
+                <div className="py-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Aguardando parâmetros válidos
+                  </span>
+                  <p className="mt-2.5 text-lg font-bold text-white">
+                    Preencha os valores, a taxa e o prazo para ver a projeção
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Informe pelo menos um valor inicial ou aporte mensal e um prazo maior que zero.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                 <span>Projeção em {result.totalMonths} meses</span>
                 <button
                   type="button"
@@ -288,6 +333,8 @@ export function JurosCompostosPage() {
                   <span className="text-[10px] text-slate-300">mantendo a mesma taxa</span>
                 </div>
               </div>
+                </>
+              )}
             </div>
 
             {/* Gráfico de evolução empilhado */}
@@ -387,8 +434,26 @@ export function JurosCompostosPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            Simulação matemática de juros compostos para planejamento financeiro. Rentabilidades
-            passadas ou taxas estimadas não garantem retorno futuro.
+            <strong>Metodologia:</strong> juros compostos com taxa equivalente mensal{' '}
+            <code>(1 + taxa anual)^(1/12) − 1</code> (padrão{' '}
+            <a
+              href="https://www.bcb.gov.br/estabilidadefinanceira/selic"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
+            >
+              Banco Central do Brasil
+            </a>{' '}
+            e{' '}
+            <a
+              href="https://www.tesourodireto.com.br/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
+            >
+              Tesouro Direto
+            </a>
+            ). Simulação matemática para planejamento financeiro; rentabilidades estimadas não garantem retorno futuro.
           </span>
         </p>
       </div>

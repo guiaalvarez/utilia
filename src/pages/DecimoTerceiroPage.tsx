@@ -1,6 +1,7 @@
-import { Calendar, Check, Copy, Gift, Info } from 'lucide-react';
+import { AlertTriangle, Calendar, Check, Copy, Gift, Info } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -40,23 +41,29 @@ export function DecimoTerceiroPage() {
       'Calcule seu 13º salário líquido grátis (integral ou proporcional): veja exatamente quanto cai na 1ª parcela (novembro) e na 2ª parcela (dezembro) com INSS e IRRF 2026.',
   });
 
-  const [grossSalary, setGrossSalary] = useState('5000');
+  const [grossSalary, setGrossSalary] = useState('5000,00');
   const [monthsWorked, setMonthsWorked] = useState('12');
-  const [averageExtras, setAverageExtras] = useState('0');
+  const [averageExtras, setAverageExtras] = useState('0,00');
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
   const [copied, setCopied] = useState(false);
 
+  const parsedGross = parseMoneyInput(grossSalary);
+  const grossError =
+    parsedGross === null || parsedGross <= 0
+      ? 'Informe um salário bruto maior que zero.'
+      : null;
+
   const result = useMemo(
     () =>
       calculateDecimoTerceiro({
-        grossSalary: parseNum(grossSalary),
+        grossSalary: parsedGross ?? 0,
         monthsWorked: Number(monthsWorked) || 12,
-        averageExtras: parseNum(averageExtras),
+        averageExtras: parseMoneyInput(averageExtras) ?? 0,
         dependents: Math.floor(parseNum(dependents)),
         applyIr2026Exemption: applyIr2026,
       }),
-    [grossSalary, monthsWorked, averageExtras, dependents, applyIr2026],
+    [parsedGross, monthsWorked, averageExtras, dependents, applyIr2026],
   );
 
   const handleCopySummary = async () => {
@@ -104,15 +111,14 @@ export function DecimoTerceiroPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Salário Bruto Mensal (R$)
+                  Salário Bruto Mensal
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
+                <CurrencyInput
                   value={grossSalary}
-                  onChange={(e) => setGrossSalary(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  onChange={setGrossSalary}
+                  error={grossError}
+                  size="lg"
+                  ariaLabel="Salário Bruto Mensal para 13º"
                 />
               </div>
 
@@ -150,15 +156,12 @@ export function DecimoTerceiroPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Média de horas extras / comissões (R$, opcional)
+                  Média de horas extras / comissões (opcional)
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="50"
+                <CurrencyInput
                   value={averageExtras}
-                  onChange={(e) => setAverageExtras(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  onChange={setAverageExtras}
+                  ariaLabel="Média de horas extras no ano"
                 />
               </div>
 
@@ -176,8 +179,23 @@ export function DecimoTerceiroPage() {
 
           {/* Resultado */}
           <div className="space-y-5 lg:col-span-7">
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              {grossError ? (
+                <div className="py-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Aguardando salário bruto
+                  </span>
+                  <p className="mt-2.5 text-lg font-bold text-white">
+                    Informe seu salário bruto para calcular o 13º salário
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Digite um valor maior que R$ 0,00 no campo ao lado.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                 <span>
                   13º Salário ({result.monthsWorked}/12 avos) • Bruto {formatBRL(result.totalGross)}
                 </span>
@@ -234,10 +252,12 @@ export function DecimoTerceiroPage() {
                   </p>
                 </div>
               </div>
+                </>
+              )}
             </div>
 
             {/* Tabela de descontos */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity ${grossError ? 'opacity-45 pointer-events-none select-none' : ''}`}>
               <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                 Detalhamento de Proventos e Descontos
               </div>
@@ -286,7 +306,7 @@ export function DecimoTerceiroPage() {
               href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               Lei nº 4.090/1962 (13º Salário)
             </a>
@@ -295,7 +315,7 @@ export function DecimoTerceiroPage() {
               href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 09/01/2026)
             </a>{' '}
@@ -304,7 +324,7 @@ export function DecimoTerceiroPage() {
               href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               IRRF 2026 (Lei nº 15.270, de 26/11/2025)
             </a>

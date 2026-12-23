@@ -87,7 +87,7 @@ export function HomePage() {
             <div className="shrink-0">
               <a
                 href="#ferramentas"
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-600"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700"
               >
                 Escolher ferramenta
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -191,12 +191,9 @@ export function HomePage() {
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
-                    <span className="text-[11px] font-medium text-slate-400">
-                      {tool.keywords.slice(0, 3).join(' • ')}
-                    </span>
+                  <div className="mt-5 flex items-center justify-end border-t border-slate-100 pt-3">
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                      Abrir
+                      Abrir ferramenta
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>

@@ -1,6 +1,7 @@
-import { Check, Copy, Info, Sun, Wallet } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Info, Sun, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -40,27 +41,33 @@ export function FeriasCltPage() {
       'Calcule suas férias CLT grátis em segundos: 30 ou 20 dias, venda de 10 dias (abono pecuniário isento), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026.',
   });
 
-  const [grossSalary, setGrossSalary] = useState('4800');
+  const [grossSalary, setGrossSalary] = useState('4800,00');
   const [vacationDays, setVacationDays] = useState('30');
   const [sellTenDays, setSellTenDays] = useState(false);
   const [advance13th, setAdvance13th] = useState(false);
-  const [averageExtras, setAverageExtras] = useState('0');
+  const [averageExtras, setAverageExtras] = useState('0,00');
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
   const [copied, setCopied] = useState(false);
 
+  const parsedGross = parseMoneyInput(grossSalary);
+  const grossError =
+    parsedGross === null || parsedGross <= 0
+      ? 'Informe um salário bruto maior que zero.'
+      : null;
+
   const result = useMemo(
     () =>
       calculateFeriasClt({
-        grossSalary: parseNum(grossSalary),
+        grossSalary: parsedGross ?? 0,
         vacationDays: Number(vacationDays) || 30,
         sellTenDays,
         advanceFirstThirteenth: advance13th,
-        averageExtras: parseNum(averageExtras),
+        averageExtras: parseMoneyInput(averageExtras) ?? 0,
         dependents: Math.floor(parseNum(dependents)),
         applyIr2026Exemption: applyIr2026,
       }),
-    [grossSalary, vacationDays, sellTenDays, advance13th, averageExtras, dependents, applyIr2026],
+    [parsedGross, vacationDays, sellTenDays, advance13th, averageExtras, dependents, applyIr2026],
   );
 
   const handleCopySummary = async () => {
@@ -116,15 +123,14 @@ export function FeriasCltPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Salário Bruto Mensal (R$)
+                  Salário Bruto Mensal
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
+                <CurrencyInput
                   value={grossSalary}
-                  onChange={(e) => setGrossSalary(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  onChange={setGrossSalary}
+                  error={grossError}
+                  size="lg"
+                  ariaLabel="Salário Bruto Mensal para férias"
                 />
               </div>
 
@@ -163,15 +169,12 @@ export function FeriasCltPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Média de horas extras / adicionais (R$, opcional)
+                  Média de horas extras / adicionais (opcional)
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="50"
+                <CurrencyInput
                   value={averageExtras}
-                  onChange={(e) => setAverageExtras(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  onChange={setAverageExtras}
+                  ariaLabel="Média de horas extras"
                 />
               </div>
 
@@ -215,8 +218,23 @@ export function FeriasCltPage() {
 
           {/* Resultado */}
           <div className="space-y-5 lg:col-span-7">
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+            <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              {grossError ? (
+                <div className="py-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Aguardando salário bruto
+                  </span>
+                  <p className="mt-2.5 text-lg font-bold text-white">
+                    Informe seu salário bruto para calcular as férias
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Digite um valor maior que R$ 0,00 no campo ao lado.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
                 <span>
                   {result.effectiveVacationDays} dias de descanso
                   {result.soldDays > 0 ? ` + ${result.soldDays} dias vendidos` : ''}
@@ -259,10 +277,12 @@ export function FeriasCltPage() {
                   )}
                 </button>
               </div>
+                </>
+              )}
             </div>
 
             {/* Demonstrativo detalhado */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity ${grossError ? 'opacity-45 pointer-events-none select-none' : ''}`}>
               <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                 Demonstrativo de Férias
               </div>
@@ -374,7 +394,7 @@ export function FeriasCltPage() {
               href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               CLT (Arts. 129 a 145)
             </a>
@@ -383,7 +403,7 @@ export function FeriasCltPage() {
               href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 09/01/2026)
             </a>{' '}
@@ -392,7 +412,7 @@ export function FeriasCltPage() {
               href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               IRRF 2026 (Lei nº 15.270, de 26/11/2025)
             </a>

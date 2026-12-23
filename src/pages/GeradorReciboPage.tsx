@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -65,11 +66,6 @@ const QUICK_REFS = [
   },
 ];
 
-function parseAmount(raw: string): number {
-  const num = Number.parseFloat(raw.replace(/[^\d.,]/g, '').replace(',', '.'));
-  return Number.isFinite(num) ? Math.max(0, num) : 0;
-}
-
 export function GeradorReciboPage() {
   usePageMeta({
     title: 'Gerador de Recibo em PDF Grátis (1 ou 2 Vias c/ Valor por Extenso) | Utilia',
@@ -80,7 +76,7 @@ export function GeradorReciboPage() {
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const [numero, setNumero] = useState('001/2026');
-  const [valorStr, setValorStr] = useState('1250.00');
+  const [valorStr, setValorStr] = useState('1250,00');
   const [pagadorNome, setPagadorNome] = useState('');
   const [pagadorDoc, setPagadorDoc] = useState('');
   const [referente, setReferente] = useState(
@@ -96,7 +92,10 @@ export function GeradorReciboPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const valor = parseAmount(valorStr);
+  const parsedValor = parseMoneyInput(valorStr);
+  const valorError =
+    parsedValor === null || parsedValor <= 0 ? 'Informe um valor maior que zero.' : null;
+  const valor = parsedValor ?? 0;
   const extenso = valorPorExtensoBRL(valor);
 
   const showToast = (msg: string) => {
@@ -106,7 +105,7 @@ export function GeradorReciboPage() {
 
   const handleFillExample = () => {
     setNumero('042/2026');
-    setValorStr('2450.50');
+    setValorStr('2450,50');
     setPagadorNome('Construtora Horizonte Paulista Ltda');
     setPagadorDoc('18.452.910/0001-34');
     setReferente('Prestação de serviços de consultoria financeira e revisão de planilhas (Dez/2026)');
@@ -194,15 +193,14 @@ export function GeradorReciboPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Valor (R$)
+                    Valor do Recibo
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                  <CurrencyInput
                     value={valorStr}
-                    onChange={(e) => setValorStr(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-emerald-700 focus:border-emerald-500 focus:outline-none"
+                    onChange={setValorStr}
+                    error={valorError}
+                    size="lg"
+                    ariaLabel="Valor do recibo"
                   />
                 </div>
                 <div>
@@ -438,8 +436,8 @@ export function GeradorReciboPage() {
             <button
               type="button"
               onClick={handleDownloadPdf}
-              disabled={isGenerating}
-              className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-60"
+              disabled={isGenerating || Boolean(valorError)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Download className="h-5 w-5" />
               <span>

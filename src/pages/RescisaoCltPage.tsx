@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -66,7 +67,7 @@ export function RescisaoCltPage() {
       'Calcule sua rescisão trabalhista CLT grátis: demissão sem justa causa, pedido de demissão, acordo mútuo ou justa causa, com saldo de salário, aviso prévio proporcional, férias + 1/3, 13º, INSS, IRRF e multa FGTS.',
   });
 
-  const [grossSalary, setGrossSalary] = useState('5200');
+  const [grossSalary, setGrossSalary] = useState('5200,00');
   const [admissionDate, setAdmissionDate] = useState('2023-03-10');
   const [dismissalDate, setDismissalDate] = useState('2026-12-22');
   const [reason, setReason] = useState<RescisaoReason>('sem-justa-causa');
@@ -78,22 +79,28 @@ export function RescisaoCltPage() {
   const [alreadyReceived13th, setAlreadyReceived13th] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
 
+  const parsedGross = parseMoneyInput(grossSalary);
+  const grossError =
+    parsedGross === null || parsedGross <= 0
+      ? 'Informe o último salário bruto maior que zero.'
+      : null;
+
   const result = useMemo(
     () =>
       calculateRescisaoClt({
-        grossSalary: parseNumber(grossSalary),
+        grossSalary: parsedGross ?? 0,
         admissionDate,
         dismissalDate,
         reason,
         noticeType,
         expiredVacationsCount: expiredVacations,
-        fgtsBalance: parseNumber(fgtsBalance),
+        fgtsBalance: parseMoneyInput(fgtsBalance) ?? 0,
         dependents: Math.floor(parseNumber(dependents)),
         applyIr2026Exemption: applyIr2026,
         alreadyReceivedYearThirteenth: alreadyReceived13th,
       }),
     [
-      grossSalary,
+      parsedGross,
       admissionDate,
       dismissalDate,
       reason,
@@ -155,15 +162,14 @@ export function RescisaoCltPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Último Salário Bruto Mensal (R$)
+                  Último Salário Bruto Mensal
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
+                <CurrencyInput
                   value={grossSalary}
-                  onChange={(e) => setGrossSalary(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  onChange={setGrossSalary}
+                  error={grossError}
+                  size="lg"
+                  ariaLabel="Último Salário Bruto Mensal"
                 />
               </div>
 
@@ -275,14 +281,11 @@ export function RescisaoCltPage() {
                 <label className="block text-xs font-semibold text-slate-700">
                   Saldo atual do FGTS (opcional)
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
+                <CurrencyInput
                   value={fgtsBalance}
-                  onChange={(e) => setFgtsBalance(e.target.value)}
-                  placeholder="Deixe vazio para estimativa automática (8%/mês)"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                  onChange={setFgtsBalance}
+                  placeholder="Vazio = estimativa automática (8%/mês)"
+                  ariaLabel="Saldo atual do FGTS"
                 />
               </div>
 
@@ -325,8 +328,23 @@ export function RescisaoCltPage() {
               </div>
             )}
             {/* Banner de Totais */}
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              {grossError ? (
+                <div className="py-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                    Aguardando salário bruto
+                  </span>
+                  <p className="mt-2.5 text-lg font-bold text-white">
+                    Informe o último salário bruto para calcular a rescisão
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Digite um valor maior que R$ 0,00 no campo ao lado para ver as verbas do TRCT e o saque do FGTS.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays className="h-3.5 w-3.5 text-emerald-400" />
                   Tempo de casa: <strong>{formatTenurePT(result.totalMonthsApprox)}</strong>
@@ -400,10 +418,12 @@ export function RescisaoCltPage() {
                   )}
                 </button>
               </div>
+                </>
+              )}
             </div>
 
             {/* Demonstrativo TRCT */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-opacity ${grossError ? 'opacity-45 pointer-events-none select-none' : ''}`}>
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-5 py-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                   Demonstrativo das Verbas Rescisórias
@@ -492,7 +512,7 @@ export function RescisaoCltPage() {
               href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               CLT (Decreto-Lei nº 5.452/1943, Art. 484-A)
             </a>
@@ -501,7 +521,7 @@ export function RescisaoCltPage() {
               href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               Lei nº 12.506/2011 (Aviso Prévio)
             </a>
@@ -510,7 +530,7 @@ export function RescisaoCltPage() {
               href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 09/01/2026)
             </a>{' '}
@@ -519,7 +539,7 @@ export function RescisaoCltPage() {
               href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               IRRF 2026 (Lei nº 15.270, de 26/11/2025)
             </a>

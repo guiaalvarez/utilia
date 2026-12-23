@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
@@ -60,43 +61,61 @@ export function CltVsPjPage() {
   const [mode, setMode] = useState<'clt-pj' | 'salario'>('clt-pj');
 
   // Estado Comparador CLT vs PJ
-  const [cltGross, setCltGross] = useState('8000');
-  const [cltBenefits, setCltBenefits] = useState('1400');
+  const [cltGross, setCltGross] = useState('8000,00');
+  const [cltBenefits, setCltBenefits] = useState('1400,00');
   const [cltDependents, setCltDependents] = useState('0');
   const [includeFgts, setIncludeFgts] = useState(true);
 
-  const [pjGross, setPjGross] = useState('12500');
+  const [pjGross, setPjGross] = useState('12500,00');
   const [pjRegime, setPjRegime] = useState<PjRegime>('simples-fator-r');
-  const [pjAccountingCost, setPjAccountingCost] = useState('250');
-  const [pjOtherCosts, setPjOtherCosts] = useState('600');
+  const [pjAccountingCost, setPjAccountingCost] = useState('250,00');
+  const [pjOtherCosts, setPjOtherCosts] = useState('600,00');
   const [pjBilledMonths, setPjBilledMonths] = useState<number>(11);
   const [applyIr2026, setApplyIr2026] = useState(true);
 
   // Estado Salário Líquido
-  const [salGross, setSalGross] = useState('6500');
+  const [salGross, setSalGross] = useState('6500,00');
   const [salDeps, setSalDeps] = useState('0');
-  const [salOtherDiscounts, setSalOtherDiscounts] = useState('0');
+  const [salOtherDiscounts, setSalOtherDiscounts] = useState('0,00');
   const [copiedSummary, setCopiedSummary] = useState(false);
+
+  const parsedCltGross = parseMoneyInput(cltGross);
+  const parsedPjGross = parseMoneyInput(pjGross);
+  const parsedSalGross = parseMoneyInput(salGross);
+
+  const cltGrossError =
+    parsedCltGross === null || parsedCltGross <= 0
+      ? 'Informe um salário bruto CLT maior que zero.'
+      : null;
+  const pjGrossError =
+    parsedPjGross === null || parsedPjGross <= 0
+      ? 'Informe um faturamento mensal PJ maior que zero.'
+      : null;
+  const salGrossError =
+    parsedSalGross === null || parsedSalGross <= 0
+      ? 'Informe um salário bruto maior que zero.'
+      : null;
+  const comparisonReady = !cltGrossError && !pjGrossError;
 
   const comparisonInput = useMemo(
     () => ({
-      cltGross: parseNumericInput(cltGross),
-      cltBenefits: parseNumericInput(cltBenefits),
+      cltGross: parsedCltGross ?? 0,
+      cltBenefits: parseMoneyInput(cltBenefits) ?? 0,
       cltDependents: Math.floor(parseNumericInput(cltDependents)),
       includeFgts,
-      pjGross: parseNumericInput(pjGross),
+      pjGross: parsedPjGross ?? 0,
       pjRegime,
-      pjAccountingCost: parseNumericInput(pjAccountingCost),
-      pjOtherCosts: parseNumericInput(pjOtherCosts),
+      pjAccountingCost: parseMoneyInput(pjAccountingCost) ?? 0,
+      pjOtherCosts: parseMoneyInput(pjOtherCosts) ?? 0,
       pjBilledMonthsPerYear: pjBilledMonths,
       applyIr2026Exemption: applyIr2026,
     }),
     [
-      cltGross,
+      parsedCltGross,
       cltBenefits,
       cltDependents,
       includeFgts,
-      pjGross,
+      parsedPjGross,
       pjRegime,
       pjAccountingCost,
       pjOtherCosts,
@@ -106,17 +125,20 @@ export function CltVsPjPage() {
   );
 
   const comparison = useMemo(() => compareCltVsPj(comparisonInput), [comparisonInput]);
-  const pjBreakEven = useMemo(() => findPjBreakEvenMonthly(comparisonInput), [comparisonInput]);
+  const pjBreakEven = useMemo(
+    () => (comparisonReady ? findPjBreakEvenMonthly(comparisonInput) : 0),
+    [comparisonInput, comparisonReady],
+  );
 
   const netSalary = useMemo(
     () =>
       calculateNetSalary(
-        parseNumericInput(salGross),
+        parsedSalGross ?? 0,
         Math.floor(parseNumericInput(salDeps)),
-        parseNumericInput(salOtherDiscounts),
+        parseMoneyInput(salOtherDiscounts) ?? 0,
         applyIr2026,
       ),
-    [salGross, salDeps, salOtherDiscounts, applyIr2026],
+    [parsedSalGross, salDeps, salOtherDiscounts, applyIr2026],
   );
 
   const handleCopySummary = async () => {
@@ -210,81 +232,100 @@ export function CltVsPjPage() {
       {mode === 'clt-pj' ? (
         <div className="mx-auto max-w-5xl space-y-6">
           {/* Veredito principal */}
-          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
-            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-              <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  <Award className="h-3.5 w-3.5" />
-                  Resultado da simulação anualizada
-                </div>
-                <h2 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
-                  {comparison.winner === 'EMPATE'
-                    ? 'Empate técnico entre CLT e PJ'
-                    : comparison.winner === 'PJ'
-                      ? `PJ compensa ${formatBRL(Math.abs(comparison.monthlyDiff))}/mês a mais`
-                      : `CLT compensa ${formatBRL(Math.abs(comparison.monthlyDiff))}/mês a mais`}
-                </h2>
-                <p className="mt-1 text-sm text-slate-300">
-                  {comparison.winner === 'EMPATE'
-                    ? 'A diferença líquida mensal entre as duas propostas é inferior a R$ 50.'
-                    : `Diferença estimada de ${formatBRL(Math.abs(comparison.annualDiff))} por ano (+${formatPercentBR(comparison.diffPercent, 1)} líquido equivalente).`}
-                </p>
-                {pjBreakEven > 0 && (
-                  <p className="mt-2 text-xs text-emerald-200/90">
-                    Ponto de equilíbrio: no regime escolhido, faturar{' '}
-                    <strong className="font-semibold text-white">{formatBRL(pjBreakEven)}/mês</strong>{' '}
-                    no PJ empata com esta proposta CLT.
+          <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+            {!comparisonReady ? (
+              <div className="flex flex-col items-start justify-between gap-3 py-2 sm:flex-row sm:items-center">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Aguardando valores válidos
+                  </span>
+                  <h2 className="mt-2.5 text-xl font-bold tracking-tight text-white">
+                    Preencha o salário bruto CLT e o faturamento PJ para ver a comparação
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Informe valores maiores que R$ 0,00 nos dois campos abaixo para calcular o líquido equivalente e o ponto de equilíbrio.
                   </p>
-                )}
+                </div>
               </div>
-
-              <div className="flex flex-col items-stretch gap-2.5 shrink-0">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs">
-                    <span className="text-[11px] font-medium uppercase text-slate-300">
-                      Equivalente CLT / mês
-                    </span>
-                    <p className="mt-1 text-lg font-bold text-white tabular-nums">
-                      {formatBRL(comparison.clt.totalMonthlyEquivalent)}
+            ) : (
+              <>
+                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">
+                      <Award className="h-3.5 w-3.5" />
+                      Resultado da simulação anualizada
+                    </div>
+                    <h2 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+                      {comparison.winner === 'EMPATE'
+                        ? 'Empate técnico entre CLT e PJ'
+                        : comparison.winner === 'PJ'
+                          ? `PJ compensa ${formatBRL(Math.abs(comparison.monthlyDiff))}/mês a mais`
+                          : `CLT compensa ${formatBRL(Math.abs(comparison.monthlyDiff))}/mês a mais`}
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-300">
+                      {comparison.winner === 'EMPATE'
+                        ? 'A diferença líquida mensal entre as duas propostas é inferior a R$ 50.'
+                        : `Diferença estimada de ${formatBRL(Math.abs(comparison.annualDiff))} por ano (+${formatPercentBR(comparison.diffPercent, 1)} líquido equivalente).`}
                     </p>
+                    {pjBreakEven > 0 && (
+                      <p className="mt-2 text-xs text-emerald-200/90">
+                        Ponto de equilíbrio: no regime escolhido, faturar{' '}
+                        <strong className="font-semibold text-white">{formatBRL(pjBreakEven)}/mês</strong>{' '}
+                        no PJ empata com esta proposta CLT.
+                      </p>
+                    )}
                   </div>
-                  <div className="rounded-xl bg-emerald-500/20 px-4 py-3 border border-emerald-400/30">
-                    <span className="text-[11px] font-medium uppercase text-emerald-200">
-                      Equivalente PJ / mês
-                    </span>
-                    <p className="mt-1 text-lg font-bold text-emerald-300 tabular-nums">
-                      {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
-                    </p>
+
+                  <div className="flex flex-col items-stretch gap-2.5 shrink-0">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs">
+                        <span className="text-[11px] font-medium uppercase text-slate-300">
+                          Equivalente CLT / mês
+                        </span>
+                        <p className="mt-1 text-lg font-bold text-white tabular-nums">
+                          {formatBRL(comparison.clt.totalMonthlyEquivalent)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-emerald-500/20 px-4 py-3 border border-emerald-400/30">
+                        <span className="text-[11px] font-medium uppercase text-emerald-200">
+                          Equivalente PJ / mês
+                        </span>
+                        <p className="mt-1 text-lg font-bold text-emerald-300 tabular-nums">
+                          {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopySummary}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                    >
+                      {copiedSummary ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-300" />
+                          Resumo copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 text-emerald-300" />
+                          Copiar resumo (WhatsApp)
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopySummary}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-                >
-                  {copiedSummary ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emerald-300" />
-                      Resumo copiado!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5 text-emerald-300" />
-                      Copiar resumo (WhatsApp)
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
 
-            {comparison.pj.meiLimitExceeded && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2.5 text-xs font-medium text-amber-200 border border-amber-400/30">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
-                <span>
-                  Atenção: este faturamento anual ultrapassa o limite atual do MEI (R$ 81.000/ano).
-                  Considere simular no Simples Nacional (Anexo III ou Fator R).
-                </span>
-              </div>
+                {comparison.pj.meiLimitExceeded && (
+                  <div className="mt-4 flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2.5 text-xs font-medium text-amber-200 border border-amber-400/30">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+                    <span>
+                      Atenção: este faturamento anual ultrapassa o limite atual do MEI (R$ 81.000/ano).
+                      Considere simular no Simples Nacional (Anexo III ou Fator R).
+                    </span>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -305,15 +346,14 @@ export function CltVsPjPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Salário Bruto Mensal (R$)
+                    Salário Bruto Mensal
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="100"
+                  <CurrencyInput
                     value={cltGross}
-                    onChange={(e) => setCltGross(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    onChange={setCltGross}
+                    error={cltGrossError}
+                    size="lg"
+                    ariaLabel="Salário Bruto Mensal CLT"
                   />
                 </div>
 
@@ -322,13 +362,10 @@ export function CltVsPjPage() {
                     <label className="block text-xs font-semibold text-slate-700">
                       Benefícios / mês (VR, VA, Saúde)
                     </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="50"
+                    <CurrencyInput
                       value={cltBenefits}
-                      onChange={(e) => setCltBenefits(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      onChange={setCltBenefits}
+                      ariaLabel="Benefícios mensais CLT"
                     />
                   </div>
                   <div>
@@ -420,15 +457,14 @@ export function CltVsPjPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Faturamento Bruto Mensal PJ (R$)
+                    Faturamento Bruto Mensal PJ
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="100"
+                  <CurrencyInput
                     value={pjGross}
-                    onChange={(e) => setPjGross(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    onChange={setPjGross}
+                    error={pjGrossError}
+                    size="lg"
+                    ariaLabel="Faturamento Bruto Mensal PJ"
                   />
                 </div>
 
@@ -452,29 +488,23 @@ export function CltVsPjPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Contabilidade (R$)
+                      Contabilidade / mês
                     </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="50"
+                    <CurrencyInput
                       disabled={pjRegime === 'mei'}
-                      value={pjRegime === 'mei' ? '0' : pjAccountingCost}
-                      onChange={(e) => setPjAccountingCost(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+                      value={pjRegime === 'mei' ? '0,00' : pjAccountingCost}
+                      onChange={setPjAccountingCost}
+                      ariaLabel="Custo mensal de contabilidade"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Saúde e outros (R$)
+                      Saúde e outros / mês
                     </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="50"
+                    <CurrencyInput
                       value={pjOtherCosts}
-                      onChange={(e) => setPjOtherCosts(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                      onChange={setPjOtherCosts}
+                      ariaLabel="Plano de saúde e outros custos PJ"
                     />
                   </div>
                 </div>
@@ -552,15 +582,14 @@ export function CltVsPjPage() {
               <div className="mt-5 space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Salário Bruto Mensal (R$)
+                    Salário Bruto Mensal
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="100"
+                  <CurrencyInput
                     value={salGross}
-                    onChange={(e) => setSalGross(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    onChange={setSalGross}
+                    error={salGrossError}
+                    size="lg"
+                    ariaLabel="Salário Bruto Mensal"
                   />
                 </div>
                 <div>
@@ -580,82 +609,96 @@ export function CltVsPjPage() {
                   <label className="block text-xs font-semibold text-slate-700">
                     Outros descontos (VT, Plano de saúde, etc.)
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="50"
+                  <CurrencyInput
                     value={salOtherDiscounts}
-                    onChange={(e) => setSalOtherDiscounts(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    onChange={setSalOtherDiscounts}
+                    ariaLabel="Outros descontos no holerite"
                   />
                 </div>
               </div>
             </div>
 
             <div className="space-y-4 lg:col-span-7">
-              <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Salário Líquido Estimado
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopySummary}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-                    >
-                      {copiedSummary ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
-                          Copiado!
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          Copiar resumo
-                        </>
-                      )}
-                    </button>
-                    <Wallet className="h-5 w-5 text-emerald-600" />
+              <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+                {salGrossError ? (
+                  <div className="py-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Aguardando salário bruto
+                    </span>
+                    <p className="mt-2.5 text-lg font-bold text-white">
+                      Informe um salário bruto para calcular INSS e IRRF
+                    </p>
+                    <p className="mt-1 text-xs text-slate-300">
+                      Digite um valor maior que R$ 0,00 no campo ao lado.
+                    </p>
                   </div>
-                </div>
-                <p className="mt-2 text-3xl font-bold text-emerald-600 tabular-nums sm:text-4xl">
-                  {formatBRL(netSalary.netSalary)}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Você recebe <strong>{formatPercentBR(netSalary.netPercentage, 1)}</strong> do salário
-                  bruto ({formatBRL(netSalary.totalDiscounts)} em descontos totais).
-                </p>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        Salário Líquido Estimado
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleCopySummary}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
+                        >
+                          {copiedSummary ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-300" />
+                              Copiado!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 text-emerald-300" />
+                              Copiar resumo
+                            </>
+                          )}
+                        </button>
+                        <Wallet className="h-5 w-5 text-emerald-400" />
+                      </div>
+                    </div>
+                    <p className="mt-2 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
+                      {formatBRL(netSalary.netSalary)}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-300">
+                      Você recebe <strong className="text-white">{formatPercentBR(netSalary.netPercentage, 1)}</strong> do salário
+                      bruto ({formatBRL(netSalary.totalDiscounts)} em descontos totais).
+                    </p>
 
-                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl bg-slate-50 p-3.5">
-                    <span className="text-[11px] font-semibold uppercase text-slate-500">INSS</span>
-                    <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
-                      -{formatBRL(netSalary.inss)}
-                    </p>
-                    <span className="text-[11px] text-slate-400">
-                      Efetiva: {formatPercentBR(netSalary.inssEffectiveRate, 2)}
-                    </span>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 p-3.5">
-                    <span className="text-[11px] font-semibold uppercase text-slate-500">IRRF</span>
-                    <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
-                      -{formatBRL(netSalary.irrf)}
-                    </p>
-                    <span className="text-[11px] text-slate-400">
-                      Método: {netSalary.irrfDeductionMethod}
-                    </span>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 p-3.5">
-                    <span className="text-[11px] font-semibold uppercase text-slate-500">
-                      Redutor IR 2026
-                    </span>
-                    <p className="mt-1 text-base font-bold text-emerald-600 tabular-nums">
-                      {formatBRL(netSalary.irrf2026Reduction)}
-                    </p>
-                    <span className="text-[11px] text-slate-400">Economia mensal</span>
-                  </div>
-                </div>
+                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl bg-white/10 p-3.5">
+                        <span className="text-[11px] font-semibold uppercase text-slate-300">INSS</span>
+                        <p className="mt-1 text-base font-bold text-white tabular-nums">
+                          -{formatBRL(netSalary.inss)}
+                        </p>
+                        <span className="text-[11px] text-slate-300">
+                          Efetiva: {formatPercentBR(netSalary.inssEffectiveRate, 2)}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-white/10 p-3.5">
+                        <span className="text-[11px] font-semibold uppercase text-slate-300">IRRF</span>
+                        <p className="mt-1 text-base font-bold text-white tabular-nums">
+                          -{formatBRL(netSalary.irrf)}
+                        </p>
+                        <span className="text-[11px] text-slate-300">
+                          Método: {netSalary.irrfDeductionMethod}
+                        </span>
+                      </div>
+                      <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-3.5">
+                        <span className="text-[11px] font-semibold uppercase text-emerald-200">
+                          Redutor IR 2026
+                        </span>
+                        <p className="mt-1 text-base font-bold text-emerald-300 tabular-nums">
+                          {formatBRL(netSalary.irrf2026Reduction)}
+                        </p>
+                        <span className="text-[11px] text-emerald-100/80">Economia mensal</span>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Detalhamento progressivo INSS */}
@@ -708,7 +751,7 @@ export function CltVsPjPage() {
               href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 09/01/2026 — mínimo R$ 1.621,00 / teto R$ 8.475,55)
             </a>
@@ -717,7 +760,7 @@ export function CltVsPjPage() {
               href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               IRRF 2026 (Lei nº 15.270, de 26/11/2025 — isenção até R$ 5.000)
             </a>{' '}
@@ -726,7 +769,7 @@ export function CltVsPjPage() {
               href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-emerald-700"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               Simples Nacional (LC nº 123/2006)
             </a>

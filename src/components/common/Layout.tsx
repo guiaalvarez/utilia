@@ -1,6 +1,6 @@
 import { ChevronDown, LayoutGrid, Menu, X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { SITE_MAINTAINER } from '../../data/siteConfig';
 import { HUB_TOOLS } from '../../data/tools';
 import { AdSlot } from './AdSlot';
@@ -12,10 +12,12 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const location = useLocation();
   const year = new Date().getFullYear();
 
   const primaryTools = HUB_TOOLS.slice(0, 5);
   const overflowTools = HUB_TOOLS.slice(5);
+  const activeOverflowTool = overflowTools.find((t) => location.pathname === t.path);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -60,9 +62,17 @@ export function Layout({ children }: LayoutProps) {
                   onClick={() => setMoreOpen((v) => !v)}
                   onBlur={() => window.setTimeout(() => setMoreOpen(false), 180)}
                   aria-expanded={moreOpen}
-                  className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    activeOverflowTool
+                      ? 'bg-emerald-50 text-emerald-800'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
                 >
-                  <span>Mais ({overflowTools.length})</span>
+                  <span>
+                    {activeOverflowTool
+                      ? `${activeOverflowTool.shortName} (+${overflowTools.length - 1})`
+                      : `Mais (${overflowTools.length})`}
+                  </span>
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 {moreOpen && (
@@ -160,7 +170,6 @@ export function Layout({ children }: LayoutProps) {
               </Link>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-500">
                 Hub gratuito de ferramentas financeiras, tributárias e de documentos para o Brasil.
-                Arquivos e cálculos rodam localmente no seu navegador.
               </p>
             </div>
 
