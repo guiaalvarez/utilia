@@ -71,12 +71,12 @@ export function HomePage() {
                 Converta OFX/CSV e XML de NF-e para Excel, simule CLT vs PJ, rescisão, férias, 13º
                 e juros compostos ou gere recibos e junte PDFs — sem criar conta.
               </p>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
                 Seus arquivos e valores ficam apenas no navegador (auditável no DevTools); coletamos
                 apenas estatísticas anônimas de acesso e exibimos espaços de anúncio —{' '}
                 <Link
                   to="/privacidade"
-                  className="font-medium text-emerald-700 underline hover:text-emerald-800"
+                  className="font-semibold text-emerald-700 underline hover:text-emerald-800"
                 >
                   Política de Privacidade
                 </Link>
@@ -126,12 +126,13 @@ export function HomePage() {
                 aria-hidden="true"
               />
               <input
+                id="home-tool-search"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filtrar (OFX, NF-e, CLT, PDF...)"
                 aria-label="Filtrar ferramentas na Utilia"
-                className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
           </div>

@@ -122,24 +122,25 @@ export function FeriasCltPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="ferias-gross" className="block text-xs font-semibold text-slate-700">
                   Salário Bruto Mensal
                 </label>
                 <CurrencyInput
+                  id="ferias-gross"
                   value={grossSalary}
                   onChange={setGrossSalary}
                   error={grossError}
                   size="lg"
-                  ariaLabel="Salário Bruto Mensal para férias"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="ferias-days" className="block text-xs font-semibold text-slate-700">
                     Dias de férias
                   </label>
                   <select
+                    id="ferias-days"
                     value={sellTenDays ? '20' : vacationDays}
                     disabled={sellTenDays}
                     onChange={(e) => setVacationDays(e.target.value)}
@@ -153,10 +154,11 @@ export function FeriasCltPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="ferias-deps" className="block text-xs font-semibold text-slate-700">
                     Dependentes (IRRF)
                   </label>
                   <input
+                    id="ferias-deps"
                     type="number"
                     min="0"
                     max="15"
@@ -168,13 +170,13 @@ export function FeriasCltPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="ferias-extras" className="block text-xs font-semibold text-slate-700">
                   Média de horas extras / adicionais (opcional)
                 </label>
                 <CurrencyInput
+                  id="ferias-extras"
                   value={averageExtras}
                   onChange={setAverageExtras}
-                  ariaLabel="Média de horas extras"
                 />
               </div>
 

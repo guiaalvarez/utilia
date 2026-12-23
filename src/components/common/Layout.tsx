@@ -168,7 +168,7 @@ export function Layout({ children }: LayoutProps) {
                   Utilia<span className="text-emerald-600">.</span>
                 </span>
               </Link>
-              <p className="mt-2.5 text-xs leading-relaxed text-slate-500">
+              <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
                 Hub gratuito de ferramentas financeiras, tributárias e de documentos para o Brasil.
               </p>
             </div>
@@ -232,18 +232,18 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-400 sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-600 sm:flex-row">
             <span>
               © {year} {SITE_MAINTAINER}. Todos os direitos reservados.
             </span>
             <div className="flex items-center gap-4">
-              <Link to="/privacidade" className="hover:text-slate-600 hover:underline">
+              <Link to="/privacidade" className="hover:text-slate-900 hover:underline">
                 Privacidade
               </Link>
-              <Link to="/termos" className="hover:text-slate-600 hover:underline">
+              <Link to="/termos" className="hover:text-slate-900 hover:underline">
                 Termos
               </Link>
-              <Link to="/contato" className="hover:text-slate-600 hover:underline">
+              <Link to="/contato" className="hover:text-slate-900 hover:underline">
                 Contato
               </Link>
             </div>

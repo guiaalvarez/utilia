@@ -192,22 +192,23 @@ export function GeradorReciboPage() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="recibo-valor" className="block text-xs font-semibold text-slate-700">
                     Valor do Recibo
                   </label>
                   <CurrencyInput
+                    id="recibo-valor"
                     value={valorStr}
                     onChange={setValorStr}
                     error={valorError}
                     size="lg"
-                    ariaLabel="Valor do recibo"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="recibo-numero" className="block text-xs font-semibold text-slate-700">
                     Número do Recibo
                   </label>
                   <input
+                    id="recibo-numero"
                     type="text"
                     value={numero}
                     onChange={(e) => setNumero(e.target.value)}
@@ -219,10 +220,11 @@ export function GeradorReciboPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="recibo-pagador-nome" className="block text-xs font-semibold text-slate-700">
                     Recebi de (Pagador)
                   </label>
                   <input
+                    id="recibo-pagador-nome"
                     type="text"
                     value={pagadorNome}
                     onChange={(e) => setPagadorNome(e.target.value)}
@@ -231,10 +233,11 @@ export function GeradorReciboPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="recibo-pagador-doc" className="block text-xs font-semibold text-slate-700">
                     CPF / CNPJ do Pagador (opcional)
                   </label>
                   <input
+                    id="recibo-pagador-doc"
                     type="text"
                     value={pagadorDoc}
                     onChange={(e) => setPagadorDoc(e.target.value)}
@@ -245,10 +248,11 @@ export function GeradorReciboPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="recibo-referente" className="block text-xs font-semibold text-slate-700">
                   Referente a (Descrição)
                 </label>
                 <textarea
+                  id="recibo-referente"
                   rows={2}
                   value={referente}
                   onChange={(e) => setReferente(e.target.value)}
@@ -260,7 +264,7 @@ export function GeradorReciboPage() {
                       key={preset.label}
                       type="button"
                       onClick={() => setReferente(preset.text)}
-                      className="cursor-pointer rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+                      className="cursor-pointer rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
                     >
                       {preset.label}
                     </button>
@@ -270,10 +274,11 @@ export function GeradorReciboPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="recibo-forma" className="block text-xs font-semibold text-slate-700">
                     Forma de Pagamento
                   </label>
                   <select
+                    id="recibo-forma"
                     value={formaPagamento}
                     onChange={(e) => setFormaPagamento(e.target.value)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -286,10 +291,11 @@ export function GeradorReciboPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="recibo-cidade" className="block text-xs font-semibold text-slate-700">
                     Cidade / UF
                   </label>
                   <input
+                    id="recibo-cidade"
                     type="text"
                     value={cidade}
                     onChange={(e) => setCidade(e.target.value)}
@@ -297,8 +303,11 @@ export function GeradorReciboPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Data</label>
+                  <label htmlFor="recibo-data" className="block text-xs font-semibold text-slate-700">
+                    Data
+                  </label>
                   <input
+                    id="recibo-data"
                     type="date"
                     value={data}
                     onChange={(e) => setData(e.target.value)}
@@ -308,15 +317,16 @@ export function GeradorReciboPage() {
               </div>
 
               <div className="border-t border-slate-100 pt-4">
-                <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-600">
                   Dados do Emitente (quem recebeu)
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="recibo-emitente-nome" className="block text-xs font-semibold text-slate-700">
                       Nome / Empresa Emitente
                     </label>
                     <input
+                      id="recibo-emitente-nome"
                       type="text"
                       value={emitenteNome}
                       onChange={(e) => setEmitenteNome(e.target.value)}
@@ -325,10 +335,11 @@ export function GeradorReciboPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="recibo-emitente-doc" className="block text-xs font-semibold text-slate-700">
                       CPF / CNPJ Emitente
                     </label>
                     <input
+                      id="recibo-emitente-doc"
                       type="text"
                       value={emitenteDoc}
                       onChange={(e) => setEmitenteDoc(e.target.value)}
@@ -338,10 +349,11 @@ export function GeradorReciboPage() {
                   </div>
                 </div>
                 <div className="mt-3">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="recibo-emitente-contato" className="block text-xs font-semibold text-slate-700">
                     Telefone ou E-mail (opcional)
                   </label>
                   <input
+                    id="recibo-emitente-contato"
                     type="text"
                     value={emitenteContato}
                     onChange={(e) => setEmitenteContato(e.target.value)}

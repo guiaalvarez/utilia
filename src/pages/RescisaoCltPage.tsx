@@ -161,24 +161,25 @@ export function RescisaoCltPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="resc-gross" className="block text-xs font-semibold text-slate-700">
                   Último Salário Bruto Mensal
                 </label>
                 <CurrencyInput
+                  id="resc-gross"
                   value={grossSalary}
                   onChange={setGrossSalary}
                   error={grossError}
                   size="lg"
-                  ariaLabel="Último Salário Bruto Mensal"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="resc-admission" className="block text-xs font-semibold text-slate-700">
                     Data de Admissão
                   </label>
                   <input
+                    id="resc-admission"
                     type="date"
                     value={admissionDate}
                     onChange={(e) => setAdmissionDate(e.target.value)}
@@ -186,10 +187,11 @@ export function RescisaoCltPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="resc-dismissal" className="block text-xs font-semibold text-slate-700">
                     Data de Demissão
                   </label>
                   <input
+                    id="resc-dismissal"
                     type="date"
                     value={dismissalDate}
                     onChange={(e) => setDismissalDate(e.target.value)}
@@ -199,10 +201,11 @@ export function RescisaoCltPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="resc-reason" className="block text-xs font-semibold text-slate-700">
                   Motivo da Rescisão
                 </label>
                 <select
+                  id="resc-reason"
                   value={reason}
                   onChange={(e) => {
                     const next = e.target.value as RescisaoReason;
@@ -222,10 +225,11 @@ export function RescisaoCltPage() {
 
               {showNoticeSelector && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="resc-notice" className="block text-xs font-semibold text-slate-700">
                     Aviso Prévio
                   </label>
                   <select
+                    id="resc-notice"
                     value={noticeType}
                     onChange={(e) => setNoticeType(e.target.value as NoticeType)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
@@ -249,10 +253,11 @@ export function RescisaoCltPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="resc-expired-vac" className="block text-xs font-semibold text-slate-700">
                     Férias vencidas?
                   </label>
                   <select
+                    id="resc-expired-vac"
                     value={expiredVacations}
                     onChange={(e) => setExpiredVacations(Number(e.target.value) as 0 | 1 | 2)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -263,10 +268,11 @@ export function RescisaoCltPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="resc-deps" className="block text-xs font-semibold text-slate-700">
                     Dependentes (IRRF)
                   </label>
                   <input
+                    id="resc-deps"
                     type="number"
                     min="0"
                     max="15"
@@ -278,14 +284,14 @@ export function RescisaoCltPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="resc-fgts" className="block text-xs font-semibold text-slate-700">
                   Saldo atual do FGTS (opcional)
                 </label>
                 <CurrencyInput
+                  id="resc-fgts"
                   value={fgtsBalance}
                   onChange={setFgtsBalance}
                   placeholder="Vazio = estimativa automática (8%/mês)"
-                  ariaLabel="Saldo atual do FGTS"
                 />
               </div>
 

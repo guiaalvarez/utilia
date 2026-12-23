@@ -345,34 +345,35 @@ export function CltVsPjPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="clt-gross" className="block text-xs font-semibold text-slate-700">
                     Salário Bruto Mensal
                   </label>
                   <CurrencyInput
+                    id="clt-gross"
                     value={cltGross}
                     onChange={setCltGross}
                     error={cltGrossError}
                     size="lg"
-                    ariaLabel="Salário Bruto Mensal CLT"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="clt-benefits" className="block text-xs font-semibold text-slate-700">
                       Benefícios / mês (VR, VA, Saúde)
                     </label>
                     <CurrencyInput
+                      id="clt-benefits"
                       value={cltBenefits}
                       onChange={setCltBenefits}
-                      ariaLabel="Benefícios mensais CLT"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="clt-dependents" className="block text-xs font-semibold text-slate-700">
                       Dependentes (IRRF)
                     </label>
                     <input
+                      id="clt-dependents"
                       type="number"
                       min="0"
                       max="15"
@@ -456,23 +457,24 @@ export function CltVsPjPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="pj-gross" className="block text-xs font-semibold text-slate-700">
                     Faturamento Bruto Mensal PJ
                   </label>
                   <CurrencyInput
+                    id="pj-gross"
                     value={pjGross}
                     onChange={setPjGross}
                     error={pjGrossError}
                     size="lg"
-                    ariaLabel="Faturamento Bruto Mensal PJ"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="pj-regime" className="block text-xs font-semibold text-slate-700">
                     Regime Tributário
                   </label>
                   <select
+                    id="pj-regime"
                     value={pjRegime}
                     onChange={(e) => setPjRegime(e.target.value as PjRegime)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
@@ -487,33 +489,34 @@ export function CltVsPjPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="pj-accounting" className="block text-xs font-semibold text-slate-700">
                       Contabilidade / mês
                     </label>
                     <CurrencyInput
+                      id="pj-accounting"
                       disabled={pjRegime === 'mei'}
                       value={pjRegime === 'mei' ? '0,00' : pjAccountingCost}
                       onChange={setPjAccountingCost}
-                      ariaLabel="Custo mensal de contabilidade"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label htmlFor="pj-other-costs" className="block text-xs font-semibold text-slate-700">
                       Saúde e outros / mês
                     </label>
                     <CurrencyInput
+                      id="pj-other-costs"
                       value={pjOtherCosts}
                       onChange={setPjOtherCosts}
-                      ariaLabel="Plano de saúde e outros custos PJ"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="pj-billed-months" className="block text-xs font-semibold text-slate-700">
                     Meses faturados por ano
                   </label>
                   <select
+                    id="pj-billed-months"
                     value={pjBilledMonths}
                     onChange={(e) => setPjBilledMonths(Number(e.target.value))}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900"
@@ -581,22 +584,23 @@ export function CltVsPjPage() {
 
               <div className="mt-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="sal-gross" className="block text-xs font-semibold text-slate-700">
                     Salário Bruto Mensal
                   </label>
                   <CurrencyInput
+                    id="sal-gross"
                     value={salGross}
                     onChange={setSalGross}
                     error={salGrossError}
                     size="lg"
-                    ariaLabel="Salário Bruto Mensal"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="sal-deps" className="block text-xs font-semibold text-slate-700">
                     Número de dependentes
                   </label>
                   <input
+                    id="sal-deps"
                     type="number"
                     min="0"
                     max="15"
@@ -606,13 +610,13 @@ export function CltVsPjPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="sal-other-discounts" className="block text-xs font-semibold text-slate-700">
                     Outros descontos (VT, Plano de saúde, etc.)
                   </label>
                   <CurrencyInput
+                    id="sal-other-discounts"
                     value={salOtherDiscounts}
                     onChange={setSalOtherDiscounts}
-                    ariaLabel="Outros descontos no holerite"
                   />
                 </div>
               </div>

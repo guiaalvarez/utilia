@@ -110,24 +110,25 @@ export function DecimoTerceiroPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="decimo-gross" className="block text-xs font-semibold text-slate-700">
                   Salário Bruto Mensal
                 </label>
                 <CurrencyInput
+                  id="decimo-gross"
                   value={grossSalary}
                   onChange={setGrossSalary}
                   error={grossError}
                   size="lg"
-                  ariaLabel="Salário Bruto Mensal para 13º"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="decimo-months" className="block text-xs font-semibold text-slate-700">
                     Meses trabalhados no ano
                   </label>
                   <select
+                    id="decimo-months"
                     value={monthsWorked}
                     onChange={(e) => setMonthsWorked(e.target.value)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -140,10 +141,11 @@ export function DecimoTerceiroPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="decimo-deps" className="block text-xs font-semibold text-slate-700">
                     Dependentes (IRRF)
                   </label>
                   <input
+                    id="decimo-deps"
                     type="number"
                     min="0"
                     max="15"
@@ -155,13 +157,13 @@ export function DecimoTerceiroPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="decimo-extras" className="block text-xs font-semibold text-slate-700">
                   Média de horas extras / comissões (opcional)
                 </label>
                 <CurrencyInput
+                  id="decimo-extras"
                   value={averageExtras}
                   onChange={setAverageExtras}
-                  ariaLabel="Média de horas extras no ano"
                 />
               </div>
 

@@ -10,6 +10,18 @@
     background-color: #f8fafc;
     color: #0f172a;
   }
+
+  /* Anel de foco consistente para navegação via teclado */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #059669;
+    outline-offset: 2px;
+  }
 }
 
 ::-webkit-scrollbar {

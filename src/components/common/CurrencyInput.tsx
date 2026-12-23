@@ -85,7 +85,7 @@ export function CurrencyInput({
         <span
           aria-hidden="true"
           className={`pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-semibold ${
-            error ? 'text-rose-500' : 'text-slate-400'
+            error ? 'text-rose-600' : 'text-slate-500'
           }`}
         >
           R$

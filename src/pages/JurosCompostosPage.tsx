@@ -143,36 +143,37 @@ export function JurosCompostosPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="juros-initial" className="block text-xs font-semibold text-slate-700">
                   Valor Inicial
                 </label>
                 <CurrencyInput
+                  id="juros-initial"
                   value={initialAmount}
                   onChange={setInitialAmount}
                   error={capitalError}
                   size="lg"
-                  ariaLabel="Valor inicial do investimento"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="juros-monthly" className="block text-xs font-semibold text-slate-700">
                   Aporte Mensal
                 </label>
                 <CurrencyInput
+                  id="juros-monthly"
                   value={monthlyContribution}
                   onChange={setMonthlyContribution}
                   size="lg"
-                  ariaLabel="Aporte mensal do investimento"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="juros-rate" className="block text-xs font-semibold text-slate-700">
                     Taxa de Juros (%)
                   </label>
                   <input
+                    id="juros-rate"
                     type="text"
                     inputMode="decimal"
                     value={interestRate}
@@ -186,14 +187,17 @@ export function JurosCompostosPage() {
                     }`}
                   />
                   {rateError && (
-                    <p role="alert" className="mt-1 text-[11px] font-medium text-rose-600">
+                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
                       {rateError}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Período taxa</label>
+                  <label htmlFor="juros-rate-period" className="block text-xs font-semibold text-slate-700">
+                    Período taxa
+                  </label>
                   <select
+                    id="juros-rate-period"
                     value={ratePeriod}
                     onChange={(e) => setRatePeriod(e.target.value as RatePeriod)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -213,7 +217,7 @@ export function JurosCompostosPage() {
                       setInterestRate(p.rate);
                       setRatePeriod(p.period);
                     }}
-                    className="cursor-pointer rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+                    className="cursor-pointer rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
                     {p.label}
                   </button>
@@ -222,8 +226,11 @@ export function JurosCompostosPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Prazo</label>
+                  <label htmlFor="juros-duration" className="block text-xs font-semibold text-slate-700">
+                    Prazo
+                  </label>
                   <input
+                    id="juros-duration"
                     type="text"
                     inputMode="numeric"
                     value={duration}
@@ -236,14 +243,17 @@ export function JurosCompostosPage() {
                     }`}
                   />
                   {durationError && (
-                    <p role="alert" className="mt-1 text-[11px] font-medium text-rose-600">
+                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
                       {durationError}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Unidade</label>
+                  <label htmlFor="juros-duration-unit" className="block text-xs font-semibold text-slate-700">
+                    Unidade
+                  </label>
                   <select
+                    id="juros-duration-unit"
                     value={durationUnit}
                     onChange={(e) => setDurationUnit(e.target.value as DurationUnit)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -254,7 +264,7 @@ export function JurosCompostosPage() {
                 </div>
               </div>
 
-              <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-500">
+              <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
                 Taxa equivalente: <strong>{formatPercentBR(result.monthlyRatePercent, 3)} a.m.</strong> |{' '}
                 <strong>{formatPercentBR(result.annualRatePercent, 2)} a.a.</strong>
               </p>
