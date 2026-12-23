@@ -15,8 +15,11 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const year = new Date().getFullYear();
 
-  const primaryTools = HUB_TOOLS.slice(0, 5);
-  const overflowTools = HUB_TOOLS.slice(5);
+  const primaryIds = ['reforma-tributaria', 'xml-nfe-excel', 'clt-vs-pj', 'limpa-extrato'];
+  const primaryTools = primaryIds
+    .map((id) => HUB_TOOLS.find((t) => t.id === id))
+    .filter((t): t is (typeof HUB_TOOLS)[number] => Boolean(t));
+  const overflowTools = HUB_TOOLS.filter((t) => !primaryIds.includes(t.id));
   const activeOverflowTool = overflowTools.find((t) => location.pathname === t.path);
 
   return (
@@ -73,7 +76,7 @@ export function Layout({ children }: LayoutProps) {
                   <span>
                     {activeOverflowTool
                       ? `${activeOverflowTool.shortName} (+${overflowTools.length - 1})`
-                      : `Mais (${overflowTools.length})`}
+                      : `Outras Ferramentas (${overflowTools.length})`}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
