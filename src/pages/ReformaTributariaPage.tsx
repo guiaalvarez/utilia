@@ -13,13 +13,18 @@ import {
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
-import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
+import {
+  CurrencyInput,
+  MAX_CURRENCY_VALUE,
+  parseMoneyInput,
+} from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
   CURRENT_REGIME_LABELS,
@@ -70,8 +75,14 @@ function parseRate(raw: string): number | null {
   const cleaned = raw.trim().replace(',', '.');
   if (!cleaned) return null;
   const n = Number.parseFloat(cleaned);
-  if (!Number.isFinite(n) || n < 0) return null;
+  if (!Number.isFinite(n)) return null;
   return n;
+}
+
+function sanitizeRateInput(raw: string): string {
+  const hasLeadingMinus = raw.trimStart().startsWith('-');
+  const digits = raw.replace(/[^\d.,]/g, '');
+  return hasLeadingMinus ? `-${digits}` : digits;
 }
 
 export function ReformaTributariaPage() {
@@ -104,42 +115,61 @@ export function ReformaTributariaPage() {
   const [clientType, setClientType] = useState<'b2b' | 'b2c'>('b2b');
   const [pricingMode, setPricingMode] = useState<SimplesPricingMode>('manter-margem');
 
-  const [copied, setCopied] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const parsedCbsRef = parseRate(cbsRefStr);
   const parsedIbsRef = parseRate(ibsRefStr);
   const parsedSubRate = parseRate(subnationalRateStr);
 
   const parsedRevenue = parseMoneyInput(monthlyRevenue);
-  const parsedPurchases = parseMoneyInput(creditablePurchases) ?? 0;
+  const parsedPurchasesRaw = parseMoneyInput(creditablePurchases);
+  const parsedPurchases = parsedPurchasesRaw ?? 0;
 
   const parsedSimplesRev = parseMoneyInput(simplesRevenue);
-  const parsedSimplesPurch = parseMoneyInput(simplesPurchases) ?? 0;
+  const parsedSimplesPurchRaw = parseMoneyInput(simplesPurchases);
+  const parsedSimplesPurch = parsedSimplesPurchRaw ?? 0;
 
-  const revenueError =
-    parsedRevenue === null || parsedRevenue <= 0
+  const revenueError = monthlyRevenue.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedRevenue === null || parsedRevenue <= 0
       ? 'Informe um faturamento mensal maior que R$ 0,00.'
+      : parsedRevenue > MAX_CURRENCY_VALUE
+        ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+        : null;
+  const purchasesError = creditablePurchases.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedPurchases > MAX_CURRENCY_VALUE
+      ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
       : null;
   const subRateError =
     parsedSubRate === null || parsedSubRate < 0 || parsedSubRate > 100
-      ? 'Informe um percentual de ICMS/ISS entre 0% e 100%.'
+      ? 'Valores negativos ou acima de 100% não são permitidos em ICMS/ISS.'
       : null;
   const cbsError =
     parsedCbsRef === null || parsedCbsRef < 0 || parsedCbsRef > 100
-      ? 'Informe uma alíquota de CBS entre 0% e 100%.'
+      ? 'Valores negativos ou acima de 100% não são permitidos na CBS.'
       : null;
   const ibsError =
     parsedIbsRef === null || parsedIbsRef < 0 || parsedIbsRef > 100
-      ? 'Informe uma alíquota de IBS entre 0% e 100%.'
+      ? 'Valores negativos ou acima de 100% não são permitidos no IBS.'
       : null;
 
-  const transitionReady = !revenueError && !subRateError && !cbsError && !ibsError;
+  const transitionReady =
+    !revenueError && !purchasesError && !subRateError && !cbsError && !ibsError;
 
-  const simplesRevError =
-    parsedSimplesRev === null || parsedSimplesRev <= 0
+  const simplesRevError = simplesRevenue.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedSimplesRev === null || parsedSimplesRev <= 0
       ? 'Informe um faturamento mensal maior que R$ 0,00.'
+      : parsedSimplesRev > MAX_CURRENCY_VALUE
+        ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+        : null;
+  const simplesPurchError = simplesPurchases.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedSimplesPurch > MAX_CURRENCY_VALUE
+      ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
       : null;
-  const simplesReady = !simplesRevError && !cbsError && !ibsError;
+  const simplesReady = !simplesRevError && !simplesPurchError && !cbsError && !ibsError;
 
   const transition = useMemo(
     () =>
@@ -216,13 +246,9 @@ export function ReformaTributariaPage() {
             'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
           ];
 
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Clipboard unavailable
-    }
+    const ok = await copyToClipboard(lines.join('\n'));
+    setCopyFeedback(ok ? 'copied' : 'failed');
+    window.setTimeout(() => setCopyFeedback('idle'), 3000);
   };
 
   return (
@@ -313,6 +339,7 @@ export function ReformaTributariaPage() {
                     id="ref-purchases"
                     value={creditablePurchases}
                     onChange={setCreditablePurchases}
+                    error={purchasesError}
                   />
                   <p className="mt-1 text-xs text-slate-600">
                     Mercadorias, software, aluguel PJ, energia e serviços B2B (folha CLT não gera crédito).
@@ -403,7 +430,7 @@ export function ReformaTributariaPage() {
                       inputMode="decimal"
                       value={subnationalRateStr}
                       aria-invalid={Boolean(subRateError)}
-                      onChange={(e) => setSubnationalRateStr(e.target.value.replace(/[^\d.,]/g, ''))}
+                      onChange={(e) => setSubnationalRateStr(sanitizeRateInput(e.target.value))}
                       className={`mt-1.5 w-full rounded-xl border px-2.5 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
                         subRateError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white'
                       }`}
@@ -419,7 +446,7 @@ export function ReformaTributariaPage() {
                       inputMode="decimal"
                       value={cbsRefStr}
                       aria-invalid={Boolean(cbsError)}
-                      onChange={(e) => setCbsRefStr(e.target.value.replace(/[^\d.,]/g, ''))}
+                      onChange={(e) => setCbsRefStr(sanitizeRateInput(e.target.value))}
                       className={`mt-1.5 w-full rounded-xl border px-2.5 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
                         cbsError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white'
                       }`}
@@ -435,7 +462,7 @@ export function ReformaTributariaPage() {
                       inputMode="decimal"
                       value={ibsRefStr}
                       aria-invalid={Boolean(ibsError)}
-                      onChange={(e) => setIbsRefStr(e.target.value.replace(/[^\d.,]/g, ''))}
+                      onChange={(e) => setIbsRefStr(sanitizeRateInput(e.target.value))}
                       className={`mt-1.5 w-full rounded-xl border px-2.5 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
                         ibsError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white'
                       }`}
@@ -485,12 +512,18 @@ export function ReformaTributariaPage() {
                       <button
                         type="button"
                         onClick={handleCopySummary}
+                        aria-live="polite"
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20"
                       >
-                        {copied ? (
+                        {copyFeedback === 'copied' ? (
                           <>
                             <Check className="h-3.5 w-3.5 text-emerald-300" />
-                            Copiado!
+                            Resumo copiado!
+                          </>
+                        ) : copyFeedback === 'failed' ? (
+                          <>
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
+                            Não foi possível copiar
                           </>
                         ) : (
                           <>
@@ -502,11 +535,11 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                      <div className="rounded-xl bg-white/10 p-4">
+                      <div className="min-w-0 rounded-xl bg-white/10 p-4">
                         <span className="text-xs font-medium uppercase text-slate-300">
                           Carga Atual (2026)
                         </span>
-                        <p className="mt-1 text-xl font-bold text-white tabular-nums">
+                        <p className="mt-1 break-words text-lg font-bold text-white tabular-nums sm:text-xl">
                           {formatBRL(transition.currentMonthlyTax)}
                         </p>
                         <span className="text-xs text-slate-300">
@@ -514,27 +547,27 @@ export function ReformaTributariaPage() {
                         </span>
                       </div>
 
-                      <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 p-4">
+                      <div className="min-w-0 rounded-xl border border-amber-400/30 bg-amber-500/15 p-4">
                         <span className="text-xs font-medium uppercase text-amber-200">
                           Virada 2027 (CBS)
                         </span>
-                        <p className="mt-1 text-xl font-bold text-amber-200 tabular-nums">
+                        <p className="mt-1 break-words text-lg font-bold text-amber-200 tabular-nums sm:text-xl">
                           {formatBRL(transition.tax2027Monthly)}
                         </p>
-                        <span className="text-xs text-amber-100/90">
+                        <span className="block break-words text-xs text-amber-100/90">
                           {transition.diff2027Monthly >= 0 ? '+' : ''}
                           {formatBRL(transition.diff2027Monthly)}/mês vs atual
                         </span>
                       </div>
 
-                      <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
+                      <div className="min-w-0 rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
                         <span className="text-xs font-medium uppercase text-emerald-200">
                           Pleno 2033 (est.)
                         </span>
-                        <p className="mt-1 text-xl font-bold text-emerald-300 tabular-nums">
+                        <p className="mt-1 break-words text-lg font-bold text-emerald-300 tabular-nums sm:text-xl">
                           {formatBRL(transition.tax2033Monthly)}
                         </p>
-                        <span className="text-xs text-emerald-100/90">
+                        <span className="block break-words text-xs text-emerald-100/90">
                           {transition.diff2033Monthly >= 0 ? '+' : ''}
                           {formatBRL(transition.diff2033Monthly)}/mês ({formatPercentBR(transition.effectiveRate2033, 1)})
                         </span>
@@ -782,6 +815,7 @@ export function ReformaTributariaPage() {
                     id="simp-purch"
                     value={simplesPurchases}
                     onChange={setSimplesPurchases}
+                    error={simplesPurchError}
                   />
                 </div>
 
@@ -813,10 +847,10 @@ export function ReformaTributariaPage() {
                     <option value="manter-margem">Preservar margem líquida (repassa IVA por fora)</option>
                     <option value="mesmo-preco">Manter preço bruto (empresa absorve a diferença)</option>
                   </select>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
                     {pricingMode === 'manter-margem'
-                      ? 'Recalcula o valor da nota no Híbrido para que sua empresa fique com o mesmo líquido no bolso.'
-                      : 'Mantém exatamente o mesmo valor na nota e mostra o impacto direto na sua margem líquida.'}
+                      ? 'Convenção: o valor digitado acima é o faturamento no Simples Por Dentro; no Híbrido, o CBS/IBS é calculado por fora sobre a base ajustada para manter o mesmo lucro líquido da empresa.'
+                      : 'Convenção: o mesmo valor digitado acima é usado como preço bruto total da nota nos dois cenários (no Híbrido, o imposto por fora é absorvido na margem).'}
                   </p>
                 </div>
 
@@ -849,7 +883,7 @@ export function ReformaTributariaPage() {
                       inputMode="decimal"
                       value={cbsRefStr}
                       aria-invalid={Boolean(cbsError)}
-                      onChange={(e) => setCbsRefStr(e.target.value.replace(/[^\d.,]/g, ''))}
+                      onChange={(e) => setCbsRefStr(sanitizeRateInput(e.target.value))}
                       className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
                         cbsError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white'
                       }`}
@@ -865,7 +899,7 @@ export function ReformaTributariaPage() {
                       inputMode="decimal"
                       value={ibsRefStr}
                       aria-invalid={Boolean(ibsError)}
-                      onChange={(e) => setIbsRefStr(e.target.value.replace(/[^\d.,]/g, ''))}
+                      onChange={(e) => setIbsRefStr(sanitizeRateInput(e.target.value))}
                       className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
                         ibsError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white'
                       }`}
@@ -907,12 +941,18 @@ export function ReformaTributariaPage() {
                       <button
                         type="button"
                         onClick={handleCopySummary}
+                        aria-live="polite"
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20"
                       >
-                        {copied ? (
+                        {copyFeedback === 'copied' ? (
                           <>
                             <Check className="h-3.5 w-3.5 text-emerald-300" />
-                            Copiado!
+                            Resumo copiado!
+                          </>
+                        ) : copyFeedback === 'failed' ? (
+                          <>
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
+                            Não foi possível copiar
                           </>
                         ) : (
                           <>
@@ -935,29 +975,29 @@ export function ReformaTributariaPage() {
                     </p>
 
                     <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="rounded-xl bg-white/10 p-4">
+                      <div className="min-w-0 rounded-xl bg-white/10 p-4">
                         <span className="text-xs font-semibold uppercase text-slate-300">
                           Por Dentro (DAS tradicional)
                         </span>
-                        <p className="mt-1.5 text-xl font-bold text-white tabular-nums">
+                        <p className="mt-1.5 break-words text-lg font-bold text-white tabular-nums sm:text-xl">
                           {formatBRL(simples.porDentroCompanyNet)}/mês
                         </p>
                         <p className="mt-0.5 text-xs text-slate-300">Líquido da sua empresa</p>
-                        <p className="mt-1.5 text-xs text-slate-300">
+                        <p className="mt-1.5 break-words text-xs text-slate-300">
                           Custo líq. cliente B2B:{' '}
                           <strong className="text-white">{formatBRL(simples.porDentroNetPriceForB2B)}</strong>
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
+                      <div className="min-w-0 rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
                         <span className="text-xs font-semibold uppercase text-emerald-200">
                           Simples Híbrido (Por Fora)
                         </span>
-                        <p className="mt-1.5 text-xl font-bold text-emerald-300 tabular-nums">
+                        <p className="mt-1.5 break-words text-lg font-bold text-emerald-300 tabular-nums sm:text-xl">
                           {formatBRL(simples.hibridoCompanyNet)}/mês
                         </p>
                         <p className="mt-0.5 text-xs text-emerald-100/90">Líquido da sua empresa</p>
-                        <p className="mt-1.5 text-xs text-emerald-100/90">
+                        <p className="mt-1.5 break-words text-xs text-emerald-100/90">
                           Custo líq. cliente B2B:{' '}
                           <strong className="text-white">{formatBRL(simples.hibridoNetPriceForB2B)}</strong>
                         </p>
@@ -1048,12 +1088,12 @@ export function ReformaTributariaPage() {
             </a>
             ,{' '}
             <a
-              href="https://www.gov.br/receitafederal/pt-br/assuntos/noticias"
+              href="https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/cartilha-da-receita-federal-tira-duvidas-sobre-a-cbs-e-desmonta-boatos-sobre-a-reforma-tributaria"
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
-              Cartilha da Receita Federal (18/12/2026 — CBS ref. 10,5% / 10,4% em 2027)
+              Cartilha da Receita Federal sobre a CBS (18/12/2026 — ref. 10,5% / 10,4% em 2027)
             </a>{' '}
             e{' '}
             <a

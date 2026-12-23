@@ -16,8 +16,9 @@ const REFERENCE_TABLES: ReferenceTable[] = [
   {
     area: 'Reforma Tributária 2027–2033 (CBS, IBS e Simples Híbrido)',
     rule: 'CBS ref. 10,5% (10,4% efetiva em 2027–2028 + 0,1% IBS); IBS pleno 2033 em estimativa editável (16,0% → 26,5% teto)',
-    sourceLabel: 'Cartilha da Receita Federal (18/12/2026), LC nº 214/2025, LC nº 227/2026 e NT NF-e 2025.002',
-    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
+    sourceLabel: 'Cartilha da Receita Federal sobre a CBS (18/12/2026) e LC nº 214/2025',
+    sourceUrl:
+      'https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/cartilha-da-receita-federal-tira-duvidas-sobre-a-cbs-e-desmonta-boatos-sobre-a-reforma-tributaria',
     lastReview: '23/12/2026',
     details:
       'Conforme a cartilha da RFB (18/12/2026), em 2027 e 2028 a CBS tem desconto de 0,1 p.p. (10,4%) para acomodar o IBS de 0,1%, com extinção de PIS/COFINS. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador declara a premissa de crédito das compras, destaca saldo credor excedente, permite simular repasse de preço no Simples Híbrido e esclarece que o MEI permanece no DAS fixo.',
