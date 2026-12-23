@@ -203,6 +203,11 @@ export function Layout({ children }: LayoutProps) {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/metodologia" className="transition-colors hover:text-emerald-700 hover:underline">
+                    Metodologia e Atualizações
+                  </Link>
+                </li>
+                <li>
                   <Link to="/privacidade" className="transition-colors hover:text-emerald-700 hover:underline">
                     Política de Privacidade
                   </Link>
@@ -241,6 +246,9 @@ export function Layout({ children }: LayoutProps) {
               © {year} {SITE_MAINTAINER}. Todos os direitos reservados.
             </span>
             <div className="flex items-center gap-4">
+              <Link to="/metodologia" className="hover:text-slate-900 hover:underline">
+                Metodologia
+              </Link>
               <Link to="/privacidade" className="hover:text-slate-900 hover:underline">
                 Privacidade
               </Link>

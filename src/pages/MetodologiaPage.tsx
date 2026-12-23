@@ -1,0 +1,248 @@
+import { BookOpen, CheckCircle2, ExternalLink, History, MessageSquareWarning, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { SITE_MAINTAINER, SITE_NAME } from '../data/siteConfig';
+import { usePageMeta } from '../hooks/usePageMeta';
+
+interface ReferenceTable {
+  area: string;
+  rule: string;
+  sourceLabel: string;
+  sourceUrl: string;
+  lastReview: string;
+  details: string;
+}
+
+const REFERENCE_TABLES: ReferenceTable[] = [
+  {
+    area: 'INSS Progressivo 2026',
+    rule: '4 faixas progressivas (7,5%, 9%, 12%, 14%) • Mínimo R$ 1.621,00 • Teto R$ 8.475,55',
+    sourceLabel: 'Portaria Interministerial MPS/MF nº 13, de 09/01/2026',
+    sourceUrl:
+      'https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal',
+    lastReview: 'Dezembro/2026',
+    details:
+      'Cálculo por faixa marginal (Reforma da Previdência — EC 103/2019), com teto máximo de contribuição de R$ 988,09. DAS MEI Serviços atualizado para R$ 86,05 (5% do mínimo + R$ 5,00 ISS).',
+  },
+  {
+    area: 'IRRF 2026 (Imposto de Renda Retido na Fonte)',
+    rule: 'Isenção até R$ 5.000,00/mês • Redutor gradual até R$ 7.350,00/mês',
+    sourceLabel: 'Lei nº 15.270, de 26/11/2025',
+    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm',
+    lastReview: 'Dezembro/2026',
+    details:
+      'Aplica automaticamente a opção mais vantajosa entre deduções legais (INSS + R$ 189,59 por dependente) e o desconto simplificado mensal, acrescida do redutor legal de 2026.',
+  },
+  {
+    area: 'Simples Nacional & Fator R (PJ)',
+    rule: 'Anexo III (a partir de 6%), Anexo V (a partir de 15,5%) e Fator R ≥ 28%',
+    sourceLabel: 'Lei Complementar nº 123/2006',
+    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
+    lastReview: 'Dezembro/2026',
+    details:
+      'Utiliza alíquota efetiva progressiva por faixa de RBT12 (Receita Bruta dos últimos 12 meses), pró-labore mínimo ou de 28% (Fator R) e INSS de 11% sobre o pró-labore.',
+  },
+  {
+    area: 'Verbas Trabalhistas (Rescisão, Férias e 13º)',
+    rule: 'Aviso prévio proporcional (30 + 3 dias/ano até 90 dias), 1/3 constitucional e multa FGTS (40% ou 20%)',
+    sourceLabel: 'CLT (Decreto-Lei nº 5.452/1943), Lei nº 12.506/2011 e Lei nº 4.090/1962',
+    sourceUrl: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm',
+    lastReview: 'Dezembro/2026',
+    details:
+      'Tributação exclusiva de INSS e IRRF sobre o 13º salário; isenção de INSS/IRRF sobre aviso prévio indenizado, férias indenizadas, abono pecuniário (venda de 10 dias) e multa do FGTS.',
+  },
+  {
+    area: 'Juros Compostos e Taxa Equivalente',
+    rule: 'Conversão exata: i_mensal = (1 + i_anual)^(1/12) − 1',
+    sourceLabel: 'Banco Central do Brasil & Tesouro Direto',
+    sourceUrl: 'https://www.bcb.gov.br/estabilidadefinanceira/selic',
+    lastReview: 'Dezembro/2026',
+    details:
+      'Projeção mensal composta com aportes regulares, evitando o erro comum de dividir a taxa anual por 12. Valores apresentados são nominais (antes de IR/inflação, salvo taxa líquida informada).',
+  },
+];
+
+const CHANGELOG_ENTRIES = [
+  {
+    date: '23/12/2026',
+    title: 'Metodologia pública, validação inline e acessibilidade WCAG',
+    items: [
+      'Publicação desta página de Metodologia e Registro de Atualizações com links oficiais clicáveis.',
+      'Validação inline em todas as calculadoras e no Gerador de Recibo (eliminação de resultados zerados enganosos).',
+      'Máscara monetária brasileira padronizada (R$ e separadores pt-BR) e associação completa de rótulos (label/id) + foco visível de teclado.',
+    ],
+  },
+  {
+    date: '22/12/2026',
+    title: 'Tabelas oficiais 2026 e novas calculadoras trabalhistas e financeiras',
+    items: [
+      'Atualização do motor de INSS para a Portaria Interministerial MPS/MF nº 13/2026 (mínimo R$ 1.621,00 e teto R$ 8.475,55) e IRRF 2026 (Lei nº 15.270/2025).',
+      'Lançamento das calculadoras de Férias CLT 2026, 13º Salário 2026 e Simulador de Juros Compostos.',
+      'Suporte a extratos .ofc (Banco do Brasil e Caixa) no LimpaExtrato e guias editoriais completos em todas as ferramentas.',
+    ],
+  },
+  {
+    date: '21/12/2026',
+    title: 'Lançamento da Utilia com 6 ferramentas 100% client-side',
+    items: [
+      'Disponibilização do LimpaExtrato (OFX/CSV → Excel), Conversor de XML NF-e para Excel, Comparador CLT vs PJ, Rescisão CLT, PDF Privado e Gerador de Recibo em PDF.',
+      'Suíte automatizada de testes unitários cobrindo cálculos tributários, parsers OFX/CSV/XML e geração de PDFs.',
+    ],
+  },
+];
+
+export function MetodologiaPage() {
+  usePageMeta({
+    title: `Como Calculamos — Metodologia e Registro de Atualizações | ${SITE_NAME}`,
+    description:
+      'Veja exatamente como a Utilia calcula INSS 2026, IRRF 2026, Simples Nacional, CLT e juros compostos, com links para as leis oficiais e histórico de atualizações.',
+    canonicalPath: '/metodologia',
+  });
+
+  return (
+    <div className="mx-auto max-w-4xl py-10">
+      <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        <BookOpen className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+        <span>Transparência técnica</span>
+      </div>
+
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        Como calculamos: <span className="text-emerald-600">Metodologia e Atualizações</span>
+      </h1>
+      <p className="mt-3 text-base leading-relaxed text-slate-600">
+        As calculadoras da {SITE_NAME} são mantidas por{' '}
+        <strong className="font-semibold text-slate-800">{SITE_MAINTAINER}</strong> com base na
+        legislação brasileira vigente. Abaixo estão todas as tabelas, fórmulas resumidas, links
+        oficiais e o histórico de revisões do site.
+      </p>
+
+      {/* Tabelas oficiais */}
+      <section aria-labelledby="tabelas-oficiais" className="mt-8 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="tabelas-oficiais" className="text-xl font-bold text-slate-900">
+            Tabelas e regras vigentes (2026)
+          </h2>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+            Revisado em Dezembro/2026
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {REFERENCE_TABLES.map((item) => (
+            <article
+              key={item.area}
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="text-base font-bold text-slate-900">{item.area}</h3>
+                <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                  Revisão: {item.lastReview}
+                </span>
+              </div>
+              <p className="mt-1.5 text-sm font-semibold text-emerald-800">{item.rule}</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.details}</p>
+              <div className="mt-3 pt-2.5 border-t border-slate-100">
+                <a
+                  href={item.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 underline hover:text-emerald-800"
+                >
+                  <span>Fonte oficial: {item.sourceLabel}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Processamento local e limites */}
+      <section
+        aria-labelledby="como-auditamos"
+        className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3"
+      >
+        <div className="flex items-center gap-2.5">
+          <ShieldCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+          <h2 id="como-auditamos" className="text-lg font-bold text-slate-900">
+            Como mantemos a precisão e a privacidade
+          </h2>
+        </div>
+        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600">
+          <li>
+            <strong>Testes automatizados:</strong> todas as alterações nas fórmulas de INSS, IRRF,
+            Simples Nacional, rescisão, férias, 13º, juros compostos e parsers OFX/CSV/XML passam
+            por uma suíte de testes automatizados antes de cada publicação.
+          </li>
+          <li>
+            <strong>Processamento 100% local:</strong> nenhum arquivo ou valor inserido nas
+            ferramentas é enviado para servidores externos — você pode confirmar na aba{' '}
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-800">
+              Network
+            </code>{' '}
+            do navegador.
+          </li>
+          <li>
+            <strong>Caráter estimativo:</strong> convenções coletivas sindicais, pensão alimentícia,
+            coparticipações, adicionais variáveis e ISS municipal podem gerar diferenças em relação ao
+            holerite ou TRCT oficial. Em caso de dúvida jurídica ou contábil, consulte um contador ou
+            o RH.
+          </li>
+        </ul>
+      </section>
+
+      {/* Registro de Atualizações */}
+      <section aria-labelledby="changelog" className="mt-8 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <History className="h-5 w-5 text-slate-700" aria-hidden="true" />
+          <h2 id="changelog" className="text-xl font-bold text-slate-900">
+            Registro de Atualizações (Changelog)
+          </h2>
+        </div>
+
+        <div className="space-y-4">
+          {CHANGELOG_ENTRIES.map((entry) => (
+            <div
+              key={entry.date}
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+            >
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-emerald-400 tabular-nums">
+                  {entry.date}
+                </span>
+                <h3 className="text-base font-bold text-slate-900">{entry.title}</h3>
+              </div>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600">
+                {entry.items.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA Reportar Divergência */}
+      <section className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="max-w-xl">
+            <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
+              <MessageSquareWarning className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>Encontrou alguma diferença no cálculo ou uma tabela desatualizada?</span>
+            </div>
+            <p className="mt-1.5 text-sm leading-relaxed text-emerald-900/90">
+              Você pode nos avisar sem enviar nenhum dado pessoal ou documento real — informe apenas
+              a ferramenta e os valores aproximados para revisarmos.
+            </p>
+          </div>
+          <Link
+            to="/contato?assunto=revisao-calculo"
+            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700"
+          >
+            Reportar divergência
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}

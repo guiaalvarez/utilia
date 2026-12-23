@@ -1,10 +1,12 @@
 import { CheckCircle2, Copy, Mail, MessageSquare, Send } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { SITE_CONTACT_EMAIL, SITE_NAME } from '../data/siteConfig';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 const SUBJECT_OPTIONS = [
   'Sugestão de nova ferramenta',
+  'Reportar divergência de cálculo ou tabela',
   'Reportar erro ou formato de banco/XML',
   'Dúvida sobre privacidade ou LGPD',
   'Parcerias ou contato geral',
@@ -14,13 +16,34 @@ export function ContatoPage() {
   usePageMeta({
     title: `Contato | ${SITE_NAME}`,
     description:
-      'Entre em contato com a Utilia para sugerir novas ferramentas, reportar problemas em arquivos OFX/CSV/XML ou tirar dúvidas sobre privacidade.',
+      'Entre em contato com a Utilia para sugerir novas ferramentas, reportar divergências de cálculo ou formatos de OFX/CSV/XML e tirar dúvidas sobre privacidade.',
     canonicalPath: '/contato',
   });
 
-  const [subject, setSubject] = useState(SUBJECT_OPTIONS[0]);
-  const [message, setMessage] = useState('');
+  const [searchParams] = useSearchParams();
+  const assuntoParam = searchParams.get('assunto');
+  const ferramentaParam = searchParams.get('ferramenta');
+
+  const [subject, setSubject] = useState(
+    assuntoParam === 'revisao-calculo' ? SUBJECT_OPTIONS[1] : SUBJECT_OPTIONS[0],
+  );
+  const [message, setMessage] = useState(() =>
+    assuntoParam === 'revisao-calculo'
+      ? `Ferramenta: ${ferramentaParam || '(informe qual)'}\nValores simulados (pode usar valores aproximados, sem dados pessoais):\nValor exibido na Utilia:\nValor esperado / fonte de referência:\n`
+      : '',
+  );
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (assuntoParam === 'revisao-calculo') {
+      setSubject(SUBJECT_OPTIONS[1]);
+      if (ferramentaParam) {
+        setMessage(
+          `Ferramenta: ${ferramentaParam}\nValores simulados (pode usar valores aproximados, sem dados pessoais):\nValor exibido na Utilia:\nValor esperado / fonte de referência:\n`,
+        );
+      }
+    }
+  }, [assuntoParam, ferramentaParam]);
 
   const handleOpenEmail = (e: FormEvent) => {
     e.preventDefault();
@@ -106,8 +129,11 @@ export function ContatoPage() {
           <h2 className="text-base font-bold text-slate-900">Preparar mensagem</h2>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Assunto</label>
+            <label htmlFor="contato-assunto" className="block text-xs font-semibold text-slate-700">
+              Assunto
+            </label>
             <select
+              id="contato-assunto"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:outline-none"
@@ -121,8 +147,11 @@ export function ContatoPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Mensagem</label>
+            <label htmlFor="contato-mensagem" className="block text-xs font-semibold text-slate-700">
+              Mensagem
+            </label>
             <textarea
+              id="contato-mensagem"
               rows={5}
               value={message}
               onChange={(e) => setMessage(e.target.value)}

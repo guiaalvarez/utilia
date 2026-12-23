@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
@@ -554,6 +555,7 @@ export function RescisaoCltPage() {
             . Médias de horas extras, adicionais e convenções coletivas podem alterar os valores finais do TRCT.
           </span>
         </p>
+        <CalculationFeedbackBar toolName="Calculadora de Rescisão CLT" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['rescisao-clt']} />

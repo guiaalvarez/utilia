@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, Copy, Info, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
@@ -466,6 +467,7 @@ export function JurosCompostosPage() {
             ). Simulação matemática para planejamento financeiro; rentabilidades estimadas não garantem retorno futuro.
           </span>
         </p>
+        <CalculationFeedbackBar toolName="Simulador de Juros Compostos" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['juros-compostos']} />

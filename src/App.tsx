@@ -10,6 +10,7 @@ import { GeradorReciboPage } from './pages/GeradorReciboPage';
 import { HomePage } from './pages/HomePage';
 import { JurosCompostosPage } from './pages/JurosCompostosPage';
 import { LimpaExtratoPage } from './pages/LimpaExtratoPage';
+import { MetodologiaPage } from './pages/MetodologiaPage';
 import { PdfPrivadoPage } from './pages/PdfPrivadoPage';
 import { PrivacidadePage } from './pages/PrivacidadePage';
 import { RescisaoCltPage } from './pages/RescisaoCltPage';
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/ferramentas/pdf-privado" element={<PdfPrivadoPage />} />
         <Route path="/ferramentas/gerador-recibo-pdf" element={<GeradorReciboPage />} />
         <Route path="/sobre" element={<SobrePage />} />
+        <Route path="/metodologia" element={<MetodologiaPage />} />
         <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/termos" element={<TermosPage />} />
         <Route path="/contato" element={<ContatoPage />} />

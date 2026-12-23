@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, Copy, Info, Sun, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
@@ -423,6 +424,7 @@ export function FeriasCltPage() {
             . Descontos específicos do holerite (pensão, consignado ou coparticipação) podem alterar o líquido final.
           </span>
         </p>
+        <CalculationFeedbackBar toolName="Calculadora de Férias CLT" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['ferias-clt']} />

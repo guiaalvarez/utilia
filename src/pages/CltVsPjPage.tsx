@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
@@ -784,6 +785,7 @@ export function CltVsPjPage() {
             . Simulação estimativa — valide enquadramento CNAE e ISS municipal com um contador.
           </span>
         </p>
+        <CalculationFeedbackBar toolName="CLT vs PJ e Salário Líquido" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['clt-vs-pj']} />

@@ -1,6 +1,7 @@
 import { AlertTriangle, Calendar, Check, Copy, Gift, Info } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
+import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
@@ -335,6 +336,7 @@ export function DecimoTerceiroPage() {
             . Se você recebeu a 1ª parcela adiantada nas férias, em dezembro receberá apenas a 2ª parcela acima.
           </span>
         </p>
+        <CalculationFeedbackBar toolName="Calculadora de 13º Salário" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['decimo-terceiro']} />

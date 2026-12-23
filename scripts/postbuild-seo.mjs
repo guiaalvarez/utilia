@@ -25,7 +25,7 @@ const TOOL_ROUTES = [
   {
     path: '/ferramentas/limpa-extrato',
     name: 'LimpaExtrato — Converter OFX e CSV para Excel',
-    title: 'LimpaExtrato — Converter OFX e CSV para Excel Grátis | Utilia',
+    title: 'Converter OFX e CSV para Excel Grátis (Itaú, BB, Nubank) | Utilia',
     description:
       'Converta e limpe extratos bancários OFX e CSV (Itaú, Bradesco, BB, Santander, Nubank e Caixa) em planilhas Excel (.xlsx) e CSV categorizadas. 100% no navegador.',
     category: 'FinanceApplication',
@@ -91,7 +91,7 @@ const TOOL_ROUTES = [
   {
     path: '/ferramentas/rescisao-clt',
     name: 'Calculadora de Rescisão CLT 2026',
-    title: 'Calculadora de Rescisão CLT 2026 — FGTS, 40%, Férias e 13º | Utilia',
+    title: 'Quanto Recebo de Rescisão CLT 2026? Calculadora (FGTS, 40%, 13º) | Utilia',
     description:
       'Calcule sua rescisão trabalhista CLT grátis: demissão sem justa causa, pedido de demissão, acordo mútuo ou justa causa, com saldo de salário, aviso prévio proporcional, férias + 1/3, 13º, INSS, IRRF e multa FGTS.',
     category: 'FinanceApplication',
@@ -113,7 +113,7 @@ const TOOL_ROUTES = [
   {
     path: '/ferramentas/ferias-clt',
     name: 'Calculadora de Férias CLT 2026',
-    title: 'Calculadora de Férias CLT 2026 — 1/3, Abono Pecuniário, INSS e IRRF | Utilia',
+    title: 'Quanto Recebo de Férias CLT 2026? Calculadora com 1/3 e Abono | Utilia',
     description:
       'Calcule suas férias CLT grátis em segundos: 30 ou 20 dias, venda de 10 dias (abono pecuniário isento), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026.',
     category: 'FinanceApplication',
@@ -131,7 +131,7 @@ const TOOL_ROUTES = [
   {
     path: '/ferramentas/decimo-terceiro',
     name: 'Calculadora de 13º Salário 2026',
-    title: 'Calculadora de 13º Salário 2026 — 1ª e 2ª Parcela, INSS e IRRF | Utilia',
+    title: 'Quanto Vou Receber de 13º Salário 2026? 1ª e 2ª Parcela | Utilia',
     description:
       'Calcule seu 13º salário líquido grátis (integral ou proporcional): veja exatamente quanto cai na 1ª parcela (novembro) e na 2ª parcela (dezembro) com INSS e IRRF 2026.',
     category: 'FinanceApplication',
@@ -217,6 +217,13 @@ const LEGAL_ROUTES = [
     title: 'Sobre a Utilia — Ferramentas Financeiras e Documentos 100% no Navegador',
     description:
       'Conheça a Utilia: um hub gratuito e privado de ferramentas para finanças, tributos e documentos no Brasil, executando 100% no seu navegador sem upload para servidores.',
+  },
+  {
+    path: '/metodologia',
+    name: 'Metodologia e Registro de Atualizações',
+    title: 'Como Calculamos — Metodologia e Registro de Atualizações | Utilia',
+    description:
+      'Veja exatamente como a Utilia calcula INSS 2026, IRRF 2026, Simples Nacional, CLT e juros compostos, com links para as leis oficiais e histórico de atualizações.',
   },
   {
     path: '/privacidade',
