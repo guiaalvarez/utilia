@@ -75,16 +75,16 @@ export interface CltVsPjResult {
   diffPercent: number;
 }
 
-// Faixas progressivas do INSS (referência 2025/2026 — salário mínimo R$ 1.518,00 / teto R$ 8.157,41)
+// Faixas progressivas oficiais do INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 9/1/2026)
 const INSS_BRACKETS = [
-  { upTo: 1518.0, rate: 0.075, label: 'Até R$ 1.518,00' },
-  { upTo: 2793.88, rate: 0.09, label: 'De R$ 1.518,01 a R$ 2.793,88' },
-  { upTo: 4190.83, rate: 0.12, label: 'De R$ 2.793,89 a R$ 4.190,83' },
-  { upTo: 8157.41, rate: 0.14, label: 'De R$ 4.190,84 a R$ 8.157,41' },
+  { upTo: 1621.0, rate: 0.075, label: 'Até R$ 1.621,00' },
+  { upTo: 2902.84, rate: 0.09, label: 'De R$ 1.621,01 a R$ 2.902,84' },
+  { upTo: 4354.27, rate: 0.12, label: 'De R$ 2.902,85 a R$ 4.354,27' },
+  { upTo: 8475.55, rate: 0.14, label: 'De R$ 4.354,28 a R$ 8.475,55' },
 ];
 
-export const INSS_CEILING = 8157.41;
-export const MIN_WAGE = 1518.0;
+export const INSS_CEILING = 8475.55;
+export const MIN_WAGE = 1621.0;
 const DEPENDENT_DEDUCTION = 189.59;
 const SIMPLIFIED_IRRF_DEDUCTION = 607.2; // 25% da faixa isenta base (R$ 2.428,80)
 
@@ -265,7 +265,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   const meiLimitExceeded = input.pjRegime === 'mei' && annualRevenue > 81000;
 
   if (input.pjRegime === 'mei') {
-    taxAmount = 80.9; // DAS MEI serviços referência
+    taxAmount = 86.05; // DAS MEI serviços 2026 (R$ 81,05 INSS + R$ 5,00 ISS)
     taxRate = pjGross > 0 ? taxAmount / pjGross : 0;
     proLabore = 0;
     inssProLabore = 0;

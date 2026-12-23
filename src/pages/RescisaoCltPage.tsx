@@ -487,10 +487,43 @@ export function RescisaoCltPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            <strong>Fontes e vigência (2026):</strong> CLT (Decreto-Lei nº 5.452/1943), Aviso Prévio
-            Proporcional (Lei nº 12.506/2011), Acordo Mútuo (Art. 484-A), INSS (Portaria MPS/MF nº 6)
-            e IRRF 2026 (Lei nº 15.270/2025). Médias de horas extras, adicionais e convenções
-            coletivas podem alterar os valores finais do TRCT.
+            <strong>Fontes oficiais (vigência 2026):</strong>{' '}
+            <a
+              href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              CLT (Decreto-Lei nº 5.452/1943, Art. 484-A)
+            </a>
+            ,{' '}
+            <a
+              href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              Lei nº 12.506/2011 (Aviso Prévio)
+            </a>
+            ,{' '}
+            <a
+              href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              INSS 2026 (Portaria MPS/MF nº 13, de 09/01/2026)
+            </a>{' '}
+            e{' '}
+            <a
+              href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              IRRF 2026 (Lei nº 15.270, de 26/11/2025)
+            </a>
+            . Médias de horas extras, adicionais e convenções coletivas podem alterar os valores finais do TRCT.
           </span>
         </p>
       </div>

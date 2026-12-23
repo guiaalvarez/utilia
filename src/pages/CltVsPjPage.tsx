@@ -449,7 +449,7 @@ export function CltVsPjPage() {
                   </select>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
                       Contabilidade (R$)
@@ -477,19 +477,20 @@ export function CltVsPjPage() {
                       className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Meses faturados/ano
-                    </label>
-                    <select
-                      value={pjBilledMonths}
-                      onChange={(e) => setPjBilledMonths(Number(e.target.value))}
-                      className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900"
-                    >
-                      <option value={11}>11 meses (c/ férias)</option>
-                      <option value={12}>12 meses</option>
-                    </select>
-                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Meses faturados por ano
+                  </label>
+                  <select
+                    value={pjBilledMonths}
+                    onChange={(e) => setPjBilledMonths(Number(e.target.value))}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900"
+                  >
+                    <option value={11}>11 meses faturados (com 1 mês de férias)</option>
+                    <option value={12}>12 meses faturados (sem pausa no ano)</option>
+                  </select>
                 </div>
 
                 <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs">
@@ -702,10 +703,34 @@ export function CltVsPjPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            <strong>Fontes e vigência (2026):</strong> INSS progressivo (Portaria Interministerial
-            MPS/MF nº 6 — mínimo R$ 1.518,00 / teto R$ 8.157,41), IRRF com faixa isenta até R$ 5.000
-            (Lei nº 15.270/2025) e Simples Nacional (LC nº 123/2006). Simulação estimativa — valide
-            enquadramento CNAE e ISS municipal com um contador.
+            <strong>Fontes oficiais (vigência 2026):</strong>{' '}
+            <a
+              href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 09/01/2026 — mínimo R$ 1.621,00 / teto R$ 8.475,55)
+            </a>
+            ,{' '}
+            <a
+              href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              IRRF 2026 (Lei nº 15.270, de 26/11/2025 — isenção até R$ 5.000)
+            </a>{' '}
+            e{' '}
+            <a
+              href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              Simples Nacional (LC nº 123/2006)
+            </a>
+            . Simulação estimativa — valide enquadramento CNAE e ISS municipal com um contador.
           </span>
         </p>
       </div>

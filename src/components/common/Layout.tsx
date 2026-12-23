@@ -1,4 +1,4 @@
-import { ChevronDown, LayoutGrid, Lock, Menu, ShieldCheck, X } from 'lucide-react';
+import { ChevronDown, LayoutGrid, Menu, X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { SITE_MAINTAINER, SITE_REPO_URL } from '../../data/siteConfig';
@@ -89,20 +89,11 @@ export function Layout({ children }: LayoutProps) {
             )}
           </nav>
 
-          <div className="flex items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">100% local no navegador</span>
-              <span className="sm:hidden flex items-center gap-1">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                Privado
-              </span>
-            </div>
-
+          <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100"
               aria-label="Abrir menu de ferramentas"
               aria-expanded={mobileOpen}
             >

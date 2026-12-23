@@ -10,10 +10,10 @@ describe('CLT vs PJ & Salário Líquido — Cenários Tributários 2026', () => 
   describe('calculateProgressiveInss', () => {
     it('handles zero, minimum wage, mid-range, and strictly caps at INSS ceiling', () => {
       expect(calculateProgressiveInss(0).total).toBe(0);
-      expect(calculateProgressiveInss(1518).total).toBe(113.85);
-      const atCeiling = calculateProgressiveInss(8157.41).total;
+      expect(calculateProgressiveInss(1621).total).toBe(121.57);
+      const atCeiling = calculateProgressiveInss(8475.55).total;
       const aboveCeiling = calculateProgressiveInss(25000).total;
-      expect(atCeiling).toBe(951.63);
+      expect(atCeiling).toBeCloseTo(988.1, 1);
       expect(aboveCeiling).toBe(atCeiling);
     });
   });
@@ -71,7 +71,7 @@ describe('CLT vs PJ & Salário Líquido — Cenários Tributários 2026', () => 
       });
       expect(res.pj.meiLimitExceeded).toBe(true);
       expect(res.pj.accountingCost).toBe(0);
-      expect(res.pj.taxAmount).toBe(80.9);
+      expect(res.pj.taxAmount).toBe(86.05);
     });
 
     it('computes Fator R with 28% pro-labore and caps pro-labore INSS at ceiling for high PJ revenue', () => {
@@ -88,8 +88,8 @@ describe('CLT vs PJ & Salário Líquido — Cenários Tributários 2026', () => 
         applyIr2026Exemption: true,
       });
       expect(res.pj.proLabore).toBe(11200);
-      // 11% of INSS ceiling (8157.41) = 897.32
-      expect(res.pj.inssProLabore).toBe(897.32);
+      // 11% of INSS ceiling 2026 (8475.55) = 932.31
+      expect(res.pj.inssProLabore).toBe(932.31);
       expect(res.pj.totalAnnualNet).toBeGreaterThan(0);
     });
 

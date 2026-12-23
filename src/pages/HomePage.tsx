@@ -16,7 +16,7 @@ const HOME_FAQ: FaqEntry[] = [
   {
     question: 'As calculadoras trabalhistas usam quais tabelas oficiais?',
     answer:
-      'Utilizamos as tabelas progressivas de INSS (Portaria MPS/MF nº 6 — salário mínimo R$ 1.518,00 e teto R$ 8.157,41), IRRF com a faixa de isenção até R$ 5.000/mês e redução gradual até R$ 7.350/mês (Lei nº 15.270/2025, vigência 2026), Simples Nacional (LC nº 123/2006) e regras da CLT.',
+      'Utilizamos as tabelas oficiais de 2026: INSS progressivo (Portaria Interministerial MPS/MF nº 13/2026 — salário mínimo R$ 1.621,00 e teto R$ 8.475,55), IRRF com isenção até R$ 5.000/mês e redução gradual até R$ 7.350/mês (Lei nº 15.270/2025), Simples Nacional (LC nº 123/2006) e regras da CLT.',
   },
   {
     question: 'Os arquivos Excel (.xlsx) e CSV funcionam no Excel em português?',
@@ -60,8 +60,8 @@ export function HomePage() {
         <div className="mx-auto max-w-5xl">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                Para CLT, PJs, MEIs e contadores no Brasil
+              <p className="text-xs font-semibold tracking-wide text-emerald-700">
+                Para trabalhadores CLT, PJs, MEIs e contadores no Brasil
               </p>
               <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl">
                 Extratos, cálculos trabalhistas e PDFs resolvidos{' '}
@@ -70,6 +70,17 @@ export function HomePage() {
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
                 Converta OFX/CSV e XML de NF-e para Excel, simule CLT vs PJ, rescisão, férias, 13º
                 e juros compostos ou gere recibos e junte PDFs — sem criar conta.
+              </p>
+              <p className="mt-2 text-xs text-slate-500">
+                Seus arquivos e valores ficam apenas no navegador (auditável no DevTools); coletamos
+                apenas estatísticas anônimas de visitação e espaços de anúncio —{' '}
+                <Link
+                  to="/privacidade"
+                  className="font-medium text-emerald-700 underline hover:text-emerald-800"
+                >
+                  Política de Privacidade
+                </Link>
+                .
               </p>
             </div>
 
@@ -194,18 +205,6 @@ export function HomePage() {
             })}
           </div>
         )}
-
-        {/* Nota transparente única sobre privacidade + analytics/anúncios */}
-        <p className="mt-5 text-center text-xs text-slate-500">
-          Seus arquivos e cálculos permanecem na memória do navegador (auditável na aba{' '}
-          <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">Network</code>{' '}
-          do DevTools). Utilizamos apenas estatísticas anônimas de visitação e espaços futuros de
-          anúncio — veja detalhes na{' '}
-          <Link to="/privacidade" className="font-semibold text-emerald-700 underline hover:text-emerald-800">
-            Política de Privacidade
-          </Link>
-          .
-        </p>
       </section>
 
       <div className="py-4">

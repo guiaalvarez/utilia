@@ -369,10 +369,34 @@ export function FeriasCltPage() {
         <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
           <span>
-            <strong>Fontes e vigência (2026):</strong> CLT (Arts. 129 a 145 — abono pecuniário isento
-            de IR/INSS), INSS progressivo (Portaria MPS/MF nº 6) e IRRF 2026 (Lei nº 15.270/2025).
-            Descontos específicos do holerite (pensão, consignado ou coparticipação) podem alterar o
-            líquido final.
+            <strong>Fontes oficiais (vigência 2026):</strong>{' '}
+            <a
+              href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              CLT (Arts. 129 a 145)
+            </a>
+            ,{' '}
+            <a
+              href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              INSS 2026 (Portaria MPS/MF nº 13, de 09/01/2026)
+            </a>{' '}
+            e{' '}
+            <a
+              href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-700"
+            >
+              IRRF 2026 (Lei nº 15.270, de 26/11/2025)
+            </a>
+            . Descontos específicos do holerite (pensão, consignado ou coparticipação) podem alterar o líquido final.
           </span>
         </p>
       </div>

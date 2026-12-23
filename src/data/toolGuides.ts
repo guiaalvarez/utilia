@@ -141,10 +141,10 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
         table: {
           headers: ['Faixa salarial (R$)', 'Alíquota da faixa'],
           rows: [
-            ['Até R$ 1.518,00', '7,5%'],
-            ['De R$ 1.518,01 até R$ 2.793,88', '9,0%'],
-            ['De R$ 2.793,89 até R$ 4.190,83', '12,0%'],
-            ['De R$ 4.190,84 até R$ 8.157,41 (teto)', '14,0%'],
+            ['Até R$ 1.621,00', '7,5%'],
+            ['De R$ 1.621,01 até R$ 2.902,84', '9,0%'],
+            ['De R$ 2.902,85 até R$ 4.354,27', '12,0%'],
+            ['De R$ 4.354,28 até R$ 8.475,55 (teto)', '14,0%'],
           ],
         },
       },
