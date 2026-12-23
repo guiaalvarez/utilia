@@ -45,7 +45,7 @@ const PDF_FAQ: FaqEntry[] = [
   {
     question: 'Existe limite de quantidade de arquivos ou marca d’água?',
     answer:
-      'Não colocamos nenhuma marca d’água e não há limite artificial — o único limite é a memória disponível do seu próprio navegador.',
+      'Não colocamos nenhuma marca d’água. Para evitar travamentos no navegador, o limite de segurança é de até 30 arquivos PDF por operação (máximo de 50 MB por arquivo e 100 MB no total).',
   },
 ];
 

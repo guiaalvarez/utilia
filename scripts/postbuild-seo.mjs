@@ -218,7 +218,7 @@ const TOOL_ROUTES = [
       },
       {
         q: 'Existe limite de quantidade de arquivos ou marca d’água?',
-        a: 'Não colocamos nenhuma marca d’água e não há limite artificial — apenas a memória disponível do seu navegador.',
+        a: 'Não colocamos nenhuma marca d’água. Para evitar travamentos no navegador, o limite de segurança é de até 30 arquivos PDF por operação (máximo de 50 MB por arquivo e 100 MB no total).',
       },
     ],
   },
