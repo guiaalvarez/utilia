@@ -118,7 +118,7 @@ export function HeroDropzone({
           <input
             ref={inputRef}
             type="file"
-            accept=".ofx,.qfx,.csv,text/csv,application/x-ofx"
+            accept=".ofx,.ofc,.qfx,.csv,text/csv,application/x-ofx"
             multiple
             onChange={handleInputChange}
             className="hidden"
@@ -133,7 +133,7 @@ export function HeroDropzone({
                 </div>
                 <div className="text-left">
                   <p className="text-sm font-semibold text-slate-800">
-                    Adicionar mais extratos (.ofx ou .csv)
+                    Adicionar mais extratos (.ofx, .ofc ou .csv)
                   </p>
                   <p className="text-xs text-slate-500">
                     Arraste e solte aqui ou clique para unificar com os lançamentos abaixo
@@ -153,7 +153,7 @@ export function HeroDropzone({
               <p className="mt-4 text-base font-semibold text-slate-900 sm:text-lg">
                 {isProcessing
                   ? 'Lendo e limpando seus extratos...'
-                  : 'Arraste seus arquivos OFX ou CSV aqui'}
+                  : 'Arraste seus arquivos OFX, OFC ou CSV aqui'}
               </p>
               <p className="mt-1 text-sm text-slate-500">
                 ou <span className="font-semibold text-emerald-600 underline decoration-emerald-300 underline-offset-2">clique para selecionar</span> um ou vários arquivos do computador
@@ -162,7 +162,7 @@ export function HeroDropzone({
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
                   <FileCode2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                  .OFX (SGML e XML)
+                  .OFX / .OFC (SGML e XML)
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
                   <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />

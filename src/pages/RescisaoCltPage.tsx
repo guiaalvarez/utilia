@@ -1,6 +1,8 @@
 import {
   BadgeCheck,
   CalendarDays,
+  Check,
+  Copy,
   FileCheck2,
   Info,
   ShieldAlert,
@@ -10,7 +12,9 @@ import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL } from '../utils/extrato/cleaner';
 import {
@@ -60,6 +64,7 @@ export function RescisaoCltPage() {
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
   const [alreadyReceived13th, setAlreadyReceived13th] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const result = useMemo(
     () =>
@@ -91,6 +96,26 @@ export function RescisaoCltPage() {
 
   const showNoticeSelector =
     reason === 'sem-justa-causa' || reason === 'acordo-mutuo' || reason === 'pedido-demissao';
+
+  const handleCopySummary = async () => {
+    const lines = [
+      'Simulação de Rescisão CLT 2026 — Utilia',
+      `• Motivo: ${RESCISAO_REASON_LABELS[reason]}`,
+      `• Salário bruto: ${formatBRL(parseNumber(grossSalary))} (${result.fullYearsWorked} ano(s) de casa)`,
+      `• Líquido da rescisão (TRCT): ${formatBRL(result.netRescisao)}`,
+      result.fgtsWithdrawable > 0
+        ? `• Total com saque FGTS: ${formatBRL(result.totalWithFgts)} (FGTS liberado: ${formatBRL(result.fgtsWithdrawable)})`
+        : '• Saque FGTS: não aplicável neste motivo',
+      'Simulado em https://useutilia.com.br/ferramentas/rescisao-clt',
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 2500);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
 
   return (
     <div>
@@ -341,6 +366,29 @@ export function RescisaoCltPage() {
                   </p>
                 </div>
               </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                <span className="text-[11px] text-slate-400">
+                  Cálculo local e privado • Tabela INSS/IRRF 2026
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  {copiedSummary ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-300" />
+                      Resumo copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-emerald-300" />
+                      Copiar resumo (WhatsApp)
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Demonstrativo TRCT */}
@@ -434,6 +482,7 @@ export function RescisaoCltPage() {
         </p>
       </div>
 
+      <ToolGuide guide={TOOL_GUIDES['rescisao-clt']} />
       <RelatedTools currentToolId="rescisao-clt" />
       <ToolFaq title="Dúvidas sobre Cálculo de Rescisão CLT" items={RESCISAO_FAQ} />
     </div>

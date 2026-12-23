@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
 import { ExportBar } from '../components/extrato/ExportBar';
 import { FinancialSummary } from '../components/extrato/FinancialSummary';
 import { HeroDropzone } from '../components/extrato/HeroDropzone';
@@ -77,11 +79,11 @@ export function LimpaExtratoPage() {
     try {
       const validFiles = incoming.filter((f) => {
         const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-        return ext === 'ofx' || ext === 'qfx' || ext === 'csv';
+        return ext === 'ofx' || ext === 'ofc' || ext === 'qfx' || ext === 'csv';
       });
 
       if (validFiles.length === 0) {
-        setErrorMessage('Formato não suportado. Envie arquivos com extensão .ofx ou .csv.');
+        setErrorMessage('Formato não suportado. Envie arquivos com extensão .ofx, .ofc ou .csv.');
         return;
       }
 
@@ -312,6 +314,7 @@ export function LimpaExtratoPage() {
         </div>
       )}
 
+      <ToolGuide guide={TOOL_GUIDES['limpa-extrato']} />
       <RelatedTools currentToolId="limpa-extrato" />
       <ToolFaq title="Dúvidas sobre o LimpaExtrato" items={EXTRATO_FAQ} />
     </div>

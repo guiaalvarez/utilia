@@ -17,7 +17,9 @@ import { ChangeEvent, DragEvent, useMemo, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { decodeFileBuffer } from '../utils/extrato/encoding';
@@ -531,6 +533,7 @@ export function XmlNfePage() {
         </div>
       )}
 
+      <ToolGuide guide={TOOL_GUIDES['xml-nfe-excel']} />
       <RelatedTools currentToolId="xml-nfe-excel" />
       <ToolFaq title="Dúvidas sobre XML de NF-e para Excel" items={NFE_FAQ} />
     </div>

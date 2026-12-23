@@ -16,7 +16,9 @@ import { ChangeEvent, DragEvent, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import {
   extractPdfPages,
@@ -495,6 +497,7 @@ export function PdfPrivadoPage() {
         <AdSlot slotId="utilia-pdf-abaixo-acao" label="Publicidade" format="horizontal" />
       </div>
 
+      <ToolGuide guide={TOOL_GUIDES['pdf-privado']} />
       <RelatedTools currentToolId="pdf-privado" />
       <ToolFaq title="Dúvidas sobre o PDF Privado" items={PDF_FAQ} />
     </div>

@@ -177,5 +177,35 @@ Data;Histórico;Crédito (R$);Débito (R$)
       expect(res.transactions[1].amount).toBe(900);
       expect(res.transactions[1].type).toBe('Entrada');
     });
+
+    it('interpreta arquivo .ofc legado (Banco do Brasil / Caixa)', async () => {
+      const ofc = `<OFC>
+<ACCTSTMT>
+<STMTRS>
+<STMTTRN>
+<TRNTYPE>0
+<DTPOSTED>20261215
+<TRNAMT>-145.90
+<FITID>BB-OFC-001
+<MEMO>PAGAMENTO BOLETO COPASA
+</STMTTRN>
+<STMTTRN>
+<TRNTYPE>1
+<DTPOSTED>20261216
+<TRNAMT>3200.00
+<FITID>BB-OFC-002
+<MEMO>CREDITO SALARIO
+</STMTTRN>
+</STMTRS>
+</ACCTSTMT>
+</OFC>`;
+      const file = new File([ofc], 'extrato_bb.ofc', { type: 'text/plain' });
+      const { processBankFile } = await import('../fileProcessor');
+      const res = await processBankFile(file);
+      expect(res.transactions).toHaveLength(2);
+      expect(res.transactions[0].amount).toBe(-145.9);
+      expect(res.transactions[1].amount).toBe(3200);
+      expect(res.transactions[1].type).toBe('Entrada');
+    });
   });
 });

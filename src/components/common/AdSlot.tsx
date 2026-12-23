@@ -1,3 +1,5 @@
+import { ADSENSE_CLIENT_ID, ADSENSE_ENABLED } from '../../data/siteConfig';
+
 interface AdSlotProps {
   slotId: string;
   label?: string;
@@ -11,6 +13,11 @@ export function AdSlot({
   format = 'horizontal',
   className = '',
 }: AdSlotProps) {
+  // Não exibe caixas vazias antes da aprovação/ativação real do Google AdSense.
+  if (!ADSENSE_ENABLED || !ADSENSE_CLIENT_ID) {
+    return null;
+  }
+
   const heightClass = format === 'banner' ? 'min-h-[90px]' : 'min-h-[82px]';
 
   return (
@@ -20,14 +27,15 @@ export function AdSlot({
       className={`mx-auto w-full max-w-4xl ${className}`}
     >
       <div
-        className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-100/60 px-4 py-3 text-center ${heightClass}`}
+        className={`flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-center ${heightClass}`}
       >
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-          {label}
-        </span>
-        <p className="mt-1 text-xs text-slate-400">
-          Espaço reservado Google AdSense ({slotId})
-        </p>
+        <ins
+          className="adsbygoogle block w-full"
+          data-ad-client={ADSENSE_CLIENT_ID}
+          data-ad-slot={slotId}
+          data-ad-format="auto"
+          data-full-width-responsive="true"
+        />
       </div>
     </aside>
   );

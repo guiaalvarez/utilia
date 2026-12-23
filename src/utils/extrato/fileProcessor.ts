@@ -11,8 +11,9 @@ export async function processBankFile(file: File): Promise<ParseResult> {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
   const looksLikeOfx =
     ext === 'ofx' ||
+    ext === 'ofc' ||
     ext === 'qfx' ||
-    /<OFX>|OFXHEADER\s*:/i.test(text.slice(0, 1000));
+    /<OFX>|<OFC>|OFXHEADER\s*:/i.test(text.slice(0, 1000));
 
   if (looksLikeOfx) {
     return parseOfxContent(text, file.name, encoding, fileId);

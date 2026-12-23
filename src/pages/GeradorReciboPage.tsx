@@ -10,7 +10,9 @@ import { useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { formatLongDatePT, generateReceiptPdf } from '../utils/pdf/reciboPdf';
@@ -442,6 +444,7 @@ export function GeradorReciboPage() {
         <AdSlot slotId="utilia-recibo-abaixo-acao" label="Publicidade" format="horizontal" />
       </div>
 
+      <ToolGuide guide={TOOL_GUIDES['gerador-recibo-pdf']} />
       <RelatedTools currentToolId="gerador-recibo-pdf" />
       <ToolFaq title="Dúvidas sobre o Gerador de Recibo em PDF" items={RECIBO_FAQ} />
     </div>

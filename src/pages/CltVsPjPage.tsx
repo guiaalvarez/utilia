@@ -4,6 +4,8 @@ import {
   Briefcase,
   Building2,
   Calculator,
+  Check,
+  Copy,
   Info,
   Wallet,
 } from 'lucide-react';
@@ -11,7 +13,9 @@ import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL } from '../utils/extrato/cleaner';
 import {
@@ -72,6 +76,7 @@ export function CltVsPjPage() {
   const [salGross, setSalGross] = useState('6500');
   const [salDeps, setSalDeps] = useState('0');
   const [salOtherDiscounts, setSalOtherDiscounts] = useState('0');
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const comparisonInput = useMemo(
     () => ({
@@ -113,6 +118,38 @@ export function CltVsPjPage() {
       ),
     [salGross, salDeps, salOtherDiscounts, applyIr2026],
   );
+
+  const handleCopySummary = async () => {
+    const lines =
+      mode === 'clt-pj'
+        ? [
+            'Simulação CLT vs PJ — Utilia',
+            `• CLT Bruto: ${formatBRL(comparisonInput.cltGross)} → Equivalente líquido/mês: ${formatBRL(comparison.clt.totalMonthlyEquivalent)}`,
+            `• PJ Bruto (${PJ_REGIME_LABELS[pjRegime]}): ${formatBRL(comparisonInput.pjGross)} → Equivalente líquido/mês: ${formatBRL(comparison.pj.monthlyEquivalentAnnualized)}`,
+            `• Resultado: ${
+              comparison.winner === 'EMPATE'
+                ? 'Empate técnico'
+                : `${comparison.winner} compensa ${formatBRL(Math.abs(comparison.monthlyDiff))}/mês a mais (${formatBRL(Math.abs(comparison.annualDiff))}/ano)`
+            }`,
+            pjBreakEven > 0 ? `• Ponto de equilíbrio PJ: ${formatBRL(pjBreakEven)}/mês` : '',
+            'Simulado em https://useutilia.com.br/ferramentas/clt-vs-pj',
+          ].filter(Boolean)
+        : [
+            'Cálculo de Salário Líquido 2026 — Utilia',
+            `• Salário Bruto: ${formatBRL(parseNumericInput(salGross))}`,
+            `• INSS: -${formatBRL(netSalary.inss)} | IRRF: -${formatBRL(netSalary.irrf)}`,
+            `• Salário Líquido: ${formatBRL(netSalary.netSalary)} (${netSalary.netPercentage.toFixed(1)}% do bruto)`,
+            'Simulado em https://useutilia.com.br/ferramentas/clt-vs-pj',
+          ];
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 2500);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
 
   return (
     <div>
@@ -201,23 +238,42 @@ export function CltVsPjPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 shrink-0">
-                <div className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs">
-                  <span className="text-[11px] font-medium uppercase text-slate-300">
-                    Equivalente CLT / mês
-                  </span>
-                  <p className="mt-1 text-lg font-bold text-white tabular-nums">
-                    {formatBRL(comparison.clt.totalMonthlyEquivalent)}
-                  </p>
+              <div className="flex flex-col items-stretch gap-2.5 shrink-0">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs">
+                    <span className="text-[11px] font-medium uppercase text-slate-300">
+                      Equivalente CLT / mês
+                    </span>
+                    <p className="mt-1 text-lg font-bold text-white tabular-nums">
+                      {formatBRL(comparison.clt.totalMonthlyEquivalent)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-emerald-500/20 px-4 py-3 border border-emerald-400/30">
+                    <span className="text-[11px] font-medium uppercase text-emerald-200">
+                      Equivalente PJ / mês
+                    </span>
+                    <p className="mt-1 text-lg font-bold text-emerald-300 tabular-nums">
+                      {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
+                    </p>
+                  </div>
                 </div>
-                <div className="rounded-xl bg-emerald-500/20 px-4 py-3 border border-emerald-400/30">
-                  <span className="text-[11px] font-medium uppercase text-emerald-200">
-                    Equivalente PJ / mês
-                  </span>
-                  <p className="mt-1 text-lg font-bold text-emerald-300 tabular-nums">
-                    {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  {copiedSummary ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-300" />
+                      Resumo copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-emerald-300" />
+                      Copiar resumo (WhatsApp)
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
@@ -537,11 +593,30 @@ export function CltVsPjPage() {
 
             <div className="space-y-4 lg:col-span-7">
               <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Salário Líquido Estimado
                   </span>
-                  <Wallet className="h-5 w-5 text-emerald-600" />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopySummary}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                      {copiedSummary ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copiar resumo
+                        </>
+                      )}
+                    </button>
+                    <Wallet className="h-5 w-5 text-emerald-600" />
+                  </div>
                 </div>
                 <p className="mt-2 text-3xl font-bold text-emerald-600 tabular-nums sm:text-4xl">
                   {formatBRL(netSalary.netSalary)}
@@ -634,6 +709,7 @@ export function CltVsPjPage() {
         </p>
       </div>
 
+      <ToolGuide guide={TOOL_GUIDES['clt-vs-pj']} />
       <RelatedTools currentToolId="clt-vs-pj" />
       <ToolFaq title="Dúvidas sobre CLT, PJ, INSS e IRRF" items={TRIBUTARIO_FAQ} />
     </div>
