@@ -1,0 +1,563 @@
+{
+  "guides": [
+    {
+      "slug": "quanto-vou-receber-se-for-demitido",
+      "title": "Quanto vou receber se for demitido? Guia completo de verbas rescisórias",
+      "seoTitle": "Quanto vou receber se for demitido? Cálculo de Rescisão CLT | Utilia",
+      "seoDescription": "Entenda quais verbas entram na rescisão CLT (saldo de salário, aviso prévio, férias + 1/3, 13º e multa de 40% do FGTS), veja exemplo real em 2026 e simule grátis.",
+      "category": "Rescisão & Trabalhista",
+      "toolId": "rescisao-clt",
+      "ctaLabel": "Calcular minha rescisão agora",
+      "readingMinutes": 5,
+      "updatedAt": "2026-12-24",
+      "summary": "Na demissão sem justa causa, você recebe saldo de salário, aviso prévio proporcional (30 a 90 dias), 13º salário proporcional, férias vencidas e proporcionais com 1/3 constitucional, além do saque do FGTS com multa de 40% e possível Seguro-Desemprego.",
+      "sections": [
+        {
+          "heading": "Quais verbas entram na demissão sem justa causa",
+          "paragraphs": [
+            "Quando a empresa encerra o contrato sem justa causa, a CLT garante tanto as verbas pagas diretamente na folha rescisória (TRCT) quanto a liberação do FGTS na Caixa Econômica Federal."
+          ],
+          "bullets": [
+            "Saldo de salário: proporcional aos dias trabalhados no mês do desligamento (sofre desconto de INSS e IRRF).",
+            "Aviso prévio proporcional (Lei 12.506/2011): 30 dias mais 3 dias por ano completo na empresa, limitado a 90 dias. Quando indenizado, é isento de INSS e IRRF e ainda projeta 13º e férias.",
+            "13º salário proporcional: 1/12 por mês com 15 ou mais dias trabalhados no ano (tributação exclusiva de INSS e IRRF).",
+            "Férias vencidas e proporcionais + 1/3: indenizadas na rescisão, sem desconto de INSS ou IRRF.",
+            "FGTS + multa de 40%: inclui o depósito de 8% sobre as verbas rescisórias (saldo, 13º e aviso) somado ao saldo acumulado."
+          ]
+        },
+        {
+          "heading": "Exemplo prático de cálculo (salário de R$ 5.000,00 com 2 anos de casa)",
+          "paragraphs": [
+            "Considere um trabalhador com salário bruto de R$ 5.000,00, 2 anos completos na empresa, demitido sem justa causa no dia 15 do mês com aviso prévio indenizado (36 dias) e sem férias vencidas:"
+          ],
+          "table": {
+            "headers": ["Verba rescisória", "Regra aplicada", "Tributação"],
+            "rows": [
+              ["Saldo de salário (15 dias)", "R$ 2.500,00", "Incide INSS (IRRF isento em 2026)"],
+              ["Aviso prévio indenizado (36 dias)", "R$ 6.000,00", "Isento de INSS e IRRF"],
+              ["13º proporcional (com projeção)", "1/12 por mês >= 15 dias", "INSS/IRRF exclusivo sobre 13º"],
+              ["Férias proporcionais + 1/3", "Avos do período + 1/3", "Isento de INSS e IRRF"],
+              ["FGTS + multa de 40%", "Saldo + 8% rescisório + 40%", "Isento (saque na Caixa)"]
+            ]
+          },
+          "callout": "Dica de calendário: ser desligado no dia 15 do mês (em vez do dia 14) garante +1/12 avo de 13º salário e férias proporcionais pela regra da fração igual ou superior a 15 dias da CLT."
+        },
+        {
+          "heading": "O que desconta na rescisão em 2026 (e cálculos históricos de 2025)",
+          "paragraphs": [
+            "O INSS e o IRRF incidem separadamente sobre o saldo de salário e sobre o 13º proporcional. Em 2026, a Lei nº 15.270/2025 zerou o IRRF para rendimentos mensais até R$ 5.000,00, com redução gradual até R$ 7.350,00. Já em desligamentos históricos de 2025, aplicam-se as faixas daquele ano (sem a isenção de R$ 5.000,00)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "Qual o prazo legal para a empresa pagar a rescisão?",
+          "answer": "Conforme o Art. 477, §6º da CLT, o pagamento das verbas rescisórias e a entrega dos documentos devem ocorrer em até 10 dias corridos após o término do contrato, independentemente de o aviso ser trabalhado ou indenizado."
+        },
+        {
+          "question": "O aviso prévio indenizado conta para férias e 13º?",
+          "answer": "Sim. A projeção do período do aviso prévio indenizado integra o tempo de serviço para todos os efeitos legais (Art. 487, §1º da CLT), podendo acrescentar 1 ou mais avos de 13º e férias proporcionais."
+        }
+      ]
+    },
+    {
+      "slug": "como-calcular-aviso-previo-proporcional",
+      "title": "Como calcular o aviso prévio proporcional (Lei 12.506/2011) passo a passo",
+      "seoTitle": "Como calcular aviso prévio proporcional (Lei 12.506/2011) | Utilia",
+      "seoDescription": "Veja a tabela completa de 30 a 90 dias do aviso prévio proporcional por tempo de empresa, como calcular o valor indenizado e como funciona no acordo mútuo.",
+      "category": "Rescisão & Trabalhista",
+      "toolId": "rescisao-clt",
+      "ctaLabel": "Simular aviso prévio na Calculadora de Rescisão",
+      "readingMinutes": 4,
+      "updatedAt": "2026-12-24",
+      "summary": "Pela Lei nº 12.506/2011, o aviso prévio na demissão sem justa causa começa em 30 dias para quem tem menos de 1 ano e soma 3 dias para cada ano completo trabalhado na mesma empresa, até o teto de 90 dias (20 anos ou mais).",
+      "sections": [
+        {
+          "heading": "Tabela oficial de dias do aviso prévio proporcional",
+          "paragraphs": [
+            "A contagem considera apenas anos completos de contrato na mesma empresa. Quem trabalhou 1 ano e 11 meses, por exemplo, tem 1 ano completo (33 dias)."
+          ],
+          "table": {
+            "headers": ["Tempo completo na empresa", "Dias adicionais", "Total de aviso prévio"],
+            "rows": [
+              ["Menos de 1 ano", "0 dias", "30 dias"],
+              ["1 ano completo", "+3 dias", "33 dias"],
+              ["3 anos completos", "+9 dias", "39 dias"],
+              ["5 anos completos", "+15 dias", "45 dias"],
+              ["10 anos completos", "+30 dias", "60 dias"],
+              ["20 anos ou mais", "+60 dias (teto)", "90 dias"]
+            ]
+          }
+        },
+        {
+          "heading": "Fórmula do valor indenizado e regra no acordo mútuo",
+          "paragraphs": [
+            "Para encontrar o valor do aviso prévio indenizado, divida o salário bruto mensal por 30 e multiplique pelo total de dias de aviso. Exemplo: salário de R$ 4.500,00 com 4 anos completos (42 dias) resulta em (4.500 ÷ 30) × 42 = R$ 6.300,00 líquidos, pois a verba é isenta de INSS e IRRF.",
+            "No acordo mútuo (Art. 484-A da CLT), quando o aviso é indenizado, o trabalhador recebe exatamente a metade (50%) desse valor. Já no pedido de demissão, o empregado cumpre ou indeniza no máximo 30 dias — o acréscimo de 3 dias/ano vale somente em favor do trabalhador."
+          ],
+          "callout": "Atenção ao FGTS: mesmo sendo isento de INSS e IRRF, o aviso prévio indenizado integra a base de cálculo do depósito de 8% do FGTS e da multa rescisória."
+        }
+      ],
+      "faq": [
+        {
+          "question": "No pedido de demissão preciso trabalhar mais de 30 dias se tiver vários anos de casa?",
+          "answer": "Não. A jurisprudência consolidada do TST estabelece que a proporcionalidade de 3 dias por ano é direito exclusivo do empregado; no pedido de demissão o aviso devido à empresa limita-se a 30 dias."
+        },
+        {
+          "question": "Aviso prévio indenizado sofre desconto de INSS ou Imposto de Renda?",
+          "answer": "Não. Tanto o aviso prévio indenizado integral (sem justa causa) quanto a parcela de 50% (acordo mútuo) são verbas indenizatórias isentas de INSS e IRRF."
+        }
+      ]
+    },
+    {
+      "slug": "diferenca-pedido-demissao-e-sem-justa-causa",
+      "title": "Pedido de demissão vs. demissão sem justa causa vs. acordo mútuo: o que muda?",
+      "seoTitle": "Diferença entre Pedido de Demissão, Sem Justa Causa e Acordo CLT | Utilia",
+      "seoDescription": "Compare lado a lado todas as verbas, saque do FGTS, multa de 40% ou 20%, aviso prévio e Seguro-Desemprego entre pedido de demissão, sem justa causa e acordo mútuo.",
+      "category": "Rescisão & Trabalhista",
+      "toolId": "rescisao-clt",
+      "ctaLabel": "Comparar cenários na Calculadora de Rescisão",
+      "readingMinutes": 4,
+      "updatedAt": "2026-12-24",
+      "summary": "A principal diferença está no acesso ao FGTS, na multa rescisória e no Seguro-Desemprego: no pedido de demissão você mantém saldo de salário, férias e 13º proporcionais, mas não saca o FGTS nem recebe multa de 40% ou seguro.",
+      "sections": [
+        {
+          "heading": "Tabela comparativa completa por motivo de desligamento",
+          "paragraphs": [
+            "Veja exatamente o que você recebe (ou deixa de receber) em cada modalidade prevista na CLT:"
+          ],
+          "table": {
+            "headers": ["Direito / Verba", "Sem justa causa", "Acordo mútuo (484-A)", "Pedido de demissão"],
+            "rows": [
+              ["Saldo de salário", "Sim", "Sim", "Sim"],
+              ["13º proporcional", "Sim", "Sim", "Sim"],
+              ["Férias vencidas e proporcionais + 1/3", "Sim", "Sim", "Sim"],
+              ["Aviso prévio indenizado", "100% (30 a 90d)", "50% (se indenizado)", "Desconto de 30d se não cumprir"],
+              ["Saque do FGTS", "100% do saldo", "Até 80% do saldo", "Não (fica retido)"],
+              ["Multa do FGTS", "40%", "20%", "Não há"],
+              ["Seguro-Desemprego", "Sim (cumprindo carência)", "Não", "Não"]
+            ]
+          }
+        },
+        {
+          "heading": "Quando vale a pena propor o acordo mútuo (Art. 484-A)",
+          "paragraphs": [
+            "O acordo mútuo, previsto desde a Reforma Trabalhista de 2017, é um meio-termo legal quando o trabalhador deseja sair mas já acumulou um saldo relevante de FGTS e a empresa aceita formalizar o encerramento consensual.",
+            "Antes de decidir, simule os dois cenários (pedido de demissão vs. acordo) na calculadora para mensurar a diferença real em dinheiro líquido e no saque imediato do FGTS."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "Se eu pedir demissão e não cumprir aviso prévio, posso ficar devendo à empresa?",
+          "answer": "A empresa pode descontar até 1 salário mensal referente aos 30 dias não cumpridos, mas o desconto fica limitado ao total de proventos da rescisão — a rescisão zera, mas você não precisa tirar dinheiro do bolso para pagar a empresa."
+        },
+        {
+          "question": "Quem pede demissão perde as férias proporcionais?",
+          "answer": "Não. Pela Súmula 261 do TST, o empregado que pede demissão tem direito às férias proporcionais + 1/3 constitucional mesmo com menos de 1 ano de empresa."
+        }
+      ]
+    },
+    {
+      "slug": "multa-40-fgts-e-saque-rescisao",
+      "title": "Como funciona a multa de 40% do FGTS na rescisão e quanto você saca",
+      "seoTitle": "Como calcular a multa de 40% do FGTS na rescisão CLT | Utilia",
+      "seoDescription": "Aprenda qual é a base correta da multa de 40% do FGTS (mesmo se você já fez saque-aniversário), quanto cai na conta e a diferença para a multa de 20% no acordo.",
+      "category": "Rescisão & Trabalhista",
+      "toolId": "rescisao-clt",
+      "ctaLabel": "Simular rescisão com multa de 40% do FGTS",
+      "readingMinutes": 4,
+      "updatedAt": "2026-12-24",
+      "summary": "A multa de 40% na demissão sem justa causa incide sobre o total de depósitos do FGTS feitos pela empresa durante todo o contrato (incluindo os 8% sobre as verbas rescisórias), mesmo que você tenha sacado parte do saldo no Saque-Aniversário ou para compra de imóvel.",
+      "sections": [
+        {
+          "heading": "Qual é a base de cálculo correta da multa",
+          "paragraphs": [
+            "Muitos trabalhadores confundem o saldo disponível na tela do app FGTS com o saldo para fins rescisórios. A empresa é obrigada a calcular os 40% sobre todos os depósitos realizados por ela no contrato, acrescidos da correção monetária e dos 8% sobre saldo de salário, 13º proporcional e aviso prévio."
+          ],
+          "bullets": [
+            "Saque-Aniversário ativo: você continua recebendo a multa de 40% na conta, mas o saldo principal fica bloqueado para saque rescisório (salvo adesão às regras de liberação excepcionais vigentes).",
+            "Acordo mútuo (Art. 484-A): a multa cai para 20% e o saque total fica limitado a 80% do montante (saldo + multa).",
+            "Justa causa e pedido de demissão: não há multa rescisória nem saque imediato."
+          ]
+        },
+        {
+          "heading": "Exemplo rápido de cálculo do FGTS na rescisão",
+          "paragraphs": [
+            "Se o saldo acumulado para fins rescisórios é de R$ 15.000,00 e o depósito de 8% sobre as verbas da rescisão soma R$ 800,00, a base total passa a ser R$ 15.800,00. A multa de 40% será de R$ 6.320,00, totalizando R$ 22.120,00 disponíveis para saque sem desconto de Imposto de Renda."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "A multa de 40% do FGTS sofre desconto de Imposto de Renda?",
+          "answer": "Não. Tanto o saldo do FGTS quanto a multa rescisória de 40% (ou 20% no acordo) são totalmente isentos de Imposto de Renda, mas devem ser informados na ficha de Rendimentos Isentos na declaração anual."
+        },
+        {
+          "question": "Férias indenizadas na rescisão entram no cálculo dos 8% do FGTS?",
+          "answer": "Não. O FGTS de 8% incide sobre saldo de salário, 13º salário proporcional e aviso prévio (trabalhado ou indenizado), mas não incide sobre férias indenizadas + 1/3."
+        }
+      ]
+    },
+    {
+      "slug": "como-converter-ofx-para-excel",
+      "title": "Como converter arquivo OFX para Excel (.xlsx) sem erros de acento ou data",
+      "seoTitle": "Como converter OFX para Excel (.xlsx) Grátis e Sem Upload | Utilia",
+      "seoDescription": "Passo a passo para transformar extratos bancários OFX (Itaú, Bradesco, BB, Santander, Nubank e Caixa) em planilhas Excel limpas, com acentos corretos e categorias.",
+      "category": "Extratos OFX & CSV",
+      "toolId": "limpa-extrato",
+      "ctaLabel": "Abrir LimpaExtrato (OFX/CSV → Excel)",
+      "readingMinutes": 4,
+      "updatedAt": "2026-12-24",
+      "summary": "Para converter um extrato OFX para Excel sem quebrar datas (AAAAMMDD), sinais ou acentos em ISO-8859-1, use um conversor preparado para bancos brasileiros que decodifique SGML/XML localmente e gere colunas padronizadas em reais (R$).",
+      "sections": [
+        {
+          "heading": "Por que abrir OFX direto no Excel quase sempre dá erro",
+          "paragraphs": [
+            "Grande parte dos bancos brasileiros (como Itaú, Bradesco, Banco do Brasil e Santander) ainda exporta arquivos OFX na versão 1.02 em formato SGML, sem fechamento de tags e com codificação ISO-8859-1 (Latin-1). Quando você tenta abrir esse arquivo diretamente no Excel, surgem três problemas clássicos:"
+          ],
+          "bullets": [
+            "Datas no formato bruto `20261215000000[-3:BRT]` que o Excel não reconhece como data.",
+            "Caracteres corrompidos (`ALIMENTAÃ‡ÃƒO`, `TRANSFERÃŠNCIA`) por conflito entre UTF-8 e ISO-8859-1.",
+            "Valores com ponto decimal (`-149.90`) que o Excel em português interpreta como texto ou data."
+          ]
+        },
+        {
+          "heading": "Passo a passo para converter OFX em planilha limpa e categorizada",
+          "paragraphs": [
+            "Com o LimpaExtrato da Utilia, todo o processamento acontece dentro do seu navegador (em Web Worker), sem enviar seu extrato bancário para nenhum servidor externo:"
+          ],
+          "bullets": [
+            "1. Baixe o arquivo .ofx ou .ofc no internet banking (Itaú, Bradesco, BB, Santander, Caixa, Inter, BTG, Nubank, Sicredi ou Sicoob).",
+            "2. Arraste um ou vários meses de uma vez para o LimpaExtrato — duplicados com o mesmo FITID são ignorados automaticamente.",
+            "3. Revise as categorias sugeridas, crie regras próprias (ex.: 'PIX JOAO = Aluguel') salvas no seu navegador e confira transferências entre contas próprias.",
+            "4. Clique em Baixar Excel (.xlsx) para obter planilha formatada em R$ com filtros ativos e abas de resumo, ou baixe em CSV brasileiro (UTF-8 com BOM e ponto e vírgula)."
+          ],
+          "callout": "Segurança contra formula injection: descrições bancárias que começam com =, +, - ou @ são neutralizadas automaticamente no CSV para não virarem fórmulas executáveis ao abrir no Excel."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Posso juntar extratos OFX de bancos diferentes em uma única planilha?",
+          "answer": "Sim. Basta selecionar até 20 arquivos (.ofx, .ofc ou .csv) simultaneamente; o LimpaExtrato consolida tudo na mesma tabela, identifica possíveis transferências entre contas próprias e gera resumo mensal."
+        },
+        {
+          "question": "Meus dados bancários vão para a nuvem durante a conversão?",
+          "answer": "Não. A conversão roda 100% na memória do seu dispositivo, sem upload para servidor e sem necessidade de cadastro."
+        }
+      ]
+    },
+    {
+      "slug": "como-converter-extrato-nubank-para-excel",
+      "title": "Como converter extrato do Nubank (OFX e CSV) para Excel categorizado",
+      "seoTitle": "Como converter extrato do Nubank (OFX/CSV) para Excel | Utilia",
+      "seoDescription": "Aprenda a exportar o extrato da conta ou fatura do Nubank em OFX/CSV pelo app e converter em planilha Excel organizada por categoria, mês e assinaturas.",
+      "category": "Extratos OFX & CSV",
+      "toolId": "limpa-extrato",
+      "ctaLabel": "Converter extrato do Nubank agora",
+      "readingMinutes": 4,
+      "updatedAt": "2026-12-24",
+      "summary": "Você pode solicitar o extrato do Nubank em formato OFX ou CSV diretamente pelo aplicativo (Conta → Pedir extrato) e arrastá-lo para o LimpaExtrato para gerar uma planilha Excel em reais com categorias, gráfico mensal e detecção de assinaturas.",
+      "sections": [
+        {
+          "heading": "Como exportar o extrato OFX ou CSV no aplicativo do Nubank",
+          "paragraphs": [
+            "O Nubank permite exportar tanto a movimentação da conta corrente (OFX e CSV) quanto a fatura do cartão de crédito (CSV). Para obter o arquivo:"
+          ],
+          "bullets": [
+            "Abra o app do Nubank e toque em Conta (ou no Cartão de Crédito para fatura).",
+            "Toque em Pedir extrato, escolha o mês desejado e selecione o formato OFX ou CSV.",
+            "O arquivo chega no seu e-mail cadastrado em poucos instantes — salve-o no computador ou celular."
+          ]
+        },
+        {
+          "heading": "Transformando o arquivo em controle financeiro completo",
+          "paragraphs": [
+            "Ao importar o arquivo no LimpaExtrato, a ferramenta detecta automaticamente separador e codificação, limpa prefixos longos ('Transferência enviada pelo Pix - ...'), sugere categorias brasileiras (Alimentação, Mercado, Transporte, Assinaturas, Pix) e ainda detecta gastos recorrentes e transferências entre contas próprias para não inflar seus totais."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "Qual formato do Nubank é melhor para converter: OFX ou CSV?",
+          "answer": "Ambos funcionam perfeitamente no LimpaExtrato. O OFX traz um identificador único (FITID) que ajuda a evitar lançamentos duplicados quando você importa períodos sobrepostos; já o CSV é útil principalmente para faturas do cartão."
+        },
+        {
+          "question": "Consigo salvar regras de categoria para os próximos meses do Nubank?",
+          "answer": "Sim. Você pode cadastrar regras como 'IFOOD = Alimentação' ou 'ALUGUEL = Moradia e Contas', que ficam salvas apenas no seu navegador e são reaplicadas automaticamente nos meses seguintes."
+        }
+      ]
+    },
+    {
+      "slug": "como-abrir-arquivo-ofx",
+      "title": "O que é um arquivo OFX e como abrir no Excel, Google Sheets ou navegador",
+      "seoTitle": "Como abrir arquivo OFX no Excel, Google Sheets ou Navegador | Utilia",
+      "seoDescription": "Descubra o que é o formato bancário OFX (Open Financial Exchange), como visualizar seu conteúdo com segurança no navegador e como abrir corretamente no Excel.",
+      "category": "Extratos OFX & CSV",
+      "toolId": "limpa-extrato",
+      "ctaLabel": "Abrir e visualizar arquivo OFX agora",
+      "readingMinutes": 3,
+      "updatedAt": "2026-12-24",
+      "summary": "OFX (Open Financial Exchange) é o formato padrão de extratos bancários usado por bancos brasileiros e sistemas contábeis. Ele é um arquivo de texto estruturado em tags (SGML ou XML) que pode ser aberto instantaneamente no navegador e exportado para Excel ou Google Sheets.",
+      "sections": [
+        {
+          "heading": "O que existe dentro de um arquivo .ofx",
+          "paragraphs": [
+            "Embora pareça um formato proprietário, um arquivo .ofx contém apenas texto simples descrevendo o banco, a conta e cada lançamento (`<STMTTRN>`) com data (`<DTPOSTED>`), valor (`<TRNAMT>`), identificador único (`<FITID>`) e histórico (`<MEMO>`).",
+            "Ele não executa macros nem programas, mas traz informações sensíveis da sua movimentação financeira — por isso é recomendável abri-lo localmente sem enviar o arquivo para servidores desconhecidos."
+          ]
+        },
+        {
+          "heading": "Melhor maneira de abrir no Excel ou Google Sheets",
+          "paragraphs": [
+            "Em vez de importar manualmente o texto bruto no Excel e corrigir coluna por coluna, basta arrastar o .ofx para o LimpaExtrato. Você visualiza todos os lançamentos em uma tabela pesquisável no próprio navegador e baixa o `.xlsx` já formatado para abrir no Microsoft Excel, LibreOffice Calc ou Google Planilhas."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "Arquivo .ofc é a mesma coisa que .ofx?",
+          "answer": "O .ofc (Open Financial Connectivity) é o antecessor do .ofx e ainda é usado por alguns bancos no Brasil. O LimpaExtrato lê .ofx, .ofc e .qfx automaticamente."
+        },
+        {
+          "question": "Preciso instalar algum programa no Windows ou Mac para abrir OFX?",
+          "answer": "Não. Você pode abrir, filtrar, categorizar e converter para Excel diretamente no navegador, tanto no computador quanto no celular."
+        }
+      ]
+    },
+    {
+      "slug": "como-converter-xml-nfe-para-excel",
+      "title": "Como converter XML de NF-e e lotes .zip para Excel com 6 abas prontas",
+      "seoTitle": "Como converter XML de NF-e (e .zip) para Excel em Lote | Utilia",
+      "seoDescription": "Converta até 200 arquivos XML de NF-e/NFC-e ou lotes .zip da SEFAZ em planilha Excel com 6 abas: Notas, Itens (NCM/CFOP/CST), Fornecedores, CFOP, Mensal e Auditoria.",
+      "category": "XML NF-e & Fiscal",
+      "toolId": "xml-nfe-excel",
+      "ctaLabel": "Converter XMLs de NF-e para Excel agora",
+      "readingMinutes": 5,
+      "updatedAt": "2026-12-24",
+      "summary": "Em vez de abrir nota por nota ou usar macros complexas, você pode arrastar até 200 arquivos XML de NF-e/NFC-e (ou o arquivo .zip baixado da SEFAZ/ERP) diretamente no navegador e gerar um Excel com 6 abas estruturadas para conferência contábil.",
+      "sections": [
+        {
+          "heading": "As 6 abas geradas automaticamente na planilha Excel",
+          "paragraphs": [
+            "O conversor XML NF-e para Excel da Utilia foi pensado para o fluxo real de escritórios contábeis, departamentos financeiros e empresas que recebem lotes mensais de fornecedores:"
+          ],
+          "table": {
+            "headers": ["Aba do Excel", "Conteúdo extraído"],
+            "rows": [
+              ["1. Notas Fiscais", "Cabeçalho, emitente, CNPJ, destinatário, ICMS, IPI, PIS, COFINS, CBS, IBS, valor total e chave de acesso"],
+              ["2. Itens das Notas", "Cada produto/serviço com código, descrição, NCM, CFOP, CST/CSOSN, quantidade, unitário, CBS e IBS"],
+              ["3. Por Fornecedor", "Totalização por emitente/CNPJ (quantidade de notas, itens, tributos legados, CBS/IBS e total)"],
+              ["4. Por CFOP", "Consolidação fiscal por código CFOP com descrição da operação e valor líquido"],
+              ["5. Resumo Mensal", "Agrupamento mês a mês para conferência de faturamento e compras"],
+              ["6. Auditoria Fiscal", "Alertas automáticos de notas canceladas/denegadas, chaves duplicadas e divergência entre itens e total da NF"]
+            ]
+          }
+        },
+        {
+          "heading": "Pronto para a Reforma Tributária (CBS e IBS — NT 2025.002)",
+          "paragraphs": [
+            "Os novos layouts de NF-e já trazem os grupos `<IBSCBS>` por item e `<IBSCBSTot>` no total da nota. O parser da Utilia extrai automaticamente `vCBS`, `vIBS` (ou a soma de `vIBSUF` + `vIBSMun`) junto com os tributos legados, preparando sua planilha para o período de transição 2026–2033."
+          ],
+          "callout": "Lotes .zip seguros: a descompactação ocorre em Web Worker local com verificação prévia contra zip-bomb, limite de 200 XMLs/lote (até 25 MB por ZIP e 40 MB descompactados) e isolamento de XMLs corrompidos."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Funciona tanto com NF-e (modelo 55) quanto com NFC-e (modelo 65)?",
+          "answer": "Sim. O parser suporta arquivos completos com protocolo de autorização (<nfeProc>) e também XMLs avulsos (<NFe>) de modelos 55 e 65."
+        },
+        {
+          "question": "Os XMLs das notas fiscais da minha empresa são enviados para algum servidor?",
+          "answer": "Não. Tanto a leitura dos XMLs quanto a descompactação do .zip e a geração da planilha .xlsx ocorrem integralmente no seu navegador."
+        }
+      ]
+    },
+    {
+      "slug": "como-extrair-produtos-itens-xml-nfe",
+      "title": "Como extrair produtos, NCM, CFOP e CST/CSOSN de notas fiscais XML para planilha",
+      "seoTitle": "Como extrair produtos, NCM, CFOP e CST de XML NF-e para Excel | Utilia",
+      "seoDescription": "Veja como transformar a lista de itens (<det>/<prod>) de vários XMLs de NF-e em uma tabela Excel limpa com código, descrição, NCM, CFOP, CST/CSOSN e valores.",
+      "category": "XML NF-e & Fiscal",
+      "toolId": "xml-nfe-excel",
+      "ctaLabel": "Extrair itens de XML NF-e agora",
+      "readingMinutes": 4,
+      "updatedAt": "2026-12-24",
+      "summary": "Cada produto em um XML de NF-e fica dentro da tag `<det><prod>` e sua tributação em `<imposto><ICMS>`. Usando o extrator em lote da Utilia, todos os itens de dezenas de notas viram linhas organizadas na aba 'Itens das Notas', filtráveis por NCM, CFOP e CST/CSOSN.",
+      "sections": [
+        {
+          "heading": "Onde ficam os dados dos produtos dentro do XML da NF-e",
+          "paragraphs": [
+            "No padrão oficial da SEFAZ (versão 4.00), cada item da nota aparece em um bloco `<det nItem=\"1\">` contendo as tags fiscais mais consultadas em auditorias e cadastros de estoque:"
+          ],
+          "bullets": [
+            "`<cProd>` e `<xProd>`: código interno do fornecedor e descrição comercial do item.",
+            "`<NCM>`: código da Nomenclatura Comum do Mercosul (8 dígitos), essencial para classificação tributária e ICMS-ST.",
+            "`<CFOP>`: Código Fiscal de Operações e Prestações (4 dígitos) que define a natureza da operação.",
+            "`<CST>` ou `<CSOSN>` (dentro de `<ICMS>`): indica o regime de tributação do ICMS (Lucro Real/Presumido vs. Simples Nacional).",
+            "`<qCom>`, `<vUnCom>`, `<vProd>` e `<vDesc>`: quantidade comercial, preço unitário, total bruto e desconto."
+          ]
+        },
+        {
+          "heading": "Como filtrar e auditar os itens antes de exportar",
+          "paragraphs": [
+            "Depois de importar seus XMLs (ou `.zip`) no XML NF-e para Excel, use os filtros combinados de CFOP, NCM e CST/CSOSN diretamente na tela para isolar operações específicas — como compras com substituição tributária ou revendas interestaduais — e baixe o Excel já com a aba 'Itens das Notas' pronta."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "A planilha mantém a referência de qual nota fiscal pertence a cada item?",
+          "answer": "Sim. Cada linha da aba 'Itens das Notas' traz a data de emissão, o número da NF, o nome do emitente e a chave de acesso de 44 dígitos, facilitando PROCV/PROCX e conciliação."
+        },
+        {
+          "question": "O extrator identifica se a soma dos itens não bate com o valor total dos produtos da nota?",
+          "answer": "Sim. A aba 'Auditoria Fiscal' compara automaticamente a soma dos itens extraídos contra o <vProd> do cabeçalho e sinaliza qualquer divergência."
+        }
+      ]
+    },
+    {
+      "slug": "como-identificar-cfop-em-xml-nfe",
+      "title": "Como identificar e agrupar CFOP em XML de NF-e (tabela dos códigos mais usados)",
+      "seoTitle": "Como identificar CFOP em XML de NF-e — Tabela Prática | Utilia",
+      "seoDescription": "Entenda a lógica do primeiro dígito do CFOP (1, 2, 3, 5, 6 e 7), consulte os códigos mais comuns em compras e vendas e agrupe XMLs por CFOP no Excel.",
+      "category": "XML NF-e & Fiscal",
+      "toolId": "xml-nfe-excel",
+      "ctaLabel": "Agrupar XMLs por CFOP no Excel",
+      "readingMinutes": 4,
+      "updatedAt": "2026-12-24",
+      "summary": "O CFOP (Código Fiscal de Operações e Prestações) aparece em cada item do XML dentro da tag `<CFOP>`. O primeiro dígito indica imediatamente se a operação é entrada (1, 2 ou 3) ou saída (5, 6 ou 7) e se ocorreu dentro ou fora do estado.",
+      "sections": [
+        {
+          "heading": "Lógica do primeiro dígito do CFOP",
+          "paragraphs": [
+            "Para ler qualquer CFOP rapidamente, observe o primeiro dos 4 dígitos:"
+          ],
+          "table": {
+            "headers": ["1º dígito", "Tipo de operação", "Abrangência"],
+            "rows": [
+              ["1xxx", "Entrada (compra/devolução)", "Dentro do mesmo estado"],
+              ["2xxx", "Entrada (compra/devolução)", "Outro estado (interestadual)"],
+              ["3xxx", "Entrada (importação)", "Exterior"],
+              ["5xxx", "Saída (venda/remessa)", "Dentro do mesmo estado"],
+              ["6xxx", "Saída (venda/remessa)", "Outro estado (interestadual)"],
+              ["7xxx", "Saída (exportação)", "Exterior"]
+            ]
+          }
+        },
+        {
+          "heading": "Códigos CFOP mais frequentes na rotina empresarial",
+          "paragraphs": [
+            "Ao importar um lote de XMLs na Utilia, a aba 'Por CFOP' agrupa automaticamente os valores brutos, descontos, valor líquido, CBS e IBS de cada código com a descrição da operação:"
+          ],
+          "bullets": [
+            "5102 / 6102: Venda de mercadoria adquirida ou recebida de terceiros (estadual / interestadual).",
+            "5101 / 6101: Venda de produção do estabelecimento.",
+            "5405 / 5403: Venda de mercadoria sujeita à Substituição Tributária (ICMS-ST).",
+            "1102 / 2102: Compra para comercialização.",
+            "5202 / 6202 e 1202 / 2202: Devoluções de compra e de venda."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "Uma mesma NF-e pode ter mais de um CFOP diferente?",
+          "answer": "Sim. Como o CFOP é definido por item (<det>), uma única nota fiscal pode misturar itens tributados normalmente (5102) e itens com ST (5405) ou bonificação (5910). Por isso a consolidação por CFOP é feita no nível dos itens."
+        },
+        {
+          "question": "A perspectiva do CFOP no XML é do emitente ou do destinatário?",
+          "answer": "No XML emitido pelo fornecedor, o CFOP sempre reflete a operação sob a ótica do emitente (geralmente 5xxx ou 6xxx). Na escrituração de entrada do comprador, faz-se o de-para correspondente (1xxx ou 2xxx)."
+        }
+      ]
+    },
+    {
+      "slug": "reforma-tributaria-2027-cbs-10-4-e-ibs",
+      "title": "Reforma Tributária em 2027: CBS de 10,4%, IBS de 0,1% e cronograma até 2033",
+      "seoTitle": "Reforma Tributária 2027: CBS 10,4%, IBS 0,1% e Cronograma | Utilia",
+      "seoDescription": "Entenda a alíquota de referência da CBS (10,5%), a efetiva de 10,4% em 2027–2028 com IBS de 0,1%, extinção de PIS/COFINS, Simples Híbrido e simule sua empresa.",
+      "category": "Reforma 2027 & PJ",
+      "toolId": "reforma-tributaria",
+      "ctaLabel": "Simular impacto da Reforma Tributária na minha empresa",
+      "readingMinutes": 5,
+      "updatedAt": "2026-12-24",
+      "summary": "A partir de janeiro de 2027, PIS e COFINS são extintos e entra em vigor a CBS efetiva de 10,4% (desconto de 0,1 p.p. sobre a referência de 10,5% para acomodar o IBS inicial de 0,1%). A transição completa do ICMS e ISS para o IBS ocorre entre 2029 e 2033.",
+      "sections": [
+        {
+          "heading": "Cronograma oficial da transição (2026 a 2033)",
+          "paragraphs": [
+            "Com base na Lei Complementar nº 214/2025 e nas cartilhas oficiais da Receita Federal, a substituição dos tributos sobre o consumo acontece em fases claras:"
+          ],
+          "table": {
+            "headers": ["Período", "Tributos legados", "CBS e IBS (IVA Dual)"],
+            "rows": [
+              ["2026 (teste)", "PIS, COFINS, ICMS e ISS integrais", "Alíquotas teste 0,9% CBS + 0,1% IBS (compensáveis)"],
+              ["2027–2028", "PIS/COFINS extintos; ICMS e ISS 100%", "CBS efetiva 10,4% (ref. 10,5%) + IBS inicial 0,1%"],
+              ["2029–2032", "ICMS e ISS caem 10% ao ano (90% → 60%)", "CBS 10,5% + IBS sobe proporcionalmente (10% → 40%)"],
+              ["2033 em diante", "ICMS e ISS totalmente extintos", "CBS 10,5% + IBS pleno (teto legal de 26,5% na soma)"]
+            ]
+          }
+        },
+        {
+          "heading": "O que mais muda para serviços B2B, comércio e Simples Nacional",
+          "paragraphs": [
+            "Na nova regra de não cumulatividade plena, a empresa paga CBS/IBS sobre suas vendas, mas aproveita crédito integral do imposto pago nas compras de fornecedores tributados. Por isso, empresas de serviços com folha salarial alta e poucas compras tributadas tendem a sentir aumento de alíquota nominal — exceto setores com redução de 30% (profissões regulamentadas) ou 60% (saúde e educação).",
+            "Empresas do Simples Nacional que vendem para outras empresas (B2B) poderão optar pelo Simples Híbrido: recolher CBS e IBS por fora para transferir crédito integral ao cliente e evitar perda de competitividade. Já o MEI permanece no DAS mensal fixo."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "Por que a CBS em 2027 é 10,4% se a alíquota de referência é 10,5%?",
+          "answer": "Conforme a cartilha oficial da Receita Federal, em 2027 e 2028 a CBS tem redução temporária de 0,1 ponto percentual (passando de 10,5% para 10,4%) justamente para abrir espaço ao IBS inicial de 0,1%, mantendo a soma de 10,5% nesses dois anos."
+        },
+        {
+          "question": "O MEI vai pagar CBS e IBS em 2027?",
+          "answer": "Não. O Microempreendedor Individual (MEI) continua recolhendo o valor mensal fixo no DAS-MEI, fora da sistemática de débito e crédito de CBS/IBS."
+        }
+      ]
+    },
+    {
+      "slug": "clt-ou-pj-quanto-pedir-para-compensar",
+      "title": "CLT ou PJ: quanto cobrar como PJ para empatar ou superar seu salário CLT em 2026",
+      "seoTitle": "CLT ou PJ: Quanto pedir como PJ em 2026? Tabela e Simulador | Utilia",
+      "seoDescription": "Descubra quanto faturar como PJ para compensar férias, 13º, FGTS, plano de saúde e impostos (Simples Nacional Fator R, Anexo III/V e MEI) em 2026.",
+      "category": "Reforma 2027 & PJ",
+      "toolId": "clt-vs-pj",
+      "ctaLabel": "Calcular minha proposta PJ ideal",
+      "readingMinutes": 5,
+      "updatedAt": "2026-12-24",
+      "summary": "Em geral, para empatar o pacote completo CLT (salário líquido + 13º + 1/3 de férias + FGTS + benefícios) considerando 11 meses faturados no ano, o faturamento PJ costuma precisar ficar entre 1,35x e 1,55x o salário bruto CLT — variando conforme benefícios e enquadramento no Fator R.",
+      "sections": [
+        {
+          "heading": "Por que comparar apenas o valor líquido mensal engana",
+          "paragraphs": [
+            "Um erro comum ao receber uma proposta PJ é olhar apenas para o depósito mensal na conta. Na CLT existem componentes econômicos reais que não aparecem no holerite de todo mês:"
+          ],
+          "bullets": [
+            "13º salário integral e adicional de 1/3 constitucional de férias.",
+            "Descanso remunerado de 30 dias (como PJ, se você tira férias sem faturar, recebe apenas 11 meses no ano, mas paga contabilidade e plano de saúde nos 12 meses).",
+            "FGTS de 8% ao mês (que funciona como reserva patrimonial com proteção adicional na demissão sem justa causa).",
+            "Benefícios isentos de imposto na CLT (VR/VA, plano de saúde empresarial e previdência)."
+          ]
+        },
+        {
+          "heading": "Simples Nacional Fator R vs. Anexo V: o detalhe que muda tudo",
+          "paragraphs": [
+            "Profissionais de tecnologia, engenharia, consultoria e saúde que faturam acima do teto do MEI (R$ 81 mil/ano) geralmente caem no Anexo V do Simples (alíquota inicial de 15,5%), mas podem migrar para o Anexo III (alíquota inicial de 6%) mantendo o pró-labore igual ou superior a 28% do faturamento bruto (regra do Fator R).",
+            "Na aba 'Qual proposta PJ pedir?' do comparador CLT vs PJ da Utilia, você informa seu salário e benefícios atuais e recebe imediatamente três valores-alvo: cenário otimista (12 meses), provável (11 meses com férias) e conservador (+15% de margem de risco)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "A isenção de IRRF até R$ 5.000 em 2026 muda a conta CLT vs PJ?",
+          "answer": "Sim. Para salários CLT até R$ 7.350,00, o líquido CLT aumentou em 2026 graças à Lei nº 15.270/2025, elevando o faturamento mínimo necessário para o PJ empatar a CLT nessa faixa salarial."
+        },
+        {
+          "question": "Todo prestador PJ pode ser MEI?",
+          "answer": "Não. Além do limite anual de R$ 81.000,00, atividades intelectuais e profissões regulamentadas (como desenvolvedores de software, engenheiros, médicos, advogados e consultores) não são permitidas no MEI e precisam atuar como ME no Simples Nacional ou Lucro Presumido."
+        }
+      ]
+    }
+  ]
+}

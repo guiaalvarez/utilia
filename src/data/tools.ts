@@ -1,5 +1,17 @@
 import catalog from './seoCatalog.json';
 
+export type ToolId =
+  | 'reforma-tributaria'
+  | 'limpa-extrato'
+  | 'xml-nfe-excel'
+  | 'clt-vs-pj'
+  | 'rescisao-clt'
+  | 'ferias-clt'
+  | 'decimo-terceiro'
+  | 'juros-compostos'
+  | 'pdf-privado'
+  | 'gerador-recibo-pdf';
+
 export type ToolCategory =
   | 'Reforma 2027'
   | 'Planilhas & Notas'
@@ -12,7 +24,7 @@ export interface ToolFaqItem {
 }
 
 export interface HubTool {
-  id: string;
+  id: ToolId;
   slug: string;
   path: string;
   name: string;

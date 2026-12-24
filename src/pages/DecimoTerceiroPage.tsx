@@ -8,7 +8,9 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { calculateDecimoTerceiro } from '../utils/tributario/decimoTerceiro';
@@ -68,6 +70,12 @@ export function DecimoTerceiroPage() {
     [parsedGross, monthsWorked, averageExtras, dependents, applyIr2026],
   );
 
+  useCalculationTracker(
+    'decimo-terceiro',
+    !grossError,
+    `${grossSalary}|${monthsWorked}|${averageExtras}|${dependents}`,
+  );
+
   const handleCopySummary = async () => {
     const lines = [
       'Cálculo de 13º Salário 2026 — Utilia',
@@ -80,6 +88,7 @@ export function DecimoTerceiroPage() {
     ];
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) {
+      trackExportDownload('decimo-terceiro', 'copy_summary');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     }

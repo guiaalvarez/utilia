@@ -17,7 +17,9 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import {
@@ -120,6 +122,13 @@ export function RescisaoCltPage() {
     ],
   );
 
+  useCalculationTracker(
+    'rescisao-clt',
+    !grossError && !result.datesInverted,
+    `${grossSalary}|${admissionDate}|${dismissalDate}|${reason}|${noticeType}|${expiredVacations}`,
+    reason,
+  );
+
   const seguroEstimate = useMemo(() => {
     if (!result.hasUnemploymentInsurance || grossError) return null;
     const avg = parseMoneyInput(avgSalaryLast3) ?? (parsedGross ?? 0);
@@ -184,6 +193,7 @@ export function RescisaoCltPage() {
     ];
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) {
+      trackExportDownload('rescisao-clt', 'copy_summary');
       setCopiedSummary(true);
       window.setTimeout(() => setCopiedSummary(false), 2500);
     }

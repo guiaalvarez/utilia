@@ -19,7 +19,9 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { BreakEvenChart } from '../components/tributario/BreakEvenChart';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
@@ -158,6 +160,13 @@ export function CltVsPjPage() {
     [parsedSalGross, salDeps, salOtherDiscounts, applyIr2026],
   );
 
+  useCalculationTracker(
+    'clt-vs-pj',
+    mode === 'clt-pj' ? comparisonReady : mode === 'proposta-pj' ? !cltGrossError : !salGrossError,
+    `${mode}|${cltGross}|${pjGross}|${pjRegime}|${salGross}`,
+    mode,
+  );
+
   const handleCopySummary = async () => {
     const lines =
       mode === 'clt-pj'
@@ -183,6 +192,7 @@ export function CltVsPjPage() {
 
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) {
+      trackExportDownload('clt-vs-pj', 'copy_summary');
       setCopiedSummary(true);
       window.setTimeout(() => setCopiedSummary(false), 2500);
     }

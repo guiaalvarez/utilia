@@ -4,6 +4,8 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
 import { AudienceHubPage } from './pages/AudienceHubPage';
 import { ContatoPage } from './pages/ContatoPage';
+import { GuideArticlePage } from './pages/GuideArticlePage';
+import { GuidesIndexPage } from './pages/GuidesIndexPage';
 import { HomePage } from './pages/HomePage';
 import { MetodologiaPage } from './pages/MetodologiaPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -184,6 +186,8 @@ export default function App() {
             <Route path="/ferramentas/juros-compostos" element={<JurosCompostosPage />} />
             <Route path="/ferramentas/pdf-privado" element={<PdfPrivadoPage />} />
             <Route path="/ferramentas/gerador-recibo-pdf" element={<GeradorReciboPage />} />
+            <Route path="/guias" element={<GuidesIndexPage />} />
+            <Route path="/guias/:slug" element={<GuideArticlePage />} />
             <Route path="/sobre" element={<SobrePage />} />
             <Route path="/metodologia" element={<MetodologiaPage />} />
             <Route path="/privacidade" element={<PrivacidadePage />} />

@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BookOpen,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -18,6 +19,7 @@ import { AdSlot } from '../components/common/AdSlot';
 import { getToolIcon } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { AUDIENCE_HUB_LIST } from '../data/audiences';
+import { SEO_GUIDES } from '../data/seoGuides';
 import { ADSENSE_ENABLED } from '../data/siteConfig';
 import { HOME_FAQ_ITEMS, HUB_TOOLS, TOOL_CATEGORIES, ToolCategory } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -465,6 +467,49 @@ export function HomePage() {
       <div className="py-4">
         <AdSlot slotId="utilia-home-banner" label="Publicidade" format="horizontal" />
       </div>
+
+      {/* Guias práticos orientados à intenção */}
+      <section aria-label="Guias práticos por dúvida" className="mx-auto max-w-5xl py-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-slate-900">
+              <BookOpen className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+              Guias práticos por dúvida
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Passo a passo direto ao ponto com fórmulas de 2026 e atalho para simular agora.
+            </p>
+          </div>
+          <Link
+            to="/guias"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+          >
+            Ver todos os {SEO_GUIDES.length} guias
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {SEO_GUIDES.slice(0, 6).map((guide) => (
+            <Link
+              key={guide.slug}
+              to={`/guias/${guide.slug}`}
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-emerald-300 hover:shadow-sm"
+            >
+              <div>
+                <span className="text-[11px] font-semibold text-emerald-700">{guide.category}</span>
+                <h3 className="mt-1 text-sm font-bold leading-snug text-slate-900 group-hover:text-emerald-700">
+                  {guide.title}
+                </h3>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                Ler guia ({guide.readingMinutes} min)
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <ToolFaq
         title="Dúvidas frequentes"

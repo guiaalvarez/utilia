@@ -61,8 +61,13 @@ export function PrivacidadePage() {
             Para compreender quais páginas e ferramentas são mais úteis e melhorar continuamente o
             desempenho do site, utilizamos o <strong>Vercel Web Analytics</strong>. Essa solução
             coleta apenas métricas agregadas e anônimas de acesso (como páginas visitadas, tipo de
-            dispositivo e país aproximado), sem utilizar cookies persistentes de rastreamento
-            individual e sem identificar pessoalmente o visitante.
+            dispositivo, país aproximado e eventos genéricos de uso como abertura de ferramenta,
+            conclusão de cálculo, tipo de exportação e categoria de erro), sem utilizar cookies
+            persistentes de rastreamento individual e sem identificar pessoalmente o visitante.
+          </p>
+          <p>
+            Esses eventos <strong>nunca incluem</strong> salários, valores financeiros, CPF/CNPJ,
+            nomes de arquivos ou qualquer conteúdo dos documentos manipulados no navegador.
           </p>
         </section>
 

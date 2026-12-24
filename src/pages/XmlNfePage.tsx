@@ -25,6 +25,11 @@ import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { getToolById } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
+import {
+  trackExportDownload,
+  trackFileImportSuccess,
+  trackToolError,
+} from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import { analyzeNfeBatch } from '../utils/nfe/nfeAnalyzer';
@@ -78,6 +83,7 @@ export function XmlNfePage() {
 
     if (directXmls.length === 0 && zipFiles.length === 0) {
       setErrorMsg('Envie arquivos .xml de NF-e/NFC-e ou lotes compactados em .zip.');
+      trackToolError('xml-nfe-excel', 'unsupported_format');
       return;
     }
 
@@ -126,6 +132,10 @@ export function XmlNfePage() {
         if ((i + 1) % 20 === 0) await yieldToMainThread();
       }
     } catch (err) {
+      trackToolError(
+        'xml-nfe-excel',
+        err instanceof Error && err.name === 'ProcessingTimeoutError' ? 'timeout' : 'runtime',
+      );
       errors.push(
         err instanceof Error
           ? err.message
@@ -135,8 +145,18 @@ export function XmlNfePage() {
       setIsReadingZip(false);
     }
 
-    if (errors.length > 0) setErrorMsg(errors.slice(0, 5).join(' | '));
+    if (errors.length > 0) {
+      setErrorMsg(errors.slice(0, 5).join(' | '));
+      if (parsed.length === 0) {
+        trackToolError('xml-nfe-excel', 'corrupt_file');
+      }
+    }
     if (parsed.length > 0) {
+      trackFileImportSuccess(
+        'xml-nfe-excel',
+        parsed.length,
+        zipFiles.length > 0 ? (directXmls.length > 0 ? 'mixed' : 'zip') : 'xml',
+      );
       const existingChaves = new Set(
         invoices.map((i) => i.chaveAcesso).filter((c) => c.length === 44),
       );
@@ -179,6 +199,7 @@ export function XmlNfePage() {
     setErrorMsg(null);
     const sample = getSampleNfeInvoices();
     setInvoices(sample);
+    trackFileImportSuccess('xml-nfe-excel', sample.length, 'sample');
     showToast('2 NF-e de exemplo carregadas (4 itens extraídos).');
   };
 
@@ -425,6 +446,7 @@ export function XmlNfePage() {
                 disabled={filteredInvoices.length === 0}
                 onClick={async () => {
                   await exportNfeToExcel(filteredInvoices);
+                  trackExportDownload('xml-nfe-excel', 'xlsx');
                   showToast('Planilha Excel de NF-e gerada com sucesso!');
                 }}
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
@@ -438,6 +460,7 @@ export function XmlNfePage() {
                 disabled={filteredInvoices.length === 0}
                 onClick={() => {
                   exportNfeToCsv(filteredInvoices);
+                  trackExportDownload('xml-nfe-excel', 'csv');
                   showToast('CSV de NF-e baixado com sucesso!');
                 }}
                 className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
@@ -458,6 +481,7 @@ export function XmlNfePage() {
                   ].join('\n');
                   const ok = await copyToClipboard(summary);
                   if (ok) {
+                    trackExportDownload('xml-nfe-excel', 'copy_summary');
                     setCopiedSummary(true);
                     showToast('Resumo das notas copiado!');
                     window.setTimeout(() => setCopiedSummary(false), 2500);

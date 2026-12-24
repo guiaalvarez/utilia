@@ -24,6 +24,11 @@ import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import {
+  trackExportDownload,
+  trackFileImportSuccess,
+  trackToolError,
+} from '../utils/analytics';
+import {
   extractPdfPages,
   formatFileSize,
   generateSamplePdfFiles,
@@ -110,6 +115,7 @@ export function PdfPrivadoPage() {
       });
       if (imgs.length === 0) {
         setErrorMsg('Envie imagens nos formatos JPG, PNG ou WebP.');
+        trackToolError('pdf-privado', 'unsupported_format');
         return;
       }
       const existingImgBytes = imageFiles.reduce((a, i) => a + i.sizeBytes, 0);
@@ -121,6 +127,7 @@ export function PdfPrivadoPage() {
       );
       if (validatedImgs.accepted.length === 0) {
         setErrorMsg(validatedImgs.errors[0] ?? 'Nenhuma imagem válida dentro dos limites.');
+        trackToolError('pdf-privado', 'limit');
         return;
       }
       setErrorMsg(validatedImgs.errors.length > 0 ? validatedImgs.errors.slice(0, 3).join(' | ') : null);
@@ -131,6 +138,7 @@ export function PdfPrivadoPage() {
         sizeBytes: f.size,
       }));
       setImageFiles((prev) => [...prev, ...queued]);
+      trackFileImportSuccess('pdf-privado', queued.length, 'image');
       showToast(`${queued.length} imagem(ns) adicionada(s) à fila.`);
       return;
     }
@@ -138,6 +146,7 @@ export function PdfPrivadoPage() {
     const pdfs = incoming.filter((f) => f.name.toLowerCase().endsWith('.pdf'));
     if (pdfs.length === 0) {
       setErrorMsg('Envie arquivos no formato .pdf.');
+      trackToolError('pdf-privado', 'unsupported_format');
       return;
     }
 
@@ -151,6 +160,7 @@ export function PdfPrivadoPage() {
     );
     if (validatedPdfs.accepted.length === 0) {
       setErrorMsg(validatedPdfs.errors[0] ?? 'Nenhum PDF válido dentro dos limites de segurança.');
+      trackToolError('pdf-privado', 'limit');
       return;
     }
 
@@ -177,6 +187,7 @@ export function PdfPrivadoPage() {
       }
       if (errors.length > 0) setErrorMsg(errors.slice(0, 4).join(' | '));
       if (inspected.length > 0) {
+        trackFileImportSuccess('pdf-privado', inspected.length, 'pdf');
         if (mode === 'merge') {
           setMergeFiles((prev) => [...prev, ...inspected]);
           showToast(`${inspected.length} PDF(s) adicionados à fila.`);
@@ -247,8 +258,13 @@ export function PdfPrivadoPage() {
         PROCESSING_LIMITS.pdfPrivado.maxProcessingMs,
         'unificação de PDFs',
       );
+      trackExportDownload('pdf-privado', 'pdf');
       showToast(`PDF unificado baixado com sucesso (${totalPages} páginas)!`);
     } catch (err) {
+      trackToolError(
+        'pdf-privado',
+        err instanceof Error && err.name === 'ProcessingTimeoutError' ? 'timeout' : 'runtime',
+      );
       setErrorMsg(err instanceof Error ? err.message : 'Erro ao unificar os arquivos PDF.');
     } finally {
       setIsBusy(false);
@@ -265,8 +281,13 @@ export function PdfPrivadoPage() {
         PROCESSING_LIMITS.pdfPrivado.maxProcessingMs,
         'extração de páginas do PDF',
       );
+      trackExportDownload('pdf-privado', 'pdf');
       showToast(`Novo PDF baixado com ${count} ${count === 1 ? 'página' : 'páginas'}!`);
     } catch (err) {
+      trackToolError(
+        'pdf-privado',
+        err instanceof Error && err.name === 'ProcessingTimeoutError' ? 'timeout' : 'validation',
+      );
       setErrorMsg(err instanceof Error ? err.message : 'Erro ao extrair páginas.');
     } finally {
       setIsBusy(false);
@@ -297,8 +318,13 @@ export function PdfPrivadoPage() {
         PROCESSING_LIMITS.pdfPrivado.maxProcessingMs,
         'rotação do PDF',
       );
+      trackExportDownload('pdf-privado', 'pdf');
       showToast(`PDF rotacionado em ${rotateAngle}° (${count} ${count === 1 ? 'página' : 'páginas'})!`);
     } catch (err) {
+      trackToolError(
+        'pdf-privado',
+        err instanceof Error && err.name === 'ProcessingTimeoutError' ? 'timeout' : 'validation',
+      );
       setErrorMsg(err instanceof Error ? err.message : 'Erro ao rotacionar PDF.');
     } finally {
       setIsBusy(false);
@@ -318,8 +344,13 @@ export function PdfPrivadoPage() {
         PROCESSING_LIMITS.pdfImages.maxProcessingMs,
         'conversão de imagens para PDF',
       );
+      trackExportDownload('pdf-privado', 'pdf');
       showToast(`PDF gerado a partir de ${count} ${count === 1 ? 'imagem' : 'imagens'}!`);
     } catch (err) {
+      trackToolError(
+        'pdf-privado',
+        err instanceof Error && err.name === 'ProcessingTimeoutError' ? 'timeout' : 'runtime',
+      );
       setErrorMsg(err instanceof Error ? err.message : 'Erro ao converter imagens em PDF.');
     } finally {
       setIsBusy(false);

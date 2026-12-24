@@ -25,6 +25,11 @@ import {
   Transaction,
   TransactionType,
 } from '../types/transaction';
+import {
+  trackExportDownload,
+  trackFileImportSuccess,
+  trackToolError,
+} from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { exportToCsv, exportToExcel } from '../utils/extrato/exporter';
@@ -108,6 +113,7 @@ export function LimpaExtratoPage() {
 
       if (validFiles.length === 0) {
         setErrorMessage('Formato não suportado. Envie arquivos com extensão .ofx, .ofc ou .csv.');
+        trackToolError('limpa-extrato', 'unsupported_format');
         return;
       }
 
@@ -122,6 +128,7 @@ export function LimpaExtratoPage() {
         setErrorMessage(
           validated.errors[0] ?? 'Nenhum arquivo válido encontrado dentro dos limites de segurança.',
         );
+        trackToolError('limpa-extrato', 'limit');
         return;
       }
 
@@ -146,6 +153,13 @@ export function LimpaExtratoPage() {
       if (warnings.length > 0) setErrorMessage(warnings.slice(0, 5).join(' | '));
 
       if (newTransactions.length > 0) {
+        const hasOfx = validated.accepted.some((f) => /\.(ofx|ofc|qfx)$/i.test(f.name));
+        const hasCsv = validated.accepted.some((f) => /\.csv$/i.test(f.name));
+        trackFileImportSuccess(
+          'limpa-extrato',
+          newSummaries.length,
+          hasOfx && hasCsv ? 'mixed' : hasOfx ? 'ofx' : 'csv',
+        );
         const existingFitKeys = new Set(
           transactions
             .filter((t) => t.fitId)
@@ -178,6 +192,10 @@ export function LimpaExtratoPage() {
         );
       }
     } catch (err) {
+      trackToolError(
+        'limpa-extrato',
+        err instanceof Error && err.name === 'ProcessingTimeoutError' ? 'timeout' : 'corrupt_file',
+      );
       setErrorMessage(
         err instanceof Error
           ? err.message
@@ -197,6 +215,7 @@ export function LimpaExtratoPage() {
     setSearchQuery('');
     setTypeFilter('Todos');
     setCategoryFilter('Todas');
+    trackFileImportSuccess('limpa-extrato', 1, 'sample');
     showToast('Extrato de exemplo carregado (12 lançamentos).');
   };
 
@@ -559,6 +578,7 @@ export function LimpaExtratoPage() {
               ].join('\n');
               const ok = await copyToClipboard(summary);
               if (ok) {
+                trackExportDownload('limpa-extrato', 'copy_summary');
                 setCopiedSummary(true);
                 showToast('Resumo do extrato copiado!');
                 window.setTimeout(() => setCopiedSummary(false), 2500);
@@ -566,10 +586,12 @@ export function LimpaExtratoPage() {
             }}
             onExportExcel={async () => {
               await exportToExcel(filteredTransactions);
+              trackExportDownload('limpa-extrato', 'xlsx');
               showToast('Planilha Excel (.xlsx) gerada com sucesso!');
             }}
             onExportCsv={() => {
               exportToCsv(filteredTransactions);
+              trackExportDownload('limpa-extrato', 'csv');
               showToast('Arquivo CSV (Excel BR) baixado com sucesso!');
             }}
             onClearAll={handleClearAll}

@@ -32,7 +32,9 @@ import { TransitionChart } from '../components/reforma/TransitionChart';
 import { CnaeProfile, REFORMA_CNAE_PROFILES } from '../data/reformaCnaes';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { getToolById } from '../data/tools';
+import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
@@ -393,6 +395,13 @@ export function ReformaTributariaPage() {
 
   const subnationalLabel = currentRegime.endsWith('comercio') ? 'ICMS' : 'ISS';
 
+  useCalculationTracker(
+    'reforma-tributaria',
+    mode === 'transicao' ? transitionReady : simplesReady,
+    `${mode}|${monthlyRevenue}|${creditablePurchases}|${currentRegime}|${sectorReduction}|${simplesRevenue}|${simplesAnexo}|${clientType}`,
+    mode,
+  );
+
   const handleCopySummary = async () => {
     const lines =
       mode === 'transicao'
@@ -417,6 +426,7 @@ export function ReformaTributariaPage() {
           ];
 
     const ok = await copyToClipboard(lines.join('\n'));
+    if (ok) trackExportDownload('reforma-tributaria', 'copy_summary');
     setCopyFeedback(ok ? 'copied' : 'failed');
     window.setTimeout(() => setCopyFeedback('idle'), 3000);
   };
@@ -433,6 +443,7 @@ export function ReformaTributariaPage() {
           cbsRefRate: parsedCbsRef ?? 10.5,
           ibsRefRate: parsedIbsRef ?? 16.0,
         });
+        trackExportDownload('reforma-tributaria', 'xlsx');
         showExportFeedback('Planilha Excel (2026–2033) baixada para enviar ao contador!');
       } else if (mode === 'simples-hibrido' && simplesReady) {
         await exportSimplesToExcel(simples, {
@@ -443,6 +454,7 @@ export function ReformaTributariaPage() {
           cbsRefRate: parsedCbsRef ?? 10.5,
           ibsRefRate: parsedIbsRef ?? 16.0,
         });
+        trackExportDownload('reforma-tributaria', 'xlsx');
         showExportFeedback('Planilha Excel do Simples Híbrido baixada!');
       }
     } finally {
@@ -466,6 +478,7 @@ export function ReformaTributariaPage() {
             ibsRefRate: parsedIbsRef ?? 16.0,
           },
         });
+        trackExportDownload('reforma-tributaria', 'pdf');
         showExportFeedback('Relatório PDF A4 (2026–2033) gerado com sucesso!');
       } else if (mode === 'simples-hibrido' && simplesReady) {
         await exportReformaToPdf({
@@ -480,6 +493,7 @@ export function ReformaTributariaPage() {
             ibsRefRate: parsedIbsRef ?? 16.0,
           },
         });
+        trackExportDownload('reforma-tributaria', 'pdf');
         showExportFeedback('Relatório PDF A4 do Simples Híbrido gerado!');
       }
     } finally {

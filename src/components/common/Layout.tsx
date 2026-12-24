@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { SITE_MAINTAINER } from '../../data/siteConfig';
 import { HUB_TOOLS } from '../../data/tools';
+import { trackToolOpen } from '../../utils/analytics';
 import { recordRecentTool } from '../../utils/userPreferences';
 import { AdSlot } from './AdSlot';
 
@@ -24,6 +25,7 @@ export function Layout({ children }: LayoutProps) {
     const matched = HUB_TOOLS.find((t) => t.path === location.pathname);
     if (matched) {
       recordRecentTool(matched.id);
+      trackToolOpen(matched.id);
     }
     setSearchOpen(false);
     setNavQuery('');
@@ -282,6 +284,13 @@ export function Layout({ children }: LayoutProps) {
 
               <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 px-2">
                 <Link
+                  to="/guias"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
+                >
+                  Guias Práticos
+                </Link>
+                <Link
                   to="/metodologia"
                   onClick={() => setMobileOpen(false)}
                   className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
@@ -365,6 +374,11 @@ export function Layout({ children }: LayoutProps) {
                 <li>
                   <Link to="/dia-a-dia" className="transition-colors hover:text-emerald-700 hover:underline">
                     Utilia para o Dia a Dia
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/guias" className="transition-colors hover:text-emerald-700 hover:underline">
+                    Guias Práticos
                   </Link>
                 </li>
                 <li>

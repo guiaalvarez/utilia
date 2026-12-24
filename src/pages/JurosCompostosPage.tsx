@@ -12,7 +12,9 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
@@ -112,6 +114,13 @@ export function JurosCompostosPage() {
       : null;
   const simReady = !capitalError && !rateError && !durationError && !inflationError;
 
+  useCalculationTracker(
+    'juros-compostos',
+    simReady,
+    `${simMode}|${initialAmount}|${monthlyContribution}|${targetAmount}|${interestRate}|${duration}|${applyIr}|${applyInflation}`,
+    simMode,
+  );
+
   const inverseGoal = useMemo(
     () =>
       calculateInverseMonthlyGoal({
@@ -198,6 +207,7 @@ export function JurosCompostosPage() {
     ].filter(Boolean);
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) {
+      trackExportDownload('juros-compostos', 'copy_summary');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     }

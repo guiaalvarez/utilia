@@ -8,7 +8,9 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { calculateFeriasClt } from '../utils/tributario/ferias';
@@ -80,6 +82,12 @@ export function FeriasCltPage() {
     [parsedGross, vacationDays, sellTenDays, advance13th, averageExtras, dependents, applyIr2026],
   );
 
+  useCalculationTracker(
+    'ferias-clt',
+    !grossError,
+    `${grossSalary}|${vacationDays}|${sellTenDays}|${advance13th}|${dependents}`,
+  );
+
   const handleCopySummary = async () => {
     const lines = [
       'Cálculo de Férias CLT 2026 — Utilia',
@@ -100,6 +108,7 @@ export function FeriasCltPage() {
 
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) {
+      trackExportDownload('ferias-clt', 'copy_summary');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     }

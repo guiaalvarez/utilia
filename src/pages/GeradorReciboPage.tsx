@@ -24,6 +24,7 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { trackExportDownload, trackToolError } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { validateOptionalCpfCnpj } from '../utils/documentValidator';
 import { formatBRL } from '../utils/extrato/cleaner';
@@ -234,6 +235,7 @@ export function GeradorReciboPage() {
     ];
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) {
+      trackExportDownload('gerador-recibo-pdf', 'copy_summary');
       setCopiedSummary(true);
       showToast('Resumo do recibo copiado!');
       window.setTimeout(() => setCopiedSummary(false), 2500);
@@ -243,6 +245,7 @@ export function GeradorReciboPage() {
   const handleDownloadPdf = async () => {
     if (!canGenerate) {
       setSubmitAttempted(true);
+      trackToolError('gerador-recibo-pdf', 'validation');
       showToast('Preencha os campos obrigatórios destacados para gerar o PDF.');
       return;
     }
@@ -265,6 +268,7 @@ export function GeradorReciboPage() {
         pixKey: includePixQr ? pixKey : undefined,
         pixQrDataUrl: includePixQr && pixQrDataUrl ? pixQrDataUrl : undefined,
       });
+      trackExportDownload('gerador-recibo-pdf', 'pdf');
       if (rememberIssuer) {
         const nextNum = incrementReceiptNumber(numero);
         setNumero(nextNum);

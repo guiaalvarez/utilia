@@ -25,6 +25,10 @@ const SEO_CATALOG = JSON.parse(
   fs.readFileSync(path.resolve('src/data/seoCatalog.json'), 'utf-8'),
 );
 
+const SEO_GUIDES = JSON.parse(
+  fs.readFileSync(path.resolve('src/data/seoGuides.json'), 'utf-8'),
+).guides;
+
 const HOME_FAQ = SEO_CATALOG.homeFaq.map((item) => ({
   q: item.question,
   a: item.answer,
@@ -60,6 +64,13 @@ const LEGAL_ROUTES = [
     title: 'Utilia para o Dia a Dia — Juros Compostos, PDF Privado, Recibos e Extratos',
     description:
       'Ferramentas práticas e gratuitas para o cotidiano: Simulador de Juros Compostos com IR e IPCA, PDF Privado (juntar, dividir, girar, fotos para PDF), Recibo Pix e LimpaExtrato.',
+  },
+  {
+    path: '/guias',
+    name: 'Guias Práticos',
+    title: 'Guias Práticos — Rescisão CLT, OFX para Excel, XML NF-e e Reforma 2027 | Utilia',
+    description:
+      'Guias práticos em português com fórmulas de 2026 sobre rescisão CLT, aviso prévio, multa de 40% do FGTS, conversão de OFX/Nubank para Excel, XML de NF-e, CFOP e Reforma Tributária 2027.',
   },
   {
     path: '/sobre',
@@ -273,6 +284,61 @@ for (const route of LEGAL_ROUTES) {
   fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf-8');
 }
 
+// 3a. Generate static HTMLs for intent-driven SEO guide articles (Article + BreadcrumbList + FAQPage JSON-LD)
+for (const guide of SEO_GUIDES) {
+  const guidePath = `/guias/${guide.slug}`;
+  const canonicalUrl = `${SITE_URL}${guidePath}`;
+  const schemas = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: guide.title,
+      description: guide.seoDescription,
+      url: canonicalUrl,
+      inLanguage: 'pt-BR',
+      dateModified: guide.updatedAt,
+      datePublished: guide.updatedAt,
+      author: {
+        '@type': 'Organization',
+        name: 'Utilia Soluções Digitais',
+        url: `${SITE_URL}/`,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/favicon.svg`,
+        },
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guias Práticos', item: `${SITE_URL}/guias` },
+        { '@type': 'ListItem', position: 3, name: guide.title, item: canonicalUrl },
+      ],
+    },
+    ...(guide.faq && guide.faq.length > 0
+      ? [buildFaqSchema(guide.faq.map((f) => ({ q: f.question, a: f.answer })))]
+      : []),
+  ];
+
+  const html = injectHeadExtras(BASE_HTML, {
+    title: guide.seoTitle,
+    description: guide.seoDescription,
+    canonicalUrl,
+    schemas,
+  });
+
+  const outDir = path.join(DIST_DIR, 'guias', guide.slug);
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf-8');
+}
+
 // 3b. Generate static 404.html so Vercel returns real HTTP 404 (not soft-404)
 const html404 = injectHeadExtras(BASE_HTML, {
   title: 'Página não encontrada (404) | Utilia',
@@ -293,6 +359,7 @@ const ROUTE_SOURCE_MAP = {
   '/para-empresas': 'src/data/audiences.ts',
   '/para-trabalhadores': 'src/data/audiences.ts',
   '/dia-a-dia': 'src/data/audiences.ts',
+  '/guias': 'src/data/seoGuides.json',
   '/ferramentas/reforma-tributaria': 'src/pages/ReformaTributariaPage.tsx',
   '/ferramentas/limpa-extrato': 'src/pages/LimpaExtratoPage.tsx',
   '/ferramentas/xml-nfe-excel': 'src/pages/XmlNfePage.tsx',
@@ -313,9 +380,10 @@ const ROUTE_SOURCE_MAP = {
 const sitemapEntries = [
   { path: '/', priority: '1.0' },
   ...TOOL_ROUTES.map((r) => ({ path: r.path, priority: '0.9' })),
+  ...SEO_GUIDES.map((g) => ({ path: `/guias/${g.slug}`, priority: '0.8', lastmod: g.updatedAt })),
   ...LEGAL_ROUTES.map((r) => ({
     path: r.path,
-    priority: r.path.startsWith('/para-') || r.path === '/dia-a-dia' ? '0.8' : '0.5',
+    priority: r.path.startsWith('/para-') || r.path === '/dia-a-dia' || r.path === '/guias' ? '0.8' : '0.5',
   })),
 ];
 
@@ -324,7 +392,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 ${sitemapEntries
   .map((entry) => {
     const srcFile = ROUTE_SOURCE_MAP[entry.path];
-    const lastmod = srcFile ? getGitLastMod(srcFile, FALLBACK_DATE) : FALLBACK_DATE;
+    const lastmod = entry.lastmod || (srcFile ? getGitLastMod(srcFile, FALLBACK_DATE) : FALLBACK_DATE);
     return `  <url>
     <loc>${SITE_URL}${entry.path}</loc>
     <lastmod>${lastmod}</lastmod>
@@ -345,5 +413,5 @@ Sitemap: ${SITE_URL}/sitemap.xml
 fs.writeFileSync(path.join(DIST_DIR, 'robots.txt'), robots, 'utf-8');
 
 console.log(
-  `[postbuild-seo] Generated canonical + JSON-LD from seoCatalog.json for Home, ${TOOL_ROUTES.length} tools and ${LEGAL_ROUTES.length} pages, plus sitemap.xml (${sitemapEntries.length} URLs) and robots.txt`,
+  `[postbuild-seo] Generated canonical + JSON-LD from seoCatalog.json + seoGuides.json for Home, ${TOOL_ROUTES.length} tools, ${SEO_GUIDES.length} guides and ${LEGAL_ROUTES.length} pages, plus sitemap.xml (${sitemapEntries.length} URLs) and robots.txt`,
 );

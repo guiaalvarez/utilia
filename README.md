@@ -28,15 +28,16 @@ Hub gratuito e **100% client-side** de ferramentas financeiras, tributárias e d
 - **Precisão Monetária (`src/utils/tributario/money.ts`):** aritmética em centavos inteiros e soma exata em pontos-base no INSS progressivo com truncamento final de 2 casas (padrão eSocial/RFB: teto oficial `R$ 988,09` em 2026 e `R$ 951,63` em 2025).
 - **Web Workers & Limites Consistentes (`src/utils/processingLimits.ts`):** descompactação `.zip`/decodificação de XMLs NF-e e parsing de extratos OFX/CSV fora da thread principal, com limites de quantidade, tamanho individual/total, tempo máximo (timeout) e isolamento de arquivos corrompidos.
 - **Segurança & CSP (`vercel.json`):** `Content-Security-Policy` estrito (`script-src 'self'`, `worker-src 'self'`, `connect-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'none'`), compatível com Vercel Web Analytics em mesma origem (`/_vercel/insights/*`).
-- **SEO Unificado (`src/data/seoCatalog.json` + `scripts/postbuild-seo.mjs`):** fonte única para UI e HTML estático por rota (`canonical`, `og:image`, `WebApplication`, `BreadcrumbList`, `FAQPage`, `404.html` e `sitemap.xml` com 19 URLs).
-- **Testes Automatizados:** **91 testes** em 11 arquivos via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo 3 níveis: unitário/precisão monetária, fronteiras de faixas/limites, integração ponta a ponta (XML → `.xlsx` com 6 abas) e regressão com casos de referência independentes.
+- **SEO Unificado & Conteúdo por Intenção (`src/data/seoCatalog.json`, `src/data/seoGuides.json` + `scripts/postbuild-seo.mjs`):** fonte única para UI e HTML estático por rota (`canonical`, `og:image`, `WebApplication`, `Article`, `BreadcrumbList`, `FAQPage`, `404.html`), 12 guias práticos em `/guias/:slug` e `sitemap.xml` com 32 URLs.
+- **Telemetria Privada (`src/utils/analytics.ts`):** eventos anônimos via Vercel Web Analytics (`tool_open`, `calculation_complete`, `file_import_success`, `export_download`, `tool_error`) com allowlist estrita que impede envio de valores financeiros ou nomes/conteúdos de arquivos.
+- **Testes Automatizados:** **96 testes** em 12 arquivos via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo 3 níveis: unitário/precisão monetária, fronteiras de faixas/limites, integração ponta a ponta (XML → `.xlsx` com 6 abas), regressão e auditoria de SEO/analytics.
 
 ## Comandos locais
 
 ```bash
 npm install
 npm run dev      # servidor de desenvolvimento
-npm test         # executa os 91 testes Vitest
+npm test         # executa os 96 testes Vitest
 npm run build    # build + geração de HTMLs SEO, 404.html, JSON-LD, sitemap.xml e robots.txt
 ```
 
