@@ -36,8 +36,8 @@ const QUICK_TASKS = [
   { label: 'Quero organizar notas fiscais (XML NF-e)', to: '/ferramentas/xml-nfe-excel' },
   { label: 'Quero transformar extratos bancários em Excel', to: '/ferramentas/limpa-extrato' },
   { label: 'Quero comparar proposta CLT × PJ', to: '/ferramentas/clt-vs-pj' },
-  { label: 'Quero calcular minha rescisão CLT', to: '/ferramentas/rescisao-clt' },
-  { label: 'Quero juntar/rotacionar PDFs ou gerar recibo', to: '/ferramentas/pdf-privado' },
+  { label: 'Quero calcular rescisão, férias ou 13º', to: '/para-trabalhadores' },
+  { label: 'Quero gerar recibo com QR Pix ou editar PDF', to: '/dia-a-dia' },
 ];
 
 const HOME_FAQ: FaqEntry[] = HOME_FAQ_ITEMS;
@@ -84,8 +84,8 @@ export function HomePage() {
     if (tool) {
       showToast(
         wasFav
-          ? `${tool.shortName} removido dos favoritos.`
-          : `${tool.shortName} salvo nos favoritos neste navegador.`,
+          ? `${tool.name} removido dos favoritos.`
+          : `${tool.name} salvo nos favoritos neste navegador.`,
       );
     }
   };
@@ -328,12 +328,12 @@ export function HomePage() {
                         to={tool.path}
                         className="px-3 py-1 transition-colors hover:text-emerald-800"
                       >
-                        {tool.shortName}
+                        {tool.name}
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleToggleFavorite(tool.id)}
-                        aria-label={`Remover ${tool.shortName} dos favoritos`}
+                        aria-label={`Remover ${tool.name} dos favoritos`}
                         title="Remover dos favoritos"
                         className="mr-1 cursor-pointer rounded-full p-0.5 text-amber-700 hover:bg-amber-200/70"
                       >
@@ -359,12 +359,12 @@ export function HomePage() {
                         to={tool.path}
                         className="px-3 py-1 transition-colors hover:text-emerald-800"
                       >
-                        {tool.shortName}
+                        {tool.name}
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleRemoveRecent(tool.id)}
-                        aria-label={`Remover ${tool.shortName} dos recentes`}
+                        aria-label={`Remover ${tool.name} dos recentes`}
                         title="Remover dos recentes"
                         className="mr-1 cursor-pointer rounded-full p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
                       >

@@ -1,5 +1,6 @@
 import { BookOpen, CheckCircle2, ExternalLink, History, MessageSquareWarning, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PageToc, SectionAnchorButton } from '../components/common/PageToc';
 import { SITE_MAINTAINER, SITE_NAME } from '../data/siteConfig';
 import { usePageMeta } from '../hooks/usePageMeta';
 
@@ -25,13 +26,21 @@ const REFERENCE_TABLES: ReferenceTable[] = [
         url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
       },
       {
-        label: 'Comitê Gestor do IBS — CGIBS (LC nº 227/2026)',
+        label: 'Lei Complementar nº 227/2026 — CGIBS (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm',
+      },
+      {
+        label: 'Comitê Gestor do IBS — Portal oficial CGIBS',
         url: 'https://cgibs.gov.br/',
+      },
+      {
+        label: 'Portal do STF (consulta às ADIs 8.053 e 8.071)',
+        url: 'https://portal.stf.jus.br/',
       },
     ],
     lastReview: '24/12/2026',
     details:
-      'Pelo acordo judicial homologado no STF (ADIs 8.053 e 8.071 / Comunicado RFB e CGIBS de 23/12/2026), janeiro e fevereiro/2027 mantêm PIS/COFINS, ICMS e ISS sem recolhimento de CBS/IBS; a cobrança efetiva inicia em 01/03/2027 com CBS de 10,4% (referência 10,5% − 0,1 p.p.) + IBS inicial de 0,1%. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador pondera o ano de 2027 (2 meses legados + 10 meses CBS/IBS), exibe referência de base líquida "por fora" (Art. 12 §2º LC 214/2025), usa a repartição oficial da LC 123/2006 (incluindo 6ª faixa fora do sublimite) e não inclui Imposto Seletivo (IS).',
+      'Segundo os portais do STF, da Receita Federal e do CGIBS (acordo homologado pelo relator nas ADIs 8.053 e 8.071 em 21/12/2026 e Ato Conjunto RFB/CGIBS nº 15/2026 — sujeito a consulta processual direta no portal do STF para a íntegra da decisão), janeiro e fevereiro/2027 mantêm PIS/COFINS, ICMS e ISS sem recolhimento de CBS/IBS; a cobrança efetiva inicia em 01/03/2027 com CBS de 10,4% (referência 10,5% − 0,1 p.p.) + IBS inicial de 0,1%. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano sobre a carga estadual/municipal até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador pondera o ano de 2027 (2 meses legados + 10 meses CBS/IBS), exibe referência de base líquida "por fora" (Art. 12 §2º LC 214/2025), usa a repartição oficial da LC 123/2006 (incluindo 6ª faixa fora do sublimite) e não inclui Imposto Seletivo (IS).',
   },
   {
     area: 'INSS Progressivo 2026',
@@ -205,11 +214,26 @@ export function MetodologiaPage() {
         oficiais e o histórico de revisões do site.
       </p>
 
+      <div className="mt-6">
+        <PageToc
+          items={[
+            { id: 'tabelas-oficiais', label: 'Tabelas vigentes (2026)' },
+            { id: 'como-auditamos', label: 'Precisão e privacidade' },
+            { id: 'changelog', label: 'Registro de atualizações' },
+            { id: 'reportar-divergencia', label: 'Reportar divergência' },
+          ]}
+        />
+      </div>
+
       {/* Tabelas oficiais */}
       <section aria-labelledby="tabelas-oficiais" className="mt-8 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="tabelas-oficiais" className="text-xl font-bold text-slate-900">
-            Tabelas e regras vigentes (2026)
+          <h2
+            id="tabelas-oficiais"
+            className="inline-flex scroll-mt-24 items-center text-xl font-bold text-slate-900"
+          >
+            <span>Tabelas e regras vigentes (2026)</span>
+            <SectionAnchorButton id="tabelas-oficiais" label="Tabelas e regras vigentes (2026)" />
           </h2>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
@@ -257,8 +281,12 @@ export function MetodologiaPage() {
       >
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-          <h2 id="como-auditamos" className="text-lg font-bold text-slate-900">
-            Como mantemos a precisão e a privacidade
+          <h2
+            id="como-auditamos"
+            className="inline-flex scroll-mt-24 items-center text-lg font-bold text-slate-900"
+          >
+            <span>Como mantemos a precisão e a privacidade</span>
+            <SectionAnchorButton id="como-auditamos" label="Como mantemos a precisão e a privacidade" />
           </h2>
         </div>
         <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600">
@@ -288,8 +316,12 @@ export function MetodologiaPage() {
       <section aria-labelledby="changelog" className="mt-8 space-y-4">
         <div className="flex items-center gap-2.5">
           <History className="h-5 w-5 text-slate-700" aria-hidden="true" />
-          <h2 id="changelog" className="text-xl font-bold text-slate-900">
-            Registro de Atualizações (Changelog)
+          <h2
+            id="changelog"
+            className="inline-flex scroll-mt-24 items-center text-xl font-bold text-slate-900"
+          >
+            <span>Registro de Atualizações (Changelog)</span>
+            <SectionAnchorButton id="changelog" label="Registro de Atualizações (Changelog)" />
           </h2>
         </div>
 
@@ -316,7 +348,10 @@ export function MetodologiaPage() {
       </section>
 
       {/* CTA Reportar Divergência */}
-      <section className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6">
+      <section
+        id="reportar-divergencia"
+        className="mt-8 scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6"
+      >
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="max-w-xl">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">

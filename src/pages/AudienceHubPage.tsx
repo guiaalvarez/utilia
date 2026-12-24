@@ -30,13 +30,23 @@ export function AudienceHubPage({ audienceId }: AudienceHubPageProps) {
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-6 pb-10 sm:py-8">
       <div>
-        <nav aria-label="Navegação estrutural" className="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
-          <Link to="/" className="font-medium transition-colors hover:text-emerald-700">
-            Início
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <nav aria-label="Navegação estrutural" className="flex items-center gap-1.5 text-xs text-slate-600">
+            <Link to="/" className="font-medium transition-colors hover:text-emerald-700 hover:underline">
+              Início
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            <span aria-current="page" className="font-semibold text-slate-800">{hub.badge}</span>
+          </nav>
+
+          <Link
+            to="/#ferramentas"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            Ver todas as ferramentas
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-          <span className="font-semibold text-slate-700">{hub.badge}</span>
-        </nav>
+        </div>
 
         <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
           {hub.badge}
@@ -120,11 +130,20 @@ export function AudienceHubPage({ audienceId }: AudienceHubPageProps) {
         </div>
       </section>
 
-      {/* Outros perfis */}
+      {/* Outros perfis + retorno ao catálogo completo */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-          Explorar outros perfis da Utilia
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Explorar outros perfis da Utilia
+          </h2>
+          <Link
+            to="/#ferramentas"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+          >
+            Ver todas as ferramentas (10)
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {otherHubs.map((other) => (
             <Link

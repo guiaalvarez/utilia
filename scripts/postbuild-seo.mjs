@@ -34,12 +34,28 @@ const HOME_FAQ = SEO_CATALOG.homeFaq.map((item) => ({
   a: item.answer,
 }));
 
+// Mapeamento ferramenta -> hub principal (espelhando src/data/tools.ts)
+const TOOL_PRIMARY_HUB = {
+  'reforma-tributaria': { name: 'Utilia para Empresas e Contadores', path: '/para-empresas' },
+  'xml-nfe-excel': { name: 'Utilia para Empresas e Contadores', path: '/para-empresas' },
+  'limpa-extrato': { name: 'Utilia para Empresas e Contadores', path: '/para-empresas' },
+  'clt-vs-pj': { name: 'Utilia para Trabalhadores', path: '/para-trabalhadores' },
+  'rescisao-clt': { name: 'Utilia para Trabalhadores', path: '/para-trabalhadores' },
+  'ferias-clt': { name: 'Utilia para Trabalhadores', path: '/para-trabalhadores' },
+  'decimo-terceiro': { name: 'Utilia para Trabalhadores', path: '/para-trabalhadores' },
+  'juros-compostos': { name: 'Utilia para o Dia a Dia', path: '/dia-a-dia' },
+  'pdf-privado': { name: 'Utilia para o Dia a Dia', path: '/dia-a-dia' },
+  'gerador-recibo-pdf': { name: 'Utilia para o Dia a Dia', path: '/dia-a-dia' },
+};
+
 const TOOL_ROUTES = SEO_CATALOG.tools.map((tool) => ({
+  id: tool.id,
   path: tool.path,
   name: tool.name,
   title: tool.seoTitle,
   description: tool.seoDescription,
   category: tool.schemaCategory || 'FinanceApplication',
+  hub: TOOL_PRIMARY_HUB[tool.id] || { name: 'Ferramentas', path: '/' },
   faq: tool.faq.map((f) => ({ q: f.question, a: f.answer })),
 }));
 
@@ -113,16 +129,23 @@ function escapeAttr(str) {
   return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function stripGuideMarkup(str) {
+  return String(str || '')
+    .replace(/\[([^\]]+)\]\((?:https?:\/\/[^)\s]+|\/[^)\s]*)\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1');
+}
+
 function buildFaqSchema(items) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: items.map((item) => ({
       '@type': 'Question',
-      name: item.q,
+      name: stripGuideMarkup(item.q),
       acceptedAnswer: {
         '@type': 'Answer',
-        text: item.a,
+        text: stripGuideMarkup(item.a),
       },
     })),
   };
@@ -227,7 +250,13 @@ for (const route of TOOL_ROUTES) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: route.name, item: canonicalUrl },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: route.hub.name,
+          item: `${SITE_URL}${route.hub.path}`,
+        },
+        { '@type': 'ListItem', position: 3, name: route.name, item: canonicalUrl },
       ],
     },
     buildFaqSchema(route.faq),

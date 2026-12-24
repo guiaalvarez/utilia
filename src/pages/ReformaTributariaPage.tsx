@@ -24,6 +24,7 @@ import {
   MAX_CURRENCY_VALUE,
   parseMoneyInput,
 } from '../components/common/CurrencyInput';
+import { PageToc, SectionAnchorButton } from '../components/common/PageToc';
 import { RelatedTools } from '../components/common/RelatedTools';
 import { StickyResultBar } from '../components/common/StickyResultBar';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
@@ -543,8 +544,22 @@ export function ReformaTributariaPage() {
         description="Projete a virada de 2027 (CBS de referência 10,5%, efetiva 10,4% em 2027–2028 + IBS inicial 0,1%) até 2033, decomponha cada tributo e compare o Simples Nacional Por Dentro × Híbrido."
       />
 
+      {/* Sumário discreto com âncoras copiáveis */}
+      <div className="mx-auto mb-5 max-w-5xl">
+        <PageToc
+          items={[
+            { id: 'simulador', label: 'Simulador' },
+            { id: 'comparativo-multicliente', label: 'Comparativo multicliente' },
+            { id: 'faq', label: 'Perguntas frequentes' },
+          ]}
+        />
+      </div>
+
       {/* Presets rápidos por perfil */}
-      <div className="mx-auto mb-5 max-w-5xl rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div
+        id="simulador"
+        className="mx-auto mb-5 max-w-5xl scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+      >
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
             <Sparkles className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
@@ -1329,8 +1344,12 @@ export function ReformaTributariaPage() {
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Comparativo multicliente ({savedScenarios.length})
+                  <h2 className="inline-flex items-center text-sm font-bold text-slate-900">
+                    <span>Comparativo multicliente ({savedScenarios.length})</span>
+                    <SectionAnchorButton
+                      id="comparativo-multicliente"
+                      label="Comparativo multicliente"
+                    />
                   </h2>
                   <p className="text-xs text-slate-600">
                     Salve simulações de múltiplos clientes ou cenários lado a lado neste navegador e exporte o comparativo consolidado em Excel ou PDF.

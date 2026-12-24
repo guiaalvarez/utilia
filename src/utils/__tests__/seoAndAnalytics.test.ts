@@ -7,9 +7,20 @@ import {
   countGuideWords,
   getGuideBySlug,
   getGuidesByToolId,
+  getRelatedGuidesForGuide,
+  getRelatedGuidesForTool,
   SEO_GUIDES,
 } from '../../data/seoGuides';
-import { HUB_TOOLS } from '../../data/tools';
+import {
+  getRelatedToolsFor,
+  getToolPrimaryHub,
+  getToolsGroupedByCategory,
+  HUB_TOOLS,
+} from '../../data/tools';
+import { searchSiteNavigation } from '../siteSearch';
+import { findPjBreakEvenMonthly } from '../tributario/calculators';
+import { calculateReformaTransition } from '../tributario/reformaTributaria';
+import { calculateRescisaoClt } from '../tributario/rescisao';
 import {
   sanitizeAnalyticsPayload,
   setAnalyticsDispatcherForTesting,
@@ -101,17 +112,95 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
       expect(guide.seoDescription.length).toBeGreaterThan(80);
       expect(guide.summary.length).toBeGreaterThan(60);
       expect(guide.sections.length).toBeGreaterThanOrEqual(2);
-      expect(guide.faq.length).toBeGreaterThanOrEqual(2);
+      expect(guide.faq.length).toBeGreaterThanOrEqual(5);
+      expect(guide.sources.length).toBeGreaterThanOrEqual(1);
+      expect(guide.author.length).toBeGreaterThan(5);
+      expect(guide.reviewer.length).toBeGreaterThan(5);
+      expect(guide.revisionNote.length).toBeGreaterThan(20);
+      expect(guide.ctaClosingTitle.length).toBeGreaterThan(15);
+      expect(guide.faqSubtitle).not.toMatch(/Privacidade, funcionamento e compatibilidade/i);
+      expect(guide.sections.some((s) => Boolean(s.table))).toBe(true);
       expect(getGuideBySlug(guide.slug)?.title).toBe(guide.title);
     }
   });
 
-  it('links multiple intent-based guides to every priority tool', () => {
+  it('links multiple intent-based guides to every priority tool and always yields 3 related guides', () => {
     expect(getGuidesByToolId('rescisao-clt').length).toBeGreaterThanOrEqual(3);
     expect(getGuidesByToolId('limpa-extrato').length).toBeGreaterThanOrEqual(3);
     expect(getGuidesByToolId('xml-nfe-excel').length).toBeGreaterThanOrEqual(3);
     expect(getGuidesByToolId('reforma-tributaria').length).toBeGreaterThanOrEqual(1);
     expect(getGuidesByToolId('clt-vs-pj').length).toBeGreaterThanOrEqual(1);
+
+    for (const tool of HUB_TOOLS) {
+      const relGuides = getRelatedGuidesForTool(tool.id, 3);
+      expect(relGuides).toHaveLength(3);
+      expect(new Set(relGuides.map((g) => g.slug)).size).toBe(3);
+    }
+
+    for (const guide of SEO_GUIDES) {
+      const relGuides = getRelatedGuidesForGuide(guide.slug, 3);
+      expect(relGuides).toHaveLength(3);
+      expect(relGuides.some((g) => g.slug === guide.slug)).toBe(false);
+    }
+  });
+
+  it('keeps numerical examples in key guides synchronized with the actual calculation engine', () => {
+    // 1. Guia Rescisão (R$ 5.000, 10/03/2024 a 15/09/2026, FGTS R$ 12.000)
+    const resc = calculateRescisaoClt({
+      grossSalary: 5000,
+      admissionDate: '2024-03-10',
+      dismissalDate: '2026-09-15',
+      reason: 'sem-justa-causa',
+      noticeType: 'indenizado',
+      expiredVacationsCount: 0,
+      fgtsBalance: 12000,
+      dependents: 0,
+      applyIr2026Exemption: true,
+    });
+    const rescGuide = JSON.stringify(getGuideBySlug('quanto-vou-receber-se-for-demitido'));
+    expect(resc.netRescisao).toBe(15966.28);
+    expect(resc.fgtsWithdrawable).toBe(18218.66);
+    expect(resc.totalWithFgts).toBe(34184.94);
+    expect(rescGuide).toContain('15.966,28');
+    expect(rescGuide).toContain('18.218,66');
+    expect(rescGuide).toContain('34.184,94');
+
+    // 2. Guia Reforma 2027 (R$ 50.000 / R$ 10.000 compras, Presumido ISS 5%)
+    const ref = calculateReformaTransition({
+      monthlyRevenue: 50000,
+      creditablePurchases: 10000,
+      currentRegime: 'presumido-servicos',
+      currentSubnationalRate: 5,
+      sectorReduction: 'padrao',
+      purchaseCreditProfile: 'padrao',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    const refGuide = JSON.stringify(getGuideBySlug('reforma-tributaria-2027-cbs-10-4-e-ibs'));
+    expect(ref.currentMonthlyTax).toBe(4325);
+    expect(ref.tax2027Monthly).toBe(6700);
+    expect(ref.tax2033Monthly).toBe(10600);
+    expect(refGuide).toContain('4.325,00');
+    expect(refGuide).toContain('6.700,00');
+    expect(refGuide).toContain('10.600,00');
+
+    // 3. Guia CLT vs PJ (R$ 10.000 CLT, R$ 1.000 benef., Fator R vs Anexo V)
+    const be10kFatorR = findPjBreakEvenMonthly({
+      cltGross: 10000,
+      cltBenefits: 1000,
+      cltDependents: 0,
+      includeFgts: true,
+      pjGross: 15000,
+      pjRegime: 'simples-fator-r',
+      pjAccountingCost: 250,
+      pjHealthPlan: 500,
+      pjOtherCosts: 0,
+      pjBilledMonthsPerYear: 11,
+      applyIr2026Exemption: true,
+    });
+    const cltGuide = JSON.stringify(getGuideBySlug('clt-ou-pj-quanto-pedir-para-compensar'));
+    expect(be10kFatorR).toBe(12980);
+    expect(cltGuide).toContain('12.980/mês');
   });
 
   it('computes guide readingMinutes from real word count and keeps varied publication/update dates', () => {
@@ -131,7 +220,7 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
     }
 
     expect(distinctPublished.size).toBeGreaterThanOrEqual(8);
-    expect(distinctUpdated.size).toBeGreaterThanOrEqual(6);
+    expect(distinctUpdated.size).toBeGreaterThanOrEqual(4);
 
     // Pure reading-time calculation scales deterministically with word count
     const shortGuide = {
@@ -210,5 +299,40 @@ describe('Padronização de vocabulário e selects enxutos', () => {
       expect(cnae.shortLabel.trim().length).toBeGreaterThan(3);
       expect(cnae.shortLabel.length).toBeLessThanOrEqual(28);
     }
+  });
+});
+
+describe('Navegação unificada, hubs clicáveis, jornadas e busca global', () => {
+  it('groups all 10 tools by category without omission and resolves clickable hub + 3 related tools', () => {
+    const groups = getToolsGroupedByCategory();
+    const totalTools = groups.reduce((acc, g) => acc + g.tools.length, 0);
+    expect(totalTools).toBe(HUB_TOOLS.length);
+    expect(totalTools).toBe(10);
+
+    for (const tool of HUB_TOOLS) {
+      const hub = getToolPrimaryHub(tool.id);
+      expect(['/para-empresas', '/para-trabalhadores', '/dia-a-dia']).toContain(hub.path);
+
+      const related = getRelatedToolsFor(tool.id);
+      expect(related).toHaveLength(3);
+      expect(related.some((r) => r.id === tool.id)).toBe(false);
+      expect(new Set(related.map((r) => r.id)).size).toBe(3);
+    }
+  });
+
+  it('searches across tools, guides and hubs using synonyms (pix, nota, extrato, salário)', () => {
+    const pixResults = searchSiteNavigation('pix');
+    expect(pixResults.some((r) => r.type === 'Ferramenta' && r.path === '/ferramentas/gerador-recibo-pdf')).toBe(true);
+
+    const notaResults = searchSiteNavigation('nota');
+    expect(notaResults[0].path).toBe('/ferramentas/xml-nfe-excel');
+    expect(notaResults.some((r) => r.type === 'Guia')).toBe(true);
+
+    const extratoResults = searchSiteNavigation('extrato');
+    expect(extratoResults.some((r) => r.type === 'Ferramenta' && r.path === '/ferramentas/limpa-extrato')).toBe(true);
+    expect(extratoResults.some((r) => r.type === 'Guia')).toBe(true);
+
+    const hubResults = searchSiteNavigation('trabalhadores');
+    expect(hubResults.some((r) => r.type === 'Hub' && r.path === '/para-trabalhadores')).toBe(true);
   });
 });

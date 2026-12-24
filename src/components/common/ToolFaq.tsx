@@ -1,5 +1,6 @@
 import { ChevronDown, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
+import { SectionAnchorButton } from './PageToc';
 
 export interface FaqEntry {
   question: string;
@@ -7,29 +8,32 @@ export interface FaqEntry {
 }
 
 interface ToolFaqProps {
+  id?: string;
   title?: string;
   subtitle?: string;
   items: FaqEntry[];
 }
 
 export function ToolFaq({
+  id = 'faq',
   title = 'Perguntas frequentes',
-  subtitle = 'Privacidade, funcionamento e compatibilidade.',
+  subtitle = 'Dúvidas práticas sobre regras, uso e resultados.',
   items,
 }: ToolFaqProps) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   return (
-    <section className="mx-auto max-w-4xl py-10">
+    <section id={id} className="mx-auto max-w-4xl scroll-mt-24 py-10">
       <div className="mb-6 text-center">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
           <HelpCircle className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
           Dúvidas frequentes
         </div>
-        <h2 className="mt-2.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-          {title}
+        <h2 className="mt-2.5 inline-flex items-center justify-center text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+          <span>{title}</span>
+          <SectionAnchorButton id={id} label={title} />
         </h2>
-        <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>
+        {subtitle && <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>}
       </div>
 
       <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">

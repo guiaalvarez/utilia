@@ -9,7 +9,7 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
 import { AudienceHubPage } from './pages/AudienceHubPage';
 import { ContatoPage } from './pages/ContatoPage';
@@ -134,8 +134,11 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
   }
 }
 
+const scrollPositions = new Map<string, number>();
+
 function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { key, pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
 
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
@@ -143,7 +146,29 @@ function ScrollToTop() {
     }
   }, []);
 
+  // Salva continuamente a posição de scroll desta entrada de histórico
   useEffect(() => {
+    const saveScroll = () => {
+      scrollPositions.set(key, window.scrollY);
+    };
+    window.addEventListener('scroll', saveScroll, { passive: true });
+    return () => {
+      scrollPositions.set(key, window.scrollY);
+      window.removeEventListener('scroll', saveScroll);
+    };
+  }, [key]);
+
+  useEffect(() => {
+    if (navigationType === 'POP') {
+      const savedY = scrollPositions.get(key);
+      if (typeof savedY === 'number') {
+        window.requestAnimationFrame(() => {
+          window.scrollTo(0, savedY);
+        });
+        return;
+      }
+    }
+
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
@@ -151,10 +176,11 @@ function ScrollToTop() {
         return;
       }
     }
+
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-  }, [pathname, hash]);
+  }, [key, pathname, hash, navigationType]);
 
   return null;
 }
@@ -224,7 +250,6 @@ export default function App() {
       <ScrollToTop />
       <RouteErrorBoundary resetKey={location.pathname}>
         <Suspense
-          key={location.pathname}
           fallback={<PageFallback onVisibilityChange={setIsRouteLoading} />}
         >
           <Routes location={location}>
