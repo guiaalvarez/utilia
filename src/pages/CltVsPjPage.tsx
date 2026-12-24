@@ -20,6 +20,7 @@ import { ToolHeader } from '../components/common/ToolHeader';
 import { BreakEvenChart } from '../components/tributario/BreakEvenChart';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
   calculateNetSalary,
@@ -166,12 +167,10 @@ export function CltVsPjPage() {
             'Simulado em https://useutilia.com.br/ferramentas/clt-vs-pj',
           ];
 
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+    const ok = await copyToClipboard(lines.join('\n'));
+    if (ok) {
       setCopiedSummary(true);
       window.setTimeout(() => setCopiedSummary(false), 2500);
-    } catch {
-      // Clipboard API unavailable
     }
   };
 
@@ -322,8 +321,16 @@ export function CltVsPjPage() {
                   <div className="mt-4 flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2.5 text-xs font-medium text-amber-200 border border-amber-400/30">
                     <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
                     <span>
-                      Atenção: este faturamento anual ultrapassa o limite atual do MEI (R$ 81.000/ano).
+                      Atenção: este faturamento anual ultrapassa o teto do MEI (R$ 81.000/ano).
                       Considere simular no Simples Nacional (Anexo III ou Fator R).
+                    </span>
+                  </div>
+                )}
+                {comparison.pj.simplesLimitExceeded && (
+                  <div className="mt-4 flex items-center gap-2 rounded-xl bg-amber-500/20 px-4 py-2.5 text-xs font-medium text-amber-200 border border-amber-400/30">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+                    <span>
+                      Atenção: este faturamento anual ({formatBRL(comparisonInput.pjGross * comparisonInput.pjBilledMonthsPerYear)}/ano) ultrapassa o teto legal do Simples Nacional (R$ 4,8 milhões/ano). Simule no Lucro Presumido ou consulte um contador.
                     </span>
                   </div>
                 )}

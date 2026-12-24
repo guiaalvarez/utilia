@@ -480,7 +480,7 @@ export function JurosCompostosPage() {
           </div>
 
           {/* Resultados + Gráfico */}
-          <div className="space-y-5 lg:col-span-7">
+          <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
             <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
               {!simReady ? (
                 <div className="py-2">

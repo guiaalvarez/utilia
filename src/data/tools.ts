@@ -25,7 +25,7 @@ export const HUB_TOOLS: HubTool[] = [
     slug: 'reforma-tributaria',
     path: '/ferramentas/reforma-tributaria',
     name: 'Simulador Reforma Tributária 2027',
-    shortName: 'Reforma 2027',
+    shortName: 'Reforma Tributária',
     tagline: 'Transição CBS/IBS (2027–2033) e Simples Híbrido',
     description:
       'Simule o impacto da extinção de PIS/COFINS e entrada de CBS e IBS (LC 214/2025), compare Simples Nacional Por Dentro × Híbrido (B2B) e veja o efeito do Split Payment no caixa.',
@@ -41,7 +41,7 @@ export const HUB_TOOLS: HubTool[] = [
     slug: 'limpa-extrato',
     path: '/ferramentas/limpa-extrato',
     name: 'LimpaExtrato — OFX e CSV para Excel',
-    shortName: 'OFX / CSV',
+    shortName: 'LimpaExtrato',
     tagline: 'Converta, limpe e categorize extratos bancários',
     description:
       'Transforme extratos OFX (SGML/ISO-8859-1 e XML) e CSV em planilhas Excel (.xlsx) limpas, com gráficos na tela e regras próprias salvas no navegador.',
@@ -56,7 +56,7 @@ export const HUB_TOOLS: HubTool[] = [
     slug: 'xml-nfe-excel',
     path: '/ferramentas/xml-nfe-excel',
     name: 'XML de NF-e para Excel',
-    shortName: 'XML NF-e',
+    shortName: 'XML de NF-e',
     tagline: 'Extraia notas fiscais e itens em lote para .xlsx',
     description:
       'Selecione XMLs ou lotes .zip de NF-e/NFC-e e gere Excel com 4 abas: notas, itens (NCM/CFOP), resumo por fornecedor, resumo por CFOP e tributos (ICMS, PIS, COFINS, CBS e IBS).',

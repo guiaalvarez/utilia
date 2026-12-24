@@ -9,6 +9,7 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { calculateFeriasClt } from '../utils/tributario/ferias';
 import { calculateVacationSchedule } from '../utils/tributario/feriasSchedule';
@@ -97,12 +98,10 @@ export function FeriasCltPage() {
       'Simulado em https://useutilia.com.br/ferramentas/ferias-clt',
     ].filter(Boolean);
 
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+    const ok = await copyToClipboard(lines.join('\n'));
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Clipboard API unavailable
     }
   };
 
@@ -119,14 +118,31 @@ export function FeriasCltPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Formulário */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
-            <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
-                <Sun className="h-5 w-5" />
+            <div className="mb-5 flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+                  <Sun className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Dados das férias</h2>
+                  <p className="text-xs text-slate-600">Valores iniciais de exemplo — edite livremente</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900">Dados das férias</h2>
-                <p className="text-xs text-slate-500">Atualização automática em tempo real</p>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (grossSalary) {
+                    setGrossSalary('');
+                    setAverageExtras('');
+                  } else {
+                    setGrossSalary('4800,00');
+                    setAverageExtras('0,00');
+                  }
+                }}
+                className="shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+              >
+                {grossSalary ? 'Limpar' : 'Usar exemplo'}
+              </button>
             </div>
 
             <div className="space-y-4">
@@ -238,7 +254,7 @@ export function FeriasCltPage() {
           </div>
 
           {/* Resultado */}
-          <div className="space-y-5 lg:col-span-7">
+          <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
             <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
               {grossError ? (
                 <div className="py-2">

@@ -697,7 +697,7 @@ export function GeradorReciboPage() {
           </div>
 
           {/* Pré-visualização ao vivo + Ação PDF */}
-          <div className="flex flex-col justify-between space-y-5 lg:col-span-6">
+          <div className="flex flex-col justify-between space-y-5 lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               {/* Cabeçalho visual do recibo */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-6 py-4 text-white">

@@ -201,6 +201,7 @@ export function ReformaTributariaPage() {
   const [activePresetId, setActivePresetId] = useState<string | null>('servicos-b2b');
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedTimelineYear, setSelectedTimelineYear] = useState<number>(2027);
 
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -722,7 +723,7 @@ export function ReformaTributariaPage() {
             </div>
 
             {/* Resultados Transição */}
-            <div className="space-y-5 lg:col-span-7">
+            <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
               <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
                 {!transitionReady ? (
                   <div className="py-2">
@@ -967,10 +968,10 @@ export function ReformaTributariaPage() {
           {/* Cronograma ano a ano 2026-2033 em largura total (sem corte no desktop) */}
           {transitionReady && (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 sm:px-5">
                 <span>Cronograma Financeiro da Transição (2026 → 2033)</span>
-                <span className="text-[11px] font-normal normal-case text-slate-500 md:hidden">
-                  ← deslize →
+                <span className="text-[11px] font-normal normal-case text-slate-600">
+                  Ano em destaque: <strong className="text-emerald-700">{selectedTimelineYear}</strong> (clique em um ano para destacar)
                 </span>
               </div>
               <div className="overflow-x-auto">
@@ -986,41 +987,64 @@ export function ReformaTributariaPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {transition.timeline.map((row) => (
-                      <tr
-                        key={row.year}
-                        className={row.year === 2027 ? 'bg-amber-50/50' : 'hover:bg-slate-50/60'}
-                      >
-                        <td className="px-5 py-2.5">
-                          <span className="font-bold text-slate-900 tabular-nums">{row.year}</span>
-                          <span className="block text-[11px] text-slate-600">{row.phase}</span>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
-                          {formatBRL(row.legacyTax)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
-                          {formatBRL(row.cbsTax)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
-                          {formatBRL(row.ibsTax)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
-                          {formatBRL(row.totalTax)}
-                        </td>
-                        <td
-                          className={`whitespace-nowrap px-5 py-2.5 text-right font-semibold tabular-nums ${
-                            row.diffVsCurrent > 0
-                              ? 'text-rose-600'
-                              : row.diffVsCurrent < 0
-                                ? 'text-emerald-700'
-                                : 'text-slate-600'
+                    {transition.timeline.map((row) => {
+                      const isSelected = row.year === selectedTimelineYear;
+                      const isCurrent = row.year === 2026;
+                      return (
+                        <tr
+                          key={row.year}
+                          onClick={() => setSelectedTimelineYear(row.year)}
+                          className={`cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'bg-emerald-50/80 ring-1 ring-inset ring-emerald-300'
+                              : isCurrent
+                                ? 'bg-slate-50/80 hover:bg-slate-100/70'
+                                : 'hover:bg-slate-50/60'
                           }`}
                         >
-                          {row.diffVsCurrent > 0 ? '+' : ''}
-                          {formatBRL(row.diffVsCurrent)}
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="px-5 py-2.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-900 tabular-nums">{row.year}</span>
+                              {isCurrent && (
+                                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                  Atual
+                                </span>
+                              )}
+                              {isSelected && (
+                                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  Selecionado
+                                </span>
+                              )}
+                            </div>
+                            <span className="block text-[11px] text-slate-600">{row.phase}</span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                            {formatBRL(row.legacyTax)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                            {formatBRL(row.cbsTax)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                            {formatBRL(row.ibsTax)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
+                            {formatBRL(row.totalTax)}
+                          </td>
+                          <td
+                            className={`whitespace-nowrap px-5 py-2.5 text-right font-semibold tabular-nums ${
+                              row.diffVsCurrent > 0
+                                ? 'text-rose-600'
+                                : row.diffVsCurrent < 0
+                                  ? 'text-emerald-700'
+                                  : 'text-slate-600'
+                            }`}
+                          >
+                            {row.diffVsCurrent > 0 ? '+' : ''}
+                            {formatBRL(row.diffVsCurrent)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

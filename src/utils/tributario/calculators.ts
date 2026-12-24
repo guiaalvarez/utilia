@@ -68,6 +68,7 @@ export interface CltVsPjResult {
     monthlyEquivalentAnnualized: number;
     totalAnnualNet: number;
     meiLimitExceeded: boolean;
+    simplesLimitExceeded: boolean;
   };
   winner: 'CLT' | 'PJ' | 'EMPATE';
   monthlyDiff: number;
@@ -263,6 +264,11 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   let inssProLabore = 0;
   let irrfProLabore = 0;
   const meiLimitExceeded = input.pjRegime === 'mei' && annualRevenue > 81000;
+  const simplesLimitExceeded =
+    (input.pjRegime === 'simples-anexo-3' ||
+      input.pjRegime === 'simples-fator-r' ||
+      input.pjRegime === 'simples-anexo-5') &&
+    annualRevenue > 4_800_000;
 
   if (input.pjRegime === 'mei') {
     taxAmount = 86.05; // DAS MEI serviços 2026 (R$ 81,05 INSS + R$ 5,00 ISS)
@@ -352,6 +358,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       monthlyEquivalentAnnualized,
       totalAnnualNet,
       meiLimitExceeded,
+      simplesLimitExceeded,
     },
     winner,
     monthlyDiff,

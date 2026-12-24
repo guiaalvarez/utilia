@@ -132,6 +132,7 @@ export interface SeguroDesempregoResult {
   eligible: boolean;
   reasonIfIneligible: string | null;
   installments: number;
+  installmentsReason: string;
   installmentAmount: number;
   totalEstimated: number;
   bracketLabel: string;
@@ -158,6 +159,7 @@ export function calculateSeguroDesemprego2026(input: {
   const req = input.requestNumber;
 
   let installments = 0;
+  let installmentsReason = '';
   let reasonIfIneligible: string | null = null;
 
   if (req === 1) {
@@ -165,28 +167,36 @@ export function calculateSeguroDesemprego2026(input: {
       reasonIfIneligible = 'Na 1ª solicitação, a lei exige no mínimo 12 meses trabalhados nos últimos 18 meses.';
     } else if (months < 24) {
       installments = 4;
+      installmentsReason = `4 parcelas: 1ª solicitação com 12 a 23 meses trabalhados (${months} meses informados).`;
     } else {
       installments = 5;
+      installmentsReason = `5 parcelas: 1ª solicitação com 24 meses ou mais trabalhados (${months} meses informados).`;
     }
   } else if (req === 2) {
     if (months < 9) {
       reasonIfIneligible = 'Na 2ª solicitação, a lei exige no mínimo 9 meses trabalhados nos últimos 12 meses.';
     } else if (months < 12) {
       installments = 3;
+      installmentsReason = `3 parcelas: 2ª solicitação com 9 a 11 meses trabalhados (${months} meses informados).`;
     } else if (months < 24) {
       installments = 4;
+      installmentsReason = `4 parcelas: 2ª solicitação com 12 a 23 meses trabalhados (${months} meses informados).`;
     } else {
       installments = 5;
+      installmentsReason = `5 parcelas: 2ª solicitação com 24 meses ou mais trabalhados (${months} meses informados).`;
     }
   } else {
     if (months < 6) {
       reasonIfIneligible = 'A partir da 3ª solicitação, a lei exige no mínimo 6 meses trabalhados imediatamente antes da dispensa.';
     } else if (months < 12) {
       installments = 3;
+      installmentsReason = `3 parcelas: 3ª+ solicitação com 6 a 11 meses trabalhados (${months} meses informados).`;
     } else if (months < 24) {
       installments = 4;
+      installmentsReason = `4 parcelas: 3ª+ solicitação com 12 a 23 meses trabalhados (${months} meses informados).`;
     } else {
       installments = 5;
+      installmentsReason = `5 parcelas: 3ª+ solicitação com 24 meses ou mais trabalhados (${months} meses informados).`;
     }
   }
 
@@ -195,6 +205,7 @@ export function calculateSeguroDesemprego2026(input: {
       eligible: false,
       reasonIfIneligible: reasonIfIneligible ?? 'Informe um salário maior que zero.',
       installments: 0,
+      installmentsReason: '',
       installmentAmount: 0,
       totalEstimated: 0,
       bracketLabel: '—',
@@ -224,6 +235,7 @@ export function calculateSeguroDesemprego2026(input: {
     eligible: true,
     reasonIfIneligible: null,
     installments,
+    installmentsReason,
     installmentAmount,
     totalEstimated: round2(installmentAmount * installments),
     bracketLabel,

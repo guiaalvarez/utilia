@@ -1,6 +1,6 @@
-import { ChevronDown, LayoutGrid, Menu, X } from 'lucide-react';
-import { ReactNode, useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ChevronDown, LayoutGrid, Menu, Search, X } from 'lucide-react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { SITE_MAINTAINER } from '../../data/siteConfig';
 import { HUB_TOOLS } from '../../data/tools';
 import { recordRecentTool } from '../../utils/userPreferences';
@@ -13,7 +13,11 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [navQuery, setNavQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const year = new Date().getFullYear();
 
   useEffect(() => {
@@ -21,7 +25,33 @@ export function Layout({ children }: LayoutProps) {
     if (matched) {
       recordRecentTool(matched.id);
     }
+    setSearchOpen(false);
+    setNavQuery('');
+    setMobileOpen(false);
+    setMoreOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (searchOpen) {
+      window.setTimeout(() => searchInputRef.current?.focus(), 20);
+    }
+  }, [searchOpen]);
+
+  const navSearchResults = useMemo(() => {
+    const q = navQuery
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (!q) return HUB_TOOLS;
+    return HUB_TOOLS.filter((tool) =>
+      `${tool.name} ${tool.shortName} ${tool.category} ${tool.keywords.join(' ')}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .includes(q),
+    );
+  }, [navQuery]);
 
   const primaryIds = ['reforma-tributaria', 'xml-nfe-excel', 'clt-vs-pj', 'limpa-extrato'];
   const primaryTools = primaryIds
@@ -89,7 +119,7 @@ export function Layout({ children }: LayoutProps) {
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 {moreOpen && (
-                  <div className="absolute right-0 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                  <div className="absolute right-0 mt-1.5 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
                     {overflowTools.map((tool) => {
                       const isActive = location.pathname === tool.path;
                       return (
@@ -112,6 +142,76 @@ export function Layout({ children }: LayoutProps) {
                 )}
               </div>
             )}
+
+            {/* Busca rápida no menu */}
+            <div className="relative ml-1">
+              <button
+                type="button"
+                onClick={() => setSearchOpen((v) => !v)}
+                aria-label="Buscar ferramenta"
+                aria-expanded={searchOpen}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Buscar</span>
+              </button>
+              {searchOpen && (
+                <div className="absolute right-0 mt-1.5 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                  <div className="relative">
+                    <label htmlFor="header-tool-search" className="sr-only">
+                      Buscar qualquer ferramenta da Utilia
+                    </label>
+                    <Search
+                      className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={searchInputRef}
+                      id="header-tool-search"
+                      type="text"
+                      value={navQuery}
+                      onChange={(e) => setNavQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setSearchOpen(false);
+                        if (e.key === 'Enter' && navSearchResults.length > 0) {
+                          navigate(navSearchResults[0].path);
+                          setSearchOpen(false);
+                        }
+                      }}
+                      placeholder="Ir para ferramenta (OFX, NF-e, CLT...)"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-8 pl-8 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSearchOpen(false)}
+                      aria-label="Fechar busca rápida"
+                      className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-1 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <ul className="mt-2 max-h-64 space-y-0.5 overflow-y-auto">
+                    {navSearchResults.length === 0 ? (
+                      <li className="px-3 py-3 text-center text-xs text-slate-500">
+                        Nenhuma ferramenta encontrada.
+                      </li>
+                    ) : (
+                      navSearchResults.map((tool) => (
+                        <li key={tool.id}>
+                          <Link
+                            to={tool.path}
+                            onClick={() => setSearchOpen(false)}
+                            className="flex items-center justify-between rounded-lg px-3 py-2 text-xs hover:bg-emerald-50"
+                          >
+                            <span className="font-semibold text-slate-900">{tool.name}</span>
+                          </Link>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </div>
+              )}
+            </div>
           </nav>
 
           <div className="flex items-center gap-2 lg:hidden">
@@ -300,20 +400,9 @@ export function Layout({ children }: LayoutProps) {
 
           <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-600 sm:flex-row">
             <span>{`© ${year} ${SITE_MAINTAINER}. Todos os direitos reservados.`}</span>
-            <div className="flex items-center gap-4">
-              <Link to="/metodologia" className="hover:text-slate-900 hover:underline">
-                Metodologia
-              </Link>
-              <Link to="/privacidade" className="hover:text-slate-900 hover:underline">
-                Privacidade
-              </Link>
-              <Link to="/termos" className="hover:text-slate-900 hover:underline">
-                Termos
-              </Link>
-              <Link to="/contato" className="hover:text-slate-900 hover:underline">
-                Contato
-              </Link>
-            </div>
+            <span className="text-slate-500">
+              Processamento 100% no navegador • Sem cadastro
+            </span>
           </div>
         </div>
       </footer>

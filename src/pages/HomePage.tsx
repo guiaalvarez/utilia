@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Search, Star, Trash2, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Search, Star, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdSlot } from '../components/common/AdSlot';
@@ -44,6 +44,12 @@ export function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState<'Todas' | ToolCategory>('Todas');
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavorites());
   const [recentIds, setRecentIds] = useState<string[]>(() => loadRecents());
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((c) => (c === msg ? null : c)), 2600);
+  };
 
   const favoriteTools = useMemo(
     () =>
@@ -63,7 +69,16 @@ export function HomePage() {
   );
 
   const handleToggleFavorite = (toolId: string) => {
+    const wasFav = favoriteIds.includes(toolId);
+    const tool = HUB_TOOLS.find((t) => t.id === toolId);
     setFavoriteIds(toggleFavoriteTool(toolId));
+    if (tool) {
+      showToast(
+        wasFav
+          ? `${tool.shortName} removido dos favoritos.`
+          : `${tool.shortName} salvo nos favoritos neste navegador.`,
+      );
+    }
   };
 
   const handleRemoveRecent = (toolId: string) => {
@@ -96,6 +111,16 @@ export function HomePage() {
 
   return (
     <div className="pb-6">
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 bottom-5 z-50 flex items-center gap-2 rounded-xl border border-emerald-200 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+          <span>{toast}</span>
+        </div>
+      )}
       {/* Hero compacto com público claro + CTA único */}
       <section className="pt-8 pb-6 sm:pt-10 sm:pb-7">
         <div className="mx-auto max-w-5xl">

@@ -624,19 +624,26 @@ export function PdfPrivadoPage() {
             </div>
 
             <div className="mt-5 space-y-3">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="pdf-split-range" className="block text-xs font-semibold text-slate-700">
                 Páginas ou intervalos a extrair (total disponível: 1 a {splitFile.pageCount})
               </label>
               <input
+                id="pdf-split-range"
                 type="text"
                 value={rangeSpec}
+                aria-invalid={Boolean(rangePreview && !rangePreview.ok)}
                 onChange={(e) => setRangeSpec(e.target.value)}
                 placeholder="Ex.: 1-2, 3"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none ${
+                  rangePreview && !rangePreview.ok
+                    ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                    : 'border-slate-200 focus:border-emerald-500'
+                }`}
               />
 
               {rangePreview && (
                 <p
+                  role={rangePreview.ok ? 'status' : 'alert'}
                   className={`text-xs font-medium ${
                     rangePreview.ok ? 'text-emerald-700' : 'text-rose-600'
                   }`}
@@ -785,12 +792,18 @@ export function PdfPrivadoPage() {
                       id="pdf-rotate-range"
                       type="text"
                       value={rotateRange}
+                      aria-invalid={Boolean(rotateRangePreview && !rotateRangePreview.ok)}
                       onChange={(e) => setRotateRange(e.target.value)}
                       placeholder="Ex.: 1, 3-5"
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none ${
+                        rotateRangePreview && !rotateRangePreview.ok
+                          ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                          : 'border-slate-200 focus:border-emerald-500'
+                      }`}
                     />
                     {rotateRangePreview && (
                       <p
+                        role={rotateRangePreview.ok ? 'status' : 'alert'}
                         className={`mt-1 text-xs font-medium ${
                           rotateRangePreview.ok ? 'text-emerald-700' : 'text-rose-600'
                         }`}

@@ -301,9 +301,14 @@ export function XmlNfePage() {
                   </p>
                 </div>
               </div>
-              <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                Selecionar XML / ZIP
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 tabular-nums">
+                  {invoices.length}/200 arquivos
+                </span>
+                <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  Selecionar XML / ZIP
+                </span>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col items-center text-center">
@@ -361,7 +366,9 @@ export function XmlNfePage() {
                 <ReceiptText className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.count}</p>
-              <p className="mt-1 text-xs text-slate-400">Arquivos XML válidos</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {invoices.length}/200 arquivos carregados
+              </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

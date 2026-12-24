@@ -18,6 +18,7 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import {
   calculateRescisaoClt,
@@ -142,12 +143,10 @@ export function RescisaoCltPage() {
         : '• Saque FGTS: não aplicável neste motivo',
       'Simulado em https://useutilia.com.br/ferramentas/rescisao-clt',
     ];
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+    const ok = await copyToClipboard(lines.join('\n'));
+    if (ok) {
       setCopiedSummary(true);
       window.setTimeout(() => setCopiedSummary(false), 2500);
-    } catch {
-      // Clipboard API unavailable
     }
   };
 
@@ -378,7 +377,7 @@ export function RescisaoCltPage() {
           </div>
 
           {/* Resultado */}
-          <div className="space-y-5 lg:col-span-7">
+          <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
             {result.datesInverted && (
               <div
                 role="alert"
@@ -616,6 +615,9 @@ export function RescisaoCltPage() {
                         </p>
                       </div>
                     </div>
+                    <p className="text-[11px] leading-relaxed text-slate-700">
+                      <strong>Regra de parcelas (Lei nº 7.998/1990):</strong> {seguroEstimate.installmentsReason}
+                    </p>
                     <p className="text-[11px] leading-relaxed text-slate-600">
                       <strong>Enquadramento:</strong> {seguroEstimate.bracketLabel}. Piso de R$ 1.621,00 e teto de R$ 2.518,65 (MTE/CODEFAT, vigência 11/01/2026). Requer cumprimento dos requisitos legais (como não possuir renda própria de CNPJ ativo).
                     </p>
