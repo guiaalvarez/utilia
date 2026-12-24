@@ -30,8 +30,8 @@ const HOME_FAQ = [
     a: 'Totalmente gratuitas e sem necessidade de criar conta ou cadastrar cartão. O projeto é mantido por espaços discretos de publicidade que não atrapalham o uso.',
   },
   {
-    q: 'Os arquivos Excel (.xlsx) e CSV funcionam no Excel em português?',
-    a: 'Sim. As planilhas .xlsx já saem formatadas em Reais (R$) com largura automática e filtro, e os arquivos CSV usam UTF-8 com BOM, ponto e vírgula (;) e vírgula decimal para abrir perfeitamente no Excel do Brasil.',
+    q: 'Qual a vantagem das planilhas geradas pela Utilia?',
+    a: 'Você economiza o trabalho braçal de limpar e formatar arquivos no Excel. Tanto o .xlsx quanto o CSV já saem no padrão brasileiro — com acentos corretos, datas e valores em R$ prontos para fórmulas, filtros ativos e abas de resumo para análise financeira ou contábil.',
   },
 ];
 

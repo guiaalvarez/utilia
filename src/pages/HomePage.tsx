@@ -26,9 +26,9 @@ const HOME_FAQ: FaqEntry[] = [
       'Utilizamos as tabelas oficiais de 2026: INSS progressivo (Portaria Interministerial MPS/MF nº 13/2026 — salário mínimo R$ 1.621,00 e teto R$ 8.475,55), IRRF com isenção até R$ 5.000/mês e redução gradual até R$ 7.350/mês (Lei nº 15.270/2025), Simples Nacional (LC nº 123/2006) e regras da CLT.',
   },
   {
-    question: 'Os arquivos Excel (.xlsx) e CSV funcionam no Excel em português?',
+    question: 'Qual a vantagem das planilhas geradas pela Utilia?',
     answer:
-      'Sim. As planilhas .xlsx já saem formatadas em Reais (R$) com largura automática e filtro, e os arquivos CSV usam UTF-8 com BOM, ponto e vírgula (;) e vírgula decimal para abrir corretamente no Excel do Brasil.',
+      'Você economiza o trabalho braçal de limpar e formatar arquivos no Excel. Tanto o .xlsx quanto o CSV já saem no padrão brasileiro — com acentos corretos, datas e valores em R$ prontos para fórmulas, filtros ativos e abas de resumo para análise financeira ou contábil.',
   },
 ];
 
