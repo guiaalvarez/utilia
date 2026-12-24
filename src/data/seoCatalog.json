@@ -1,0 +1,312 @@
+{
+  "homeFaq": [
+    {
+      "question": "Como funciona o processamento local das ferramentas?",
+      "answer": "Extratos OFX/OFC/CSV, XMLs de NF-e, PDFs e valores inseridos nas calculadoras são processados em JavaScript na memória do seu próprio navegador, sem upload para servidores. Coletamos apenas métricas anônimas e agregadas de acesso de página (Vercel Web Analytics, sem cookies pessoais), conforme detalhado na Política de Privacidade."
+    },
+    {
+      "question": "As calculadoras trabalhistas usam quais tabelas oficiais?",
+      "answer": "Utilizamos as tabelas oficiais de 2026: INSS progressivo (Portaria Interministerial MPS/MF nº 13/2026 — salário mínimo R$ 1.621,00 e teto R$ 8.475,55), IRRF com isenção até R$ 5.000/mês e redução gradual até R$ 7.350/mês (Lei nº 15.270/2025), Seguro-Desemprego 2026 (MTE/CODEFAT), Simples Nacional (LC nº 123/2006) e regras da CLT."
+    },
+    {
+      "question": "Qual a vantagem das planilhas geradas pela Utilia?",
+      "answer": "Você economiza o trabalho braçal de limpar e formatar arquivos no Excel. Tanto o .xlsx quanto o CSV já saem no padrão brasileiro — com acentos corretos, datas e valores em R$ prontos para fórmulas, filtros ativos e abas de resumo para análise financeira ou contábil."
+    }
+  ],
+  "tools": [
+    {
+      "id": "reforma-tributaria",
+      "slug": "reforma-tributaria",
+      "path": "/ferramentas/reforma-tributaria",
+      "name": "Simulador Reforma Tributária 2027",
+      "shortName": "Reforma Tributária",
+      "tagline": "Transição CBS/IBS (2027–2033), CNAE e Simples Híbrido",
+      "description": "Simule a transição da Reforma Tributária (CBS de referência 10,5%, efetiva 10,4% em 2027–2028 + IBS inicial 0,1%) por CNAE, compare regimes, avalie o Simples Híbrido (B2B) e salve cenários de clientes.",
+      "category": "Reforma 2027",
+      "schemaCategory": "FinanceApplication",
+      "badge": "Novo • 2027",
+      "keywords": ["Reforma Tributária", "CBS", "IBS", "CNAE", "Simples Híbrido", "Split Payment", "LC 214/2025", "2027"],
+      "seoTitle": "Simulador Reforma Tributária 2027 — CBS (Ref. 10,5% / 10,4% em 2027), IBS e Simples Híbrido | Utilia",
+      "seoDescription": "Simule a Reforma Tributária (Cartilha RFB dez/2026 e LC 214/2025) de 2027 a 2033: CBS de referência 10,5% (efetiva 10,4% em 2027–2028) + IBS inicial 0,1%, CNAE, comparativo de regimes e Simples Híbrido.",
+      "faq": [
+        {
+          "question": "Qual é a alíquota oficial da CBS em 2027 segundo a Receita Federal?",
+          "answer": "Segundo a cartilha oficial da Receita Federal (18/12/2026), a alíquota de referência da CBS fixada pelo Senado é de 10,5%. Em 2027 e 2028 ela recebe redução de 0,1 ponto percentual — ficando em 10,4% efetiva — para abrir espaço ao IBS inicial de 0,1% (soma de 10,5%). Já a alíquota plena do IBS em 2033 ainda será calibrada e pode ser editada livremente no simulador (padrão 16,0% para ilustrar o teto de 26,5%)."
+        },
+        {
+          "question": "O MEI muda com a Reforma Tributária em 2027?",
+          "answer": "Não. O Microempreendedor Individual (MEI) permanece no regime simplificado com guia fixa mensal (DAS-MEI) e não recolhe CBS nem IBS por fora. O MEI só passa a se enquadrar nas regras do Simples Nacional Híbrido ou regime regular caso ultrapasse o limite de faturamento e se desenquadre para Microempresa (ME)."
+        },
+        {
+          "question": "O que é o Simples Nacional Híbrido (CBS/IBS por fora) e quando vale a pena?",
+          "answer": "Pela LC nº 214/2025, empresas do Simples Nacional podem optar por recolher CBS e IBS por fora do DAS no regime regular. Isso permite repassar crédito integral de CBS/IBS aos clientes empresas (B2B). Para a comparação ser justa, avalie sempre o cenário preservando sua margem líquida (repassando o IVA por fora na nota B2B)."
+        },
+        {
+          "question": "Por que há um salto maior de carga entre 2032 e 2033?",
+          "answer": "Pelo Art. 128 do ADCT (EC 132/2023) e LC 214/2025, entre 2029 e 2032 o ICMS e o ISS caem 10% ao ano (90%, 80%, 70% e 60%) enquanto o IBS sobe na mesma proporção (10% a 40%). Em 2033 ocorre a extinção dos 60% restantes de ICMS/ISS e a entrada dos 60% finais do IBS de uma só vez."
+        },
+        {
+          "question": "O que acontece quando meus créditos de CBS/IBS superam os débitos?",
+          "answer": "Quando uma empresa tem compras tributadas maiores que as vendas ou vende produtos com alíquota zero/reduzida (como Cesta Básica ou saúde/educação), gera saldo credor de CBS/IBS — que pode ser compensado em meses seguintes ou solicitado para ressarcimento em dinheiro conforme prazos da LC 214/2025."
+        }
+      ]
+    },
+    {
+      "id": "limpa-extrato",
+      "slug": "limpa-extrato",
+      "path": "/ferramentas/limpa-extrato",
+      "name": "LimpaExtrato — OFX e CSV para Excel",
+      "shortName": "LimpaExtrato",
+      "tagline": "Converta, limpe e analise extratos bancários",
+      "description": "Transforme extratos OFX (SGML/ISO-8859-1 e XML) e CSV em planilhas Excel (.xlsx) limpas, com gráficos, regras próprias, detecção de assinaturas, duplicados e transferências próprias.",
+      "category": "Planilhas & Notas",
+      "schemaCategory": "FinanceApplication",
+      "keywords": ["OFX", "OFC", "CSV", "Excel", "Itaú", "Bradesco", "Nubank", "BB", "Santander"],
+      "seoTitle": "LimpaExtrato — Converter OFX e CSV para Excel Grátis | Utilia",
+      "seoDescription": "Converta e limpe extratos bancários OFX e CSV (Itaú, Bradesco, BB, Santander, Nubank e Caixa) em planilhas Excel (.xlsx) com gráficos, regras locais e detecção de assinaturas.",
+      "faq": [
+        {
+          "question": "Quais bancos brasileiros funcionam no LimpaExtrato?",
+          "answer": "Compatível com OFX (SGML/ISO-8859-1 e XML) e CSV de Itaú, Bradesco, Banco do Brasil, Santander, Nubank, Caixa Econômica, Banco Inter, BTG Pactual, C6 Bank, Sicredi e Sicoob."
+        },
+        {
+          "question": "Os acentos e valores ficam corretos no Excel brasileiro?",
+          "answer": "Sim! Detectamos automaticamente UTF-8 vs ISO-8859-1 e separador \",\" vs \";\". O Excel (.xlsx) sai formatado em R$ com aba de resumo, e o CSV sai em UTF-8 com BOM e ponto e vírgula."
+        },
+        {
+          "question": "Posso juntar extratos de vários meses ou contas diferentes?",
+          "answer": "Sim, basta arrastar vários arquivos .ofx e .csv ao mesmo tempo. Tudo é unificado, limpo e categorizado, com detecção de transferências entre contas próprias, duplicados e recorrências."
+        }
+      ]
+    },
+    {
+      "id": "xml-nfe-excel",
+      "slug": "xml-nfe-excel",
+      "path": "/ferramentas/xml-nfe-excel",
+      "name": "XML de NF-e para Excel",
+      "shortName": "XML de NF-e",
+      "tagline": "Extraia e audite lotes de notas fiscais (.xml e .zip)",
+      "description": "Selecione XMLs ou lotes .zip de NF-e/NFC-e, filtre por CFOP/NCM/CST e gere Excel com 6 abas: Notas Fiscais, Itens (com CST/CSOSN), Por Fornecedor, Por CFOP, Resumo Mensal e Auditoria Fiscal.",
+      "category": "Planilhas & Notas",
+      "schemaCategory": "BusinessApplication",
+      "badge": "Lê CBS/IBS",
+      "keywords": ["XML", "ZIP", "NF-e", "NFC-e", "Excel", "NCM", "CFOP", "CST", "ICMS", "CBS", "IBS", "Contabilidade"],
+      "seoTitle": "Converter XML de NF-e para Excel (.xlsx) e Analisador Fiscal (.zip) | Utilia",
+      "seoDescription": "Extraia e audite notas fiscais eletrônicas (XML ou lotes .zip de NF-e/NFC-e) em Excel com 6 abas: notas, itens (NCM, CFOP, CST), fornecedores, CFOP, resumo mensal e auditoria fiscal.",
+      "faq": [
+        {
+          "question": "Quais modelos de nota fiscal XML são suportados?",
+          "answer": "Suporta XML padrão SEFAZ (versões 3.10 e 4.00) de NF-e (modelo 55) e NFC-e (modelo 65), tanto arquivos autorizados (<nfeProc>) quanto XMLs puros (<NFe>), soltos ou compactados dentro de arquivos .zip."
+        },
+        {
+          "question": "Quais abas vêm na planilha Excel gerada?",
+          "answer": "A planilha .xlsx traz 6 abas prontas: \"Notas Fiscais\" (emitente, destinatário, chave, tributos legados e CBS/IBS), \"Itens das Notas\" (produtos com NCM, CFOP e CST/CSOSN), \"Por Fornecedor\" (totais por CNPJ), \"Por CFOP\" (totais por operação), \"Resumo Mensal\" e \"Auditoria Fiscal\" (notas canceladas, duplicidades e divergências)."
+        },
+        {
+          "question": "Posso enviar um arquivo .zip com dezenas ou centenas de XMLs?",
+          "answer": "Sim! O .zip é descompactado 100% na memória do seu navegador (sem upload). Por segurança e fluidez, o limite é de até 200 XMLs por lote (até 5 MB por XML, 25 MB por .zip e 40 MB descompactados)."
+        }
+      ]
+    },
+    {
+      "id": "clt-vs-pj",
+      "slug": "clt-vs-pj",
+      "path": "/ferramentas/clt-vs-pj",
+      "name": "CLT vs PJ & Salário Líquido",
+      "shortName": "CLT vs PJ",
+      "tagline": "Compare regimes, descubra qual proposta PJ pedir e calcule INSS + IRRF",
+      "description": "Compare CLT vs PJ (Simples Nacional Anexo III, V, Fator R e MEI), descubra qual proposta PJ pedir em 3 cenários (otimista, provável e conservador) e calcule seu salário líquido 2026.",
+      "category": "Tributário & Renda",
+      "schemaCategory": "FinanceApplication",
+      "badge": "Tabelas 2026",
+      "keywords": ["CLT", "PJ", "Proposta PJ", "Simples Nacional", "Fator R", "MEI", "INSS", "IRRF", "Salário Líquido"],
+      "seoTitle": "Calculadora CLT vs PJ, Proposta PJ Ideal e Salário Líquido 2026 | Utilia",
+      "seoDescription": "Compare CLT vs PJ com Simples Nacional (Anexo III, V e Fator R), MEI, FGTS, 13º, férias, gráfico do ponto de equilíbrio e calculadora de proposta PJ ideal em 3 cenários.",
+      "faq": [
+        {
+          "question": "Como funciona o Fator R no Simples Nacional para PJ?",
+          "answer": "Atividades intelectuais (como TI, engenharia, consultoria e marketing) normalmente pagam Anexo V (a partir de 15,5%). Porém, se o pró-labore for igual ou superior a 28% do faturamento bruto, a empresa pode tributar pelo Anexo III (a partir de 6%), reduzindo bastante o imposto."
+        },
+        {
+          "question": "A calculadora considera a isenção de IRRF até R$ 5.000 em 2026?",
+          "answer": "Sim! Por padrão ativamos o redutor adicional de IRRF vigente em 2026 (isenção total para salários até R$ 5.000/mês e redução gradual até R$ 7.350/mês), além de escolher automaticamente entre desconto simplificado ou deduções legais (INSS + dependentes)."
+        },
+        {
+          "question": "Por que o comparador pergunta se o PJ fatura 11 ou 12 meses no ano?",
+          "answer": "Na CLT você recebe férias remuneradas + 1/3 constitucional + 13º salário. No PJ, se você tirar 30 dias de descanso sem emitir nota, fatura 11 meses no ano enquanto contabilidade e plano de saúde continuam nos 12 meses. Essa opção torna a comparação anual justa."
+        }
+      ]
+    },
+    {
+      "id": "rescisao-clt",
+      "slug": "rescisao-clt",
+      "path": "/ferramentas/rescisao-clt",
+      "name": "Calculadora de Rescisão CLT",
+      "shortName": "Rescisão CLT",
+      "tagline": "Simule aviso prévio, férias + 1/3, 13º, FGTS e Seguro-Desemprego",
+      "description": "Calcule sua rescisão trabalhista completa com INSS, IRRF 2026, aviso proporcional, saque FGTS, estimativa de Seguro-Desemprego 2026 e comparação entre datas de saída.",
+      "category": "Tributário & Renda",
+      "schemaCategory": "FinanceApplication",
+      "badge": "Tabelas 2026",
+      "keywords": ["Rescisão CLT", "FGTS 40%", "Seguro-Desemprego 2026", "Aviso Prévio", "Férias", "13º Proporcional", "TRCT"],
+      "seoTitle": "Quanto Recebo de Rescisão CLT 2026? Calculadora (FGTS, 40% e Seguro-Desemprego) | Utilia",
+      "seoDescription": "Calcule sua rescisão trabalhista CLT grátis: saldo de salário, aviso prévio proporcional, férias + 1/3, 13º, INSS, IRRF 2026, multa FGTS, Seguro-Desemprego e comparação de datas.",
+      "faq": [
+        {
+          "question": "Quais verbas rescisórias têm desconto de INSS e IRRF?",
+          "answer": "Incide INSS e IRRF sobre o Saldo de Salário e, de forma separada (tributação exclusiva), sobre o 13º salário proporcional. Já o Aviso Prévio Indenizado, as Férias indenizadas + 1/3 e a Multa do FGTS são isentos de INSS e IRRF."
+        },
+        {
+          "question": "Como funciona o aviso prévio proporcional (Lei 12.506/2011)?",
+          "answer": "Na demissão sem justa causa, o trabalhador tem direito a 30 dias de aviso prévio acrescidos de 3 dias por ano completo trabalhado na empresa, até o limite máximo de 90 dias."
+        },
+        {
+          "question": "Qual a diferença entre demissão sem justa causa e acordo mútuo (Art. 484-A)?",
+          "answer": "No acordo mútuo, o empregado recebe 50% do aviso prévio indenizado, multa de 20% sobre o FGTS, pode sacar até 80% do saldo do FGTS e não tem direito ao seguro-desemprego."
+        }
+      ]
+    },
+    {
+      "id": "ferias-clt",
+      "slug": "ferias-clt",
+      "path": "/ferramentas/ferias-clt",
+      "name": "Calculadora de Férias CLT",
+      "shortName": "Férias CLT",
+      "tagline": "Simule 1/3 constitucional, venda de 10 dias, 13º e calendário CLT",
+      "description": "Calcule o líquido das suas férias CLT com 1/3 constitucional, abono pecuniário (venda de 10 dias isento de IR/INSS), adiantamento do 13º, calendário de prazos e tabelas 2026.",
+      "category": "Tributário & Renda",
+      "schemaCategory": "FinanceApplication",
+      "badge": "Tabelas 2026",
+      "keywords": ["Férias CLT", "Abono Pecuniário", "Vender 10 dias", "1/3 Férias", "Período Concessivo", "INSS", "IRRF 2026"],
+      "seoTitle": "Quanto Recebo de Férias CLT 2026? Calculadora com 1/3, Abono e Prazos | Utilia",
+      "seoDescription": "Calcule suas férias CLT grátis em segundos: 30 ou 20 dias, venda de 10 dias (abono pecuniário isento), adiantamento do 13º, calendário de período concessivo e INSS/IRRF 2026.",
+      "faq": [
+        {
+          "question": "Vender 10 dias de férias (abono pecuniário) tem desconto de INSS ou IRRF?",
+          "answer": "Não! Tanto o valor dos 10 dias vendidos quanto o 1/3 constitucional sobre o abono pecuniário são totalmente isentos de INSS e de Imposto de Renda (IRRF)."
+        },
+        {
+          "question": "Quando a empresa deve depositar o pagamento das férias?",
+          "answer": "Pelo Art. 145 da CLT, o pagamento das férias (incluindo o 1/3 constitucional e eventual abono pecuniário) deve ser feito até 2 dias antes do início do período de descanso."
+        },
+        {
+          "question": "Posso adiantar a 1ª parcela do 13º salário junto com as férias?",
+          "answer": "Sim. O empregado pode solicitar o adiantamento de 50% do 13º salário por escrito até janeiro do ano correspondente (ou conforme política do RH), sem descontos de INSS/IRRF no adiantamento."
+        }
+      ]
+    },
+    {
+      "id": "decimo-terceiro",
+      "slug": "decimo-terceiro",
+      "path": "/ferramentas/decimo-terceiro",
+      "name": "Calculadora de 13º Salário",
+      "shortName": "13º Salário",
+      "tagline": "Veja o valor exato da 1ª e 2ª parcela líquidas e datas-limite",
+      "description": "Simule seu 13º salário integral ou proporcional (1/12 a 12/12), veja quanto cai na 1ª e 2ª parcela já com INSS e IRRF 2026 e confira o calendário legal de pagamentos.",
+      "category": "Tributário & Renda",
+      "schemaCategory": "FinanceApplication",
+      "badge": "Tabelas 2026",
+      "keywords": ["13º Salário", "Décimo Terceiro", "1ª Parcela", "2ª Parcela", "INSS", "IRRF 2026"],
+      "seoTitle": "Quanto Vou Receber de 13º Salário 2026? 1ª e 2ª Parcela | Utilia",
+      "seoDescription": "Calcule seu 13º salário líquido grátis (integral ou proporcional): veja exatamente quanto cai na 1ª parcela (até 30/nov) e na 2ª parcela (até 20/dez) com INSS e IRRF 2026.",
+      "faq": [
+        {
+          "question": "Por que a 2ª parcela do 13º salário é menor do que a 1ª?",
+          "answer": "Porque a 1ª parcela (paga até 30 de novembro) equivale a 50% do valor bruto sem descontos. Na 2ª parcela (até 20 de dezembro) são descontados integralmente o INSS e o IRRF sobre o total do 13º."
+        },
+        {
+          "question": "Como saber quantos meses (avos) trabalhei no ano?",
+          "answer": "Cada mês em que você trabalhou pelo menos 15 dias conta como 1/12 avo de 13º salário. Quem trabalhou o ano inteiro recebe 12/12."
+        },
+        {
+          "question": "O 13º salário tem tributação separada do salário mensal?",
+          "answer": "Sim! Tanto o INSS quanto o IRRF do 13º são calculados em separado (tributação exclusiva na fonte), sem somar com o salário normal de dezembro."
+        }
+      ]
+    },
+    {
+      "id": "juros-compostos",
+      "slug": "juros-compostos",
+      "path": "/ferramentas/juros-compostos",
+      "name": "Simulador de Juros Compostos",
+      "shortName": "Juros Compostos",
+      "tagline": "Projete patrimônio, IR regressivo, IPCA e Meta Inversa",
+      "description": "Simule investimentos com juros compostos, IR regressivo de renda fixa, ganho real (IPCA), modo Meta Inversa (quanto aportar por mês para atingir sua meta líquida) e renda passiva.",
+      "category": "Tributário & Renda",
+      "schemaCategory": "FinanceApplication",
+      "keywords": ["Juros Compostos", "IR Regressivo", "Inflação IPCA", "Meta Inversa", "CDI", "Selic", "Aportes Mensais"],
+      "seoTitle": "Simulador de Juros Compostos com IR, Inflação (IPCA) e Meta Inversa | Utilia",
+      "seoDescription": "Simule juros compostos com aportes mensais, desconto de IR regressivo de renda fixa, poder de compra real (IPCA) e modo Meta Inversa para descobrir quanto investir por mês.",
+      "faq": [
+        {
+          "question": "Como a taxa anual é convertida para mensal nos juros compostos?",
+          "answer": "Usamos a fórmula exata de taxa equivalente composta do mercado financeiro brasileiro: (1 + taxa anual)^(1/12) − 1. Por exemplo, 12% ao ano equivale a aproximadamente 0,9489% ao mês."
+        },
+        {
+          "question": "Como funciona o desconto de IR regressivo e da inflação (ganho real)?",
+          "answer": "Ao ativar o IR regressivo, aplicamos a tabela oficial da renda fixa (Lei nº 11.033/2004) sobre o lucro no resgate (22,5% a 15%). O desconto de inflação deflaciona o montante final pelo IPCA anual informado para mostrar o poder de compra em reais de hoje."
+        },
+        {
+          "question": "Como usar o modo Meta Inversa?",
+          "answer": "No modo Meta Inversa, você informa o patrimônio que deseja alcançar (bruto ou líquido após IR), o valor inicial e o prazo — e a calculadora encontra exatamente quanto aportar por mês."
+        }
+      ]
+    },
+    {
+      "id": "pdf-privado",
+      "slug": "pdf-privado",
+      "path": "/ferramentas/pdf-privado",
+      "name": "PDF Privado — Juntar, Dividir e Girar",
+      "shortName": "PDF Privado",
+      "tagline": "Junte, divida, rotacione e converta fotos em PDF localmente",
+      "description": "Una vários PDFs, extraia páginas específicas, rotacione documentos ou transforme imagens (JPG/PNG/WebP) em PDF sem enviar arquivos e sem marca d’água.",
+      "category": "Documentos PDF",
+      "schemaCategory": "UtilitiesApplication",
+      "keywords": ["PDF", "Juntar PDF", "Dividir PDF", "Rotacionar PDF", "Imagens para PDF", "Contratos", "Boletos"],
+      "seoTitle": "PDF Privado — Juntar, Dividir, Rotacionar e Imagens para PDF Grátis | Utilia",
+      "seoDescription": "Una PDFs, extraia páginas, rotacione documentos ou transforme fotos (JPG, PNG e WebP) em PDF 100% no seu navegador, sem upload e sem marca d’água.",
+      "faq": [
+        {
+          "question": "Posso juntar, dividir, rotacionar ou transformar fotos em PDF com segurança?",
+          "answer": "Sim! Diferente de sites comuns que fazem upload dos seus documentos para servidores externos, o PDF Privado da Utilia processa tudo na memória do seu próprio navegador. Nenhum PDF ou foto é enviado pela internet."
+        },
+        {
+          "question": "Quais formatos de imagem funcionam em Imagens → PDF?",
+          "answer": "Aceita JPG, JPEG, PNG e WebP. Você pode reordenar as imagens e escolher entre ajustar em folha A4 (retrato ou paisagem) ou manter o tamanho original de cada imagem."
+        },
+        {
+          "question": "Existe limite de quantidade de arquivos ou marca d’água?",
+          "answer": "Não colocamos nenhuma marca d’água. Para evitar travamentos no navegador, o limite de segurança é de até 30 arquivos por operação (máximo de 50 MB por PDF, 25 MB por imagem e 100 MB no total)."
+        }
+      ]
+    },
+    {
+      "id": "gerador-recibo-pdf",
+      "slug": "gerador-recibo-pdf",
+      "path": "/ferramentas/gerador-recibo-pdf",
+      "name": "Gerador de Recibo em PDF",
+      "shortName": "Recibo PDF",
+      "tagline": "Recibos e cobranças com QR Code Pix em 1 ou 2 vias A4",
+      "description": "Crie recibos ou cobranças com QR Code Pix oficial (BR Code), valor por extenso automático, CPF/CNPJ, numeração sequencial local e 2 vias prontas para imprimir em A4.",
+      "category": "Documentos PDF",
+      "schemaCategory": "BusinessApplication",
+      "keywords": ["Recibo PDF", "Recibo com QR Pix", "Cobrança Pix", "Recibo de Pagamento", "Valor por Extenso", "2 Vias"],
+      "seoTitle": "Gerador de Recibo em PDF com QR Code Pix e 2 Vias A4 Grátis | Utilia",
+      "seoDescription": "Crie e baixe recibos de pagamento ou cobranças com QR Code Pix (BR Code oficial), valor por extenso automático, validação de CPF/CNPJ e opção de 2 vias na mesma folha A4.",
+      "faq": [
+        {
+          "question": "O recibo gerado em PDF tem validade para aluguel e prestação de serviços?",
+          "answer": "Sim! O recibo de pagamento simples com identificação de pagador, emitente (CPF/CNPJ), valor numérico e por extenso, referência, data e assinatura serve como comprovante formal de quitação para serviços autônomos, aluguéis e negociações."
+        },
+        {
+          "question": "Qual a diferença entre Recibo (já pago) e Cobrança com QR Pix?",
+          "answer": "O Recibo formaliza a quitação de um valor já recebido. Já o modo Cobrança com QR Pix gera um demonstrativo para pagamento pendente com QR Code BR Code oficial do Banco Central e código Pix Copia e Cola."
+        },
+        {
+          "question": "Posso gerar 2 vias na mesma folha A4 para imprimir e cortar?",
+          "answer": "Sim! Basta manter marcada a opção de 2 vias na mesma folha A4 — o PDF sai pronto com 1ª Via (Pagador), linha pontilhada de corte no meio e 2ª Via (Emitente)."
+        }
+      ]
+    }
+  ]
+}

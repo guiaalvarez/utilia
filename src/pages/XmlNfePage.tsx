@@ -23,6 +23,7 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
@@ -42,29 +43,14 @@ import {
 } from '../utils/nfe/nfeZip';
 import { getSampleNfeInvoices } from '../utils/nfe/sampleNfe';
 
-const NFE_FAQ: FaqEntry[] = [
-  {
-    question: 'Quais modelos de nota fiscal XML são suportados?',
-    answer:
-      'Suporta XML padrão SEFAZ (versões 3.10 e 4.00) de NF-e (modelo 55) e NFC-e (modelo 65), tanto arquivos autorizados (<nfeProc>) quanto XMLs puros (<NFe>), soltos ou compactados dentro de arquivos .zip.',
-  },
-  {
-    question: 'Quais abas vêm na planilha Excel gerada?',
-    answer:
-      'A planilha .xlsx traz 4 abas prontas: "Notas Fiscais" (emitente, destinatário, chave, tributos legados e CBS/IBS), "Itens das Notas" (produtos com NCM e CFOP), "Por Fornecedor" (totais consolidados por CNPJ) e "Por CFOP" (totais por código fiscal de operação).',
-  },
-  {
-    question: 'Posso enviar um arquivo .zip com dezenas ou centenas de XMLs?',
-    answer:
-      'Sim! O .zip é descompactado 100% na memória do seu navegador (sem upload). Por segurança e fluidez, o limite é de até 200 XMLs por lote (até 5 MB por XML e 40 MB descompactados).',
-  },
-];
+const NFE_META = getToolById('xml-nfe-excel');
+const NFE_FAQ: FaqEntry[] = NFE_META.faq;
 
 export function XmlNfePage() {
   usePageMeta({
-    title: 'Converter XML de NF-e para Excel (.xlsx) Grátis em Lote | Utilia',
-    description:
-      'Extraia notas fiscais eletrônicas (XML NF-e e NFC-e) em lote para Excel com aba de notas, tributos (ICMS, PIS, COFINS, IPI) e itens detalhados (NCM e CFOP). Zero upload.',
+    title: NFE_META.seoTitle,
+    description: NFE_META.seoDescription,
+    canonicalPath: NFE_META.path,
   });
 
   const [invoices, setInvoices] = useState<NfeInvoice[]>([]);

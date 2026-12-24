@@ -31,6 +31,7 @@ import { ReformaChecklist } from '../components/reforma/ReformaChecklist';
 import { TransitionChart } from '../components/reforma/TransitionChart';
 import { CnaeProfile, REFORMA_CNAE_PROFILES } from '../data/reformaCnaes';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
@@ -140,33 +141,8 @@ const PROFILE_PRESETS: ProfilePreset[] = [
   },
 ];
 
-const REFORMA_FAQ: FaqEntry[] = [
-  {
-    question: 'Qual é a alíquota oficial da CBS em 2027 segundo a Receita Federal?',
-    answer:
-      'Segundo a cartilha oficial da Receita Federal (18/12/2026), a alíquota de referência da CBS fixada pelo Senado é de 10,5%. Em 2027 e 2028 ela recebe redução de 0,1 ponto percentual — ficando em 10,4% — para abrir espaço ao IBS inicial de 0,1% (soma de 10,5%). Já a alíquota plena do IBS em 2033 ainda será calibrada e pode ser editada livremente no simulador (padrão 16,0% para ilustrar o teto de 26,5%).',
-  },
-  {
-    question: 'O MEI muda com a Reforma Tributária em 2027?',
-    answer:
-      'Não. O Microempreendedor Individual (MEI) permanece no regime simplificado com guia fixa mensal (DAS-MEI) e não recolhe CBS nem IBS por fora. O MEI só passa a se enquadrar nas regras do Simples Nacional Híbrido ou regime regular caso ultrapasse o limite de faturamento e se desenquadre para Microempresa (ME).',
-  },
-  {
-    question: 'O que é o Simples Nacional Híbrido (CBS/IBS por fora) e quando vale a pena?',
-    answer:
-      'Pela LC nº 214/2025, empresas do Simples Nacional podem optar por recolher CBS e IBS por fora do DAS no regime regular. Isso permite repassar crédito integral de CBS/IBS aos clientes empresas (B2B). Para a comparação ser justa, avalie sempre o cenário preservando sua margem líquida (repassando o IVA por fora na nota B2B).',
-  },
-  {
-    question: 'Por que há um salto maior de carga entre 2032 e 2033?',
-    answer:
-      'Pelo Art. 128 do ADCT (EC 132/2023) e LC 214/2025, entre 2029 e 2032 o ICMS e o ISS caem 10% ao ano (90%, 80%, 70% e 60%) enquanto o IBS sobe na mesma proporção (10% a 40%). Em 2033 ocorre a extinção dos 60% restantes de ICMS/ISS e a entrada dos 60% finais do IBS de uma só vez.',
-  },
-  {
-    question: 'O que acontece quando meus créditos de CBS/IBS superam os débitos?',
-    answer:
-      'Quando uma empresa tem compras tributadas maiores que as vendas ou vende produtos com alíquota zero/reduzida (como Cesta Básica ou saúde/educação), gera saldo credor de CBS/IBS — que pode ser compensado em meses seguintes ou solicitado para ressarcimento em dinheiro conforme prazos da LC 214/2025.',
-  },
-];
+const REFORMA_META = getToolById('reforma-tributaria');
+const REFORMA_FAQ: FaqEntry[] = REFORMA_META.faq;
 
 function parseRate(raw: string): number | null {
   const cleaned = raw.trim().replace(',', '.');
@@ -184,10 +160,9 @@ function sanitizeRateInput(raw: string): string {
 
 export function ReformaTributariaPage() {
   usePageMeta({
-    title: 'Simulador Reforma Tributária 2027 — CBS 10,4%, IBS e Simples Híbrido | Utilia',
-    description:
-      'Simule o impacto da Reforma Tributária (Cartilha RFB dez/2026 e LC 214/2025) de 2027 a 2033: CBS 10,4% + IBS 0,1%, decomposição por imposto, saldo credor e Simples Nacional Híbrido (B2B).',
-    canonicalPath: '/ferramentas/reforma-tributaria',
+    title: REFORMA_META.seoTitle,
+    description: REFORMA_META.seoDescription,
+    canonicalPath: REFORMA_META.path,
   });
 
   const [mode, setMode] = useState<ReformaMode>('transicao');
@@ -518,7 +493,7 @@ export function ReformaTributariaPage() {
         category="Reforma 2027"
         title="Simulador da"
         highlight="Reforma Tributária 2027"
-        description="Projete a virada de 2027 (CBS 10,4% + IBS 0,1% conforme Cartilha RFB dez/2026) até 2033, decomponha cada tributo e compare o Simples Nacional Por Dentro × Híbrido."
+        description="Projete a virada de 2027 (CBS de referência 10,5%, efetiva 10,4% em 2027–2028 + IBS inicial 0,1%) até 2033, decomponha cada tributo e compare o Simples Nacional Por Dentro × Híbrido."
       />
 
       {/* Presets rápidos por perfil */}

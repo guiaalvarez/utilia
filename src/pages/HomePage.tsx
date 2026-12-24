@@ -19,7 +19,7 @@ import { getToolIcon } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { AUDIENCE_HUB_LIST } from '../data/audiences';
 import { ADSENSE_ENABLED } from '../data/siteConfig';
-import { HUB_TOOLS, TOOL_CATEGORIES, ToolCategory } from '../data/tools';
+import { HOME_FAQ_ITEMS, HUB_TOOLS, TOOL_CATEGORIES, ToolCategory } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 import {
   clearFavoritesAndRecents,
@@ -38,23 +38,7 @@ const QUICK_TASKS = [
   { label: 'Quero juntar/girar PDFs ou gerar recibo', to: '/ferramentas/pdf-privado' },
 ];
 
-const HOME_FAQ: FaqEntry[] = [
-  {
-    question: 'Como funciona o processamento local das ferramentas?',
-    answer:
-      'Extratos OFX/OFC/CSV, XMLs de NF-e, PDFs e valores inseridos nas calculadoras são processados em JavaScript na memória do seu próprio navegador, sem upload para servidores. Coletamos apenas métricas anônimas e agregadas de acesso de página (Vercel Web Analytics, sem cookies pessoais), conforme detalhado na Política de Privacidade.',
-  },
-  {
-    question: 'As calculadoras trabalhistas usam quais tabelas oficiais?',
-    answer:
-      'Utilizamos as tabelas oficiais de 2026: INSS progressivo (Portaria Interministerial MPS/MF nº 13/2026 — salário mínimo R$ 1.621,00 e teto R$ 8.475,55), IRRF com isenção até R$ 5.000/mês e redução gradual até R$ 7.350/mês (Lei nº 15.270/2025), Simples Nacional (LC nº 123/2006) e regras da CLT.',
-  },
-  {
-    question: 'Qual a vantagem das planilhas geradas pela Utilia?',
-    answer:
-      'Você economiza o trabalho braçal de limpar e formatar arquivos no Excel. Tanto o .xlsx quanto o CSV já saem no padrão brasileiro — com acentos corretos, datas e valores em R$ prontos para fórmulas, filtros ativos e abas de resumo para análise financeira ou contábil.',
-  },
-];
+const HOME_FAQ: FaqEntry[] = HOME_FAQ_ITEMS;
 
 export function HomePage() {
   usePageMeta({

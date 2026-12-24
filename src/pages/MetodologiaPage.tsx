@@ -14,7 +14,7 @@ interface ReferenceTable {
 const REFERENCE_TABLES: ReferenceTable[] = [
   {
     area: 'Reforma Tributária 2027–2033 (CBS, IBS e Simples Híbrido)',
-    rule: 'CBS ref. 10,5% (10,4% efetiva em 2027–2028 + 0,1% IBS); IBS pleno 2033 em estimativa editável (16,0% → 26,5% teto)',
+    rule: 'CBS de referência: 10,5% • CBS efetiva em 2027–2028: 10,4% • IBS inicial: 0,1% (IBS pleno 2033 editável: 16,0% → teto 26,5%)',
     sources: [
       {
         label: 'Cartilhas da Receita Federal — Reforma Tributária',
@@ -134,7 +134,8 @@ const CHANGELOG_ENTRIES = [
     date: '24/12/2026',
     title: 'Lotes .zip no XML NF-e, regras no LimpaExtrato, QR Pix, IR/IPCA e Seguro-Desemprego 2026',
     items: [
-      'XML NF-e para Excel agora aceita lotes compactados em .zip (descompactados 100% localmente) e gera 4 abas no Excel, incluindo resumos por Fornecedor e por CFOP.',
+      'XML NF-e para Excel agora aceita lotes compactados em .zip (descompactados 100% localmente), filtra por CFOP/NCM/CST e gera 6 abas no Excel (Notas, Itens com CST/CSOSN, Por Fornecedor, Por CFOP, Resumo Mensal e Auditoria Fiscal).',
+      'Catálogo de descrições, FAQs e metadados de SEO unificados em fonte única (seoCatalog.json) e padronização de comunicação da CBS (ref. 10,5%, efetiva 10,4% em 2027–2028 + IBS inicial 0,1%).',
       'LimpaExtrato ganhou regras personalizadas salvas no navegador (reaplicadas todo mês) e gráfico visual por categoria e por mês.',
       'PDF Privado expandido com abas de Rotacionar Páginas e Imagens → PDF (JPG, PNG e WebP).',
       'Gerador de Recibo em PDF ganhou modo Cobrança com QR Code Pix (BR Code oficial do Banco Central), além de salvamento local opcional do emitente e numeração sequencial.',
