@@ -1,6 +1,8 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getToolIcon } from '../components/common/RelatedTools';
+import { EmpresasDiagnosticoWidget } from '../components/reforma/EmpresasDiagnosticoWidget';
+import { DiaADiaResumoWidget } from '../components/tributario/DiaADiaResumoWidget';
 import { TrabalhistaCompletaWidget } from '../components/tributario/TrabalhistaCompletaWidget';
 import { AUDIENCE_HUB_LIST, AUDIENCE_HUBS, AudienceId } from '../data/audiences';
 import { HUB_TOOLS } from '../data/tools';
@@ -71,8 +73,10 @@ export function AudienceHubPage({ audienceId }: AudienceHubPageProps) {
         </div>
       </section>
 
-      {/* Painel Trabalhista Integrado exclusivo no Hub para Trabalhadores */}
+      {/* Painel interativo dedicado por perfil */}
+      {audienceId === 'empresas' && <EmpresasDiagnosticoWidget />}
       {audienceId === 'trabalhadores' && <TrabalhistaCompletaWidget />}
+      {audienceId === 'dia-a-dia' && <DiaADiaResumoWidget />}
 
       {/* Grade de ferramentas do público */}
       <section aria-label="Ferramentas recomendadas">

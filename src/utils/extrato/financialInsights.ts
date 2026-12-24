@@ -28,6 +28,8 @@ export interface RecurringItem {
   avgAmount: number;
   estimatedAnnual: number;
   isSubscription: boolean;
+  /** True somente quando há >= 2 ocorrências no extrato (1 ocorrência isolada é apenas "possível assinatura") */
+  isConfirmedRecurring: boolean;
 }
 
 export interface MonthlyComparisonRow {
@@ -197,7 +199,8 @@ export function analyzeExtratoInsights(transactions: Transaction[]): FinancialIn
 
   const recurringItems: RecurringItem[] = [];
   for (const [key, bucket] of recBuckets.entries()) {
-    if (bucket.isSubscription || bucket.months.size >= 2 || bucket.amounts.length >= 2) {
+    const isConfirmedRecurring = bucket.months.size >= 2 || bucket.amounts.length >= 2;
+    if (isConfirmedRecurring || bucket.isSubscription) {
       const avg = bucket.amounts.reduce((a, b) => a + b, 0) / bucket.amounts.length;
       recurringItems.push({
         key,
@@ -207,16 +210,22 @@ export function analyzeExtratoInsights(transactions: Transaction[]): FinancialIn
         occurrences: bucket.amounts.length,
         distinctMonths: bucket.months.size,
         avgAmount: round2(avg),
-        estimatedAnnual: round2(avg * 12),
+        estimatedAnnual: isConfirmedRecurring ? round2(avg * 12) : 0,
         isSubscription: bucket.isSubscription,
+        isConfirmedRecurring,
       });
     }
   }
-  recurringItems.sort((a, b) => Number(b.isSubscription) - Number(a.isSubscription) || b.avgAmount - a.avgAmount);
+  recurringItems.sort(
+    (a, b) =>
+      Number(b.isConfirmedRecurring) - Number(a.isConfirmedRecurring) ||
+      Number(b.isSubscription) - Number(a.isSubscription) ||
+      b.avgAmount - a.avgAmount,
+  );
 
   const estimatedAnnualSubscriptions = round2(
     recurringItems
-      .filter((r) => r.type === 'Saída' && r.isSubscription)
+      .filter((r) => r.type === 'Saída' && r.isSubscription && r.isConfirmedRecurring)
       .reduce((acc, r) => acc + r.estimatedAnnual, 0),
   );
 

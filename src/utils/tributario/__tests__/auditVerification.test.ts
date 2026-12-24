@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { analyzeExtratoInsights } from '../../extrato/financialInsights';
+import { analyzeNfeBatch } from '../../nfe/nfeAnalyzer';
+import { getSampleNfeInvoices } from '../../nfe/sampleNfe';
 import {
   calculateNetSalary,
+  calculatePjProposalScenarios,
   calculateProgressiveInss,
   compareCltVsPj,
 } from '../calculators';
 import { calculateDecimoTerceiro } from '../decimoTerceiro';
 import { calculateFeriasClt } from '../ferias';
+import { buildMarginSensitivity } from '../reformaScenarios';
 import { calculateReformaTransition, calculateSimplesHibrido } from '../reformaTributaria';
-import { calculateRescisaoClt } from '../rescisao';
+import { calculateRescisaoClt, compareRescisaoDates } from '../rescisao';
 
 /**
  * Oráculo independente de INSS 2026 (Portaria Interministerial MPS/MF nº 13/2026)
@@ -391,5 +396,83 @@ describe('Auditoria Matemática Independente — Reforma Tributária (EC 132, LC
     // Comportamento corrigido: preserva exatamente porDentroCompanyNet (28.305,00) com tolerância de centavos
     expect(Math.abs(res.hibridoCompanyNet - res.porDentroCompanyNet)).toBeLessThanOrEqual(0.05);
     expect(res.hibridoCreditSurplus).toBe(3975);
+  });
+
+  it('keeps margin sensitivity ordered and exact when purchases exceed 100% of revenue', () => {
+    const rows = buildMarginSensitivity({
+      monthlyRevenue: 50000,
+      creditablePurchases: 60000, // 120%
+      currentRegime: 'presumido-servicos',
+      currentSubnationalRate: 5,
+      sectorReduction: 'padrao',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    expect(rows.map((r) => r.purchaseRatioPercent)).toEqual([105, 120, 135]);
+    expect(rows[1].purchasesAmount).toBe(60000);
+    expect(rows[1].label).toContain('saldo credor');
+  });
+
+  it('reconciles PJ conservative (+15%) proposal exactly with probable proposal and deducts PJ health plan', () => {
+    const input = {
+      cltGross: 8000,
+      cltBenefits: 1000,
+      cltDependents: 0,
+      includeFgts: true,
+      pjGross: 12000,
+      pjRegime: 'simples-fator-r' as const,
+      pjAccountingCost: 300,
+      pjHealthPlan: 500,
+      pjOtherCosts: 200,
+      pjBilledMonthsPerYear: 11,
+      applyIr2026Exemption: true,
+      taxYear: 2026,
+    };
+    const withoutHealth = compareCltVsPj({ ...input, pjHealthPlan: 0 });
+    const withHealth = compareCltVsPj(input);
+    expect(withHealth.pj.healthPlanCost).toBe(500);
+    expect(withoutHealth.pj.monthlyNet - withHealth.pj.monthlyNet).toBe(500);
+
+    const scenarios = calculatePjProposalScenarios(input);
+    expect(scenarios.conservative.pjMonthly).toBe(
+      Math.round(scenarios.probable.pjMonthly * 1.15 * 100) / 100,
+    );
+  });
+
+  it('requires >= 2 occurrences to confirm recurring subscriptions and demonstrates CBS/IBS + audit alert on sample NF-e', () => {
+    const insights = analyzeExtratoInsights([
+      {
+        id: 'tx-1',
+        date: '10/12/2026',
+        isoDate: '2026-12-10',
+        description: 'Netflix Brasil',
+        rawDescription: 'NETFLIX',
+        amount: -39.9,
+        type: 'Saída',
+        category: 'Assinaturas',
+        sourceFile: 'ext.ofx',
+      },
+    ]);
+    expect(insights.recurringItems).toHaveLength(1);
+    expect(insights.recurringItems[0].isConfirmedRecurring).toBe(false);
+    expect(insights.estimatedAnnualSubscriptions).toBe(0);
+
+    const sampleNfe = getSampleNfeInvoices();
+    expect(sampleNfe.reduce((a, n) => a + n.valorCbs + n.valorIbs, 0)).toBeGreaterThan(0);
+    const analysis = analyzeNfeBatch(sampleNfe);
+    expect(analysis.issues.length).toBeGreaterThanOrEqual(1);
+
+    const decComparison = compareRescisaoDates({
+      grossSalary: 5200,
+      admissionDate: '2023-03-10',
+      dismissalDate: '2026-12-22',
+      reason: 'sem-justa-causa',
+      noticeType: 'trabalhado',
+      expiredVacationsCount: 0,
+      fgtsBalance: 0,
+      dependents: 0,
+      applyIr2026Exemption: true,
+    });
+    expect(decComparison[1].note).toContain('Virada de ano');
   });
 });

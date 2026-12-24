@@ -105,9 +105,14 @@ export function FinancialInsightsPanel({
                     <tr key={item.key} className="hover:bg-slate-50/60">
                       <td className="px-3 py-2 font-medium text-slate-900">
                         {item.merchant}
-                        {item.isSubscription && (
+                        {item.isSubscription && item.isConfirmedRecurring && (
                           <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800">
-                            Assinatura
+                            Assinatura confirmada
+                          </span>
+                        )}
+                        {item.isSubscription && !item.isConfirmedRecurring && (
+                          <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                            Possível assinatura (1x no período)
                           </span>
                         )}
                       </td>
@@ -124,7 +129,9 @@ export function FinancialInsightsPanel({
                         {formatBRL(item.avgAmount)}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-600">
-                        {formatBRL(item.estimatedAnnual)}/ano
+                        {item.isConfirmedRecurring
+                          ? `${formatBRL(item.estimatedAnnual)}/ano`
+                          : 'Importe 2+ meses p/ confirmar'}
                       </td>
                     </tr>
                   ))}

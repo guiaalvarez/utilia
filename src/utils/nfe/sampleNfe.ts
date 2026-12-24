@@ -33,6 +33,16 @@ const SAMPLE_NFE_1 = `<?xml version="1.0" encoding="UTF-8"?>
           <vProd>3780.00</vProd>
           <vDesc>180.00</vDesc>
         </prod>
+        <imposto>
+          <ICMS><ICMS00><CST>00</CST></ICMS00></ICMS>
+          <IBSCBS>
+            <gIBSCBS>
+              <gIBSUF><vIBSUF>2.20</vIBSUF></gIBSUF>
+              <gIBSMun><vIBSMun>1.40</vIBSMun></gIBSMun>
+              <gCBS><vCBS>32.40</vCBS></gCBS>
+            </gIBSCBS>
+          </IBSCBS>
+        </imposto>
       </det>
       <det nItem="2">
         <prod>
@@ -45,6 +55,16 @@ const SAMPLE_NFE_1 = `<?xml version="1.0" encoding="UTF-8"?>
           <vUnCom>345.00</vUnCom>
           <vProd>690.00</vProd>
         </prod>
+        <imposto>
+          <ICMS><ICMS00><CST>00</CST></ICMS00></ICMS>
+          <IBSCBS>
+            <gIBSCBS>
+              <gIBSUF><vIBSUF>0.40</vIBSUF></gIBSUF>
+              <gIBSMun><vIBSMun>0.29</vIBSMun></gIBSMun>
+              <gCBS><vCBS>6.21</vCBS></gCBS>
+            </gIBSCBS>
+          </IBSCBS>
+        </imposto>
       </det>
       <total>
         <ICMSTot>
@@ -58,9 +78,14 @@ const SAMPLE_NFE_1 = `<?xml version="1.0" encoding="UTF-8"?>
           <vNF>4335.00</vNF>
           <vTotTrib>1169.03</vTotTrib>
         </ICMSTot>
+        <IBSCBSTot>
+          <gIBS><vIBS>4.29</vIBS></gIBS>
+          <gCBS><vCBS>38.61</vCBS></gCBS>
+        </IBSCBSTot>
       </total>
     </infNFe>
   </NFe>
+  <protNFe versao="4.00"><infProt><cStat>100</cStat></infProt></protNFe>
 </nfeProc>`;
 
 const SAMPLE_NFE_2 = `<?xml version="1.0" encoding="UTF-8"?>
@@ -95,6 +120,16 @@ const SAMPLE_NFE_2 = `<?xml version="1.0" encoding="UTF-8"?>
           <vUnCom>249.90</vUnCom>
           <vProd>749.70</vProd>
         </prod>
+        <imposto>
+          <ICMS><ICMSSN102><CSOSN>102</CSOSN></ICMSSN102></ICMS>
+          <IBSCBS>
+            <gIBSCBS>
+              <gIBSUF><vIBSUF>0.45</vIBSUF></gIBSUF>
+              <gIBSMun><vIBSMun>0.30</vIBSMun></gIBSMun>
+              <gCBS><vCBS>6.75</vCBS></gCBS>
+            </gIBSCBS>
+          </IBSCBS>
+        </imposto>
       </det>
       <det nItem="2">
         <prod>
@@ -107,6 +142,16 @@ const SAMPLE_NFE_2 = `<?xml version="1.0" encoding="UTF-8"?>
           <vUnCom>189.50</vUnCom>
           <vProd>379.00</vProd>
         </prod>
+        <imposto>
+          <ICMS><ICMSSN102><CSOSN>102</CSOSN></ICMSSN102></ICMS>
+          <IBSCBS>
+            <gIBSCBS>
+              <gIBSUF><vIBSUF>0.23</vIBSUF></gIBSUF>
+              <gIBSMun><vIBSMun>0.15</vIBSMun></gIBSMun>
+              <gCBS><vCBS>3.41</vCBS></gCBS>
+            </gIBSCBS>
+          </IBSCBS>
+        </imposto>
       </det>
       <total>
         <ICMSTot>
@@ -120,9 +165,14 @@ const SAMPLE_NFE_2 = `<?xml version="1.0" encoding="UTF-8"?>
           <vNF>1179.20</vNF>
           <vTotTrib>262.34</vTotTrib>
         </ICMSTot>
+        <IBSCBSTot>
+          <gIBS><vIBS>1.13</vIBS></gIBS>
+          <gCBS><vCBS>10.16</vCBS></gCBS>
+        </IBSCBSTot>
       </total>
     </infNFe>
   </NFe>
+  <protNFe versao="4.00"><infProt><cStat>101</cStat></infProt></protNFe>
 </nfeProc>`;
 
 export const SAMPLE_NFE_XML_1 = SAMPLE_NFE_1;

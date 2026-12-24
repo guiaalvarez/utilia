@@ -135,6 +135,7 @@ export function GeradorReciboPage() {
         ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
         : null;
   const rawPagadorError = !pagadorNome.trim() ? 'Informe o nome ou razão social do pagador.' : null;
+  const rawReferenteError = !referente.trim() ? 'Informe a descrição (referente a).' : null;
   const rawEmitenteError = !emitenteNome.trim() ? 'Informe o nome ou empresa emitente.' : null;
   const rawPagadorDocError = validateOptionalCpfCnpj(pagadorDoc);
   const rawEmitenteDocError = validateOptionalCpfCnpj(emitenteDoc);
@@ -151,13 +152,17 @@ export function GeradorReciboPage() {
   const emitenteDocError = submitAttempted || touched.emitenteDoc ? rawEmitenteDocError : null;
   const pixKeyError = submitAttempted || touched.pixKey ? rawPixError : null;
 
-  const canGenerate =
-    !rawValorError &&
-    !rawPagadorError &&
-    !rawEmitenteError &&
-    !rawPagadorDocError &&
-    !rawEmitenteDocError &&
-    !rawPixError;
+  const pendingRequirements = [
+    rawValorError ? 'valor maior que zero' : null,
+    rawPagadorError ? 'nome do pagador' : null,
+    rawReferenteError ? 'descrição (referente a)' : null,
+    rawEmitenteError ? 'nome do emitente' : null,
+    rawPagadorDocError ? 'CPF/CNPJ do pagador válido' : null,
+    rawEmitenteDocError ? 'CPF/CNPJ do emitente válido' : null,
+    rawPixError ? 'chave Pix válida' : null,
+  ].filter((item): item is string => Boolean(item));
+
+  const canGenerate = pendingRequirements.length === 0;
 
   const valor = parsedValor ?? 0;
   const extenso = valorPorExtensoBRL(valor);
@@ -775,10 +780,10 @@ export function GeradorReciboPage() {
                   {documentMode === 'cobranca' ? (
                     <>
                       <strong>Pagamento via {formaPagamento}</strong>
-                      {includePixQr && pixKey.trim() && (
+                      {includePixQr && pixValidation?.valid && (
                         <>
                           {' '}
-                          (Chave: <span className="font-mono">{pixKey.trim()}</span>)
+                          (Chave: <span className="font-mono">{pixValidation.normalizedKey}</span>)
                         </>
                       )}{' '}
                       &nbsp;|&nbsp; Válido como recibo mediante comprovante bancário.
@@ -820,8 +825,8 @@ export function GeradorReciboPage() {
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
-                  disabled={isGenerating}
-                  className="flex flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={!canGenerate || isGenerating}
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
                 >
                   <Download className="h-5 w-5" />
                   <span>
@@ -836,6 +841,7 @@ export function GeradorReciboPage() {
                   type="button"
                   onClick={handleCopySummary}
                   disabled={!canGenerate}
+                  title={!canGenerate ? `Preencha: ${pendingRequirements.join(', ')}` : undefined}
                   className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {copiedSummary ? (
@@ -851,9 +857,13 @@ export function GeradorReciboPage() {
                   )}
                 </button>
               </div>
-              {submitAttempted && !canGenerate && (
-                <p role="alert" className="text-center text-xs font-medium leading-relaxed text-rose-700">
-                  Revise os campos obrigatórios destacados acima (pagador, emitente, valor e chave Pix válida) ou clique em &ldquo;Exemplo&rdquo; para preencher automaticamente.
+              {!canGenerate && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-center text-xs font-medium leading-relaxed text-amber-950"
+                >
+                  Para liberar o PDF e a cópia do resumo, informe:{' '}
+                  <strong>{pendingRequirements.join(', ')}</strong>.
                 </p>
               )}
             </div>

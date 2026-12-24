@@ -48,7 +48,12 @@ export function GuideArticlePage() {
           Guias Práticos
         </Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="font-medium text-slate-700">{guide.category}</span>
+        <Link
+          to={`/guias?categoria=${encodeURIComponent(guide.category)}`}
+          className="font-medium text-slate-700 hover:text-emerald-700 hover:underline"
+        >
+          {guide.category}
+        </Link>
       </nav>
 
       {/* Header */}

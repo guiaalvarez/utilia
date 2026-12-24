@@ -193,6 +193,7 @@ export function ReformaTributariaPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [selectedTimelineYear, setSelectedTimelineYear] = useState<number>(2027);
   const [selectedCnaeCode, setSelectedCnaeCode] = useState<string>('');
+  const [cnaeQuery, setCnaeQuery] = useState<string>('');
   const [scenarioNameInput, setScenarioNameInput] = useState<string>('');
   const [savedScenarios, setSavedScenarios] = useState<SavedReformaScenario[]>(() =>
     loadSavedReformaScenarios(),
@@ -204,6 +205,22 @@ export function ReformaTributariaPage() {
     () => REFORMA_CNAE_PROFILES.find((c) => c.code === selectedCnaeCode),
     [selectedCnaeCode],
   );
+
+  const filteredCnaes = useMemo(() => {
+    const q = cnaeQuery
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (!q) return REFORMA_CNAE_PROFILES;
+    return REFORMA_CNAE_PROFILES.filter((c) =>
+      `${c.code} ${c.label} ${c.note}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .includes(q),
+    );
+  }, [cnaeQuery]);
 
   const applyCnaeProfile = (code: string) => {
     setSelectedCnaeCode(code);
@@ -616,24 +633,37 @@ export function ReformaTributariaPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="ref-cnae" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="ref-cnae-search" className="block text-xs font-semibold text-slate-700">
                     Simular por CNAE / Atividade (opcional)
                   </label>
+                  <input
+                    id="ref-cnae-search"
+                    type="text"
+                    value={cnaeQuery}
+                    onChange={(e) => setCnaeQuery(e.target.value)}
+                    placeholder="Filtrar CNAE (ex.: software, médico, comércio, 6201...)"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
                   <select
                     id="ref-cnae"
+                    aria-label="Selecionar CNAE típico"
                     value={selectedCnaeCode}
                     onChange={(e) => applyCnaeProfile(e.target.value)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
                   >
-                    <option value="">Selecionar CNAE típico para preenchimento automático...</option>
-                    {REFORMA_CNAE_PROFILES.map((c) => (
+                    <option value="">
+                      {filteredCnaes.length === REFORMA_CNAE_PROFILES.length
+                        ? 'Escolha um CNAE na lista...'
+                        : `${filteredCnaes.length} CNAE(s) encontrado(s) — selecione...`}
+                    </option>
+                    {filteredCnaes.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.code} — {c.label}
                       </option>
                     ))}
                   </select>
                   {selectedCnae && (
-                    <p className="mt-1 text-[11px] leading-snug text-emerald-800">
+                    <p className="mt-1 text-xs leading-snug text-emerald-800">
                       {selectedCnae.note}
                     </p>
                   )}
@@ -1200,6 +1230,13 @@ export function ReformaTributariaPage() {
                 <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                   Sensibilidade por Margem / Compras com Crédito
                 </div>
+                {transition.creditablePurchases > transition.monthlyRevenue && (
+                  <p className="border-b border-amber-200 bg-amber-50/80 px-5 py-2 text-xs font-medium text-amber-950">
+                    Compras ({formatBRL(transition.creditablePurchases)}) superam o faturamento (
+                    {formatBRL(transition.monthlyRevenue)}): neste patamar, a empresa tende a acumular{' '}
+                    <strong>saldo credor de CBS/IBS</strong> ressarcível/compensável.
+                  </p>
+                )}
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[400px] text-left text-xs">
                     <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">

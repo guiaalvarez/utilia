@@ -101,21 +101,35 @@ export function HomePage() {
   };
 
   const filteredTools = useMemo(() => {
-    const q = search
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-
-    return HUB_TOOLS.filter((tool) => {
-      if (selectedCategory !== 'Todas' && tool.category !== selectedCategory) return false;
-      if (!q) return true;
-      const hay = `${tool.name} ${tool.tagline} ${tool.description} ${tool.category} ${tool.keywords.join(' ')}`
+    const normalize = (s: string) =>
+      s
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '');
-      return hay.includes(q);
-    });
+    const q = normalize(search.trim());
+
+    const byCategory = HUB_TOOLS.filter(
+      (tool) => selectedCategory === 'Todas' || tool.category === selectedCategory,
+    );
+    if (!q) return byCategory;
+
+    return byCategory
+      .map((tool) => {
+        const nameNorm = normalize(`${tool.name} ${tool.shortName}`);
+        const kwNorm = normalize(tool.keywords.join(' '));
+        const catTagNorm = normalize(`${tool.category} ${tool.tagline}`);
+        const descNorm = normalize(tool.description);
+
+        let score = 0;
+        if (nameNorm.includes(q)) score += 100;
+        if (kwNorm.includes(q)) score += 60;
+        if (catTagNorm.includes(q)) score += 30;
+        if (descNorm.includes(q)) score += 10;
+        return { tool, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((item) => item.tool);
   }, [search, selectedCategory]);
 
   return (
@@ -282,7 +296,7 @@ export function HomePage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filtrar (OFX, NF-e, CLT, PDF...)"
+                placeholder="Buscar (OFX, NF-e, CLT, PDF)..."
                 aria-label="Filtrar ferramentas na Utilia"
                 className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 sm:rounded-lg sm:py-1.5 sm:pl-8 sm:text-xs"
               />
@@ -291,13 +305,13 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Acesso rápido discreto: Favoritos e Recentes claramente separados */}
+      {/* Acesso rápido discreto: compacto quando há poucos itens */}
       {(favoriteTools.length > 0 || recentTools.length > 0) && (
         <section
           aria-label="Suas ferramentas favoritas e recentes"
           className="mx-auto mb-3 max-w-5xl"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+          <div className="inline-flex max-w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {favoriteTools.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">

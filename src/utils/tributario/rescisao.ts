@@ -330,21 +330,29 @@ export function compareRescisaoDates(input: RescisaoInput): RescisaoDateComparis
   const firstDayNextMonth = new Date(Date.UTC(year, month + 1, 1));
   const fifteenthNextMonth = new Date(Date.UTC(year, month + 1, 15));
 
+  const crossesYearIntoNext = firstDayNextMonth.getUTCFullYear() > year;
+
   const candidates = [
     {
       label: 'Último dia do mês',
       date: lastDayCurrentMonth,
-      note: 'Fecha o mês inteiro no saldo de salário (sem abrir novo mês).',
+      note: crossesYearIntoNext
+        ? `Fecha o mês inteiro em ${year} (inclui 13º proporcional de ${year} se ainda não recebido).`
+        : 'Fecha o mês inteiro no saldo de salário (sem abrir novo mês).',
     },
     {
       label: '1º dia do mês seguinte',
       date: firstDayNextMonth,
-      note: 'Apenas 1 dia no novo mês (não alcança 15 dias para novo avo de 13º/férias).',
+      note: crossesYearIntoNext
+        ? `Virada de ano (${firstDayNextMonth.getUTCFullYear()}): o 13º de ${year} já teria sido pago até 20/12 (por isso não entra novamente nesta rescisão de janeiro) e 1 dia não gera avo do novo ano.`
+        : 'Apenas 1 dia no novo mês (não alcança 15 dias para novo avo de 13º/férias).',
     },
     {
       label: 'Dia 15 do mês seguinte',
       date: fifteenthNextMonth,
-      note: 'Completa 15 dias no mês seguinte: garante +1/12 avo de 13º e férias proporcionais.',
+      note: crossesYearIntoNext
+        ? `Virada de ano (${fifteenthNextMonth.getUTCFullYear()}): 13º de ${year} já pago em dez/${year}; 15 dias em janeiro garantem +1/12 de 13º e férias de ${fifteenthNextMonth.getUTCFullYear()}.`
+        : 'Completa 15 dias no mês seguinte: garante +1/12 avo de 13º e férias proporcionais.',
     },
   ];
 

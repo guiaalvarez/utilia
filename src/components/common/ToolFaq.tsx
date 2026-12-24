@@ -17,7 +17,7 @@ export function ToolFaq({
   subtitle = 'Privacidade, funcionamento e compatibilidade.',
   items,
 }: ToolFaqProps) {
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   return (
     <section className="mx-auto max-w-4xl py-10">

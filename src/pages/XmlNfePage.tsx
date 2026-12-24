@@ -244,17 +244,22 @@ export function XmlNfePage() {
     [filteredInvoices],
   );
 
+  const isFiltered =
+    search.trim().length > 0 ||
+    cfopFilter !== 'Todos' ||
+    ncmFilter !== 'Todos' ||
+    cstFilter !== 'Todos';
+
   const stats = useMemo(() => {
     const totalValue = filteredInvoices.reduce((acc, n) => acc + n.valorTotal, 0);
     const totalTaxes = filteredInvoices.reduce((acc, n) => acc + n.valorTributosTotal, 0);
-    const totalItems = filteredInvoices.reduce((acc, n) => acc + n.itens.length, 0);
     return {
       count: filteredInvoices.length,
       totalValue: Math.round(totalValue * 100) / 100,
       totalTaxes: Math.round(totalTaxes * 100) / 100,
-      totalItems,
+      totalItems: filteredItems.length,
     };
-  }, [filteredInvoices]);
+  }, [filteredInvoices, filteredItems]);
 
   const hasData = invoices.length > 0;
 
@@ -388,8 +393,15 @@ export function XmlNfePage() {
           {/* KPIs */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span>Notas Carregadas</span>
+              <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-600">
+                <span className="inline-flex items-center gap-1.5">
+                  Notas Carregadas
+                  {isFiltered && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
+                      Filtrado
+                    </span>
+                  )}
+                </span>
                 <ReceiptText className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.count}</p>

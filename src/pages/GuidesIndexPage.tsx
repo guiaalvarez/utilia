@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, Clock, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SEO_GUIDES } from '../data/seoGuides';
 import { getToolById } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -13,8 +13,15 @@ export function GuidesIndexPage() {
     canonicalPath: '/guias',
   });
 
-  const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCat = searchParams.get('categoria') || 'Todos';
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCat);
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const paramCat = searchParams.get('categoria');
+    if (paramCat) setSelectedCategory(paramCat);
+  }, [searchParams]);
 
   const categories = useMemo(
     () => ['Todos', ...Array.from(new Set(SEO_GUIDES.map((g) => g.category)))],
@@ -61,7 +68,11 @@ export function GuidesIndexPage() {
             <button
               key={cat}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
+              onClick={() => {
+                setSelectedCategory(cat);
+                if (cat === 'Todos') setSearchParams({});
+                else setSearchParams({ categoria: cat });
+              }}
               className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                 selectedCategory === cat
                   ? 'bg-slate-900 text-white'

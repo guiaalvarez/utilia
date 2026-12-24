@@ -557,11 +557,14 @@ export function findPjBreakEvenMonthly(input: CltVsPjInput, targetMultiplier = 1
 /**
  * Calcula 3 cenários de proposta PJ ("Qual deveria ser minha proposta PJ?")
  * a partir do pacote CLT atual e dos custos/regime PJ informados.
+ *
+ * O cenário conservador aplica +15% diretamente sobre a proposta provável (11 meses),
+ * garantindo reconciliação exata ao centavo (probable × 1,15).
  */
 export function calculatePjProposalScenarios(input: CltVsPjInput): PjProposalScenarios {
   const optimisticVal = findPjBreakEvenMonthly({ ...input, pjBilledMonthsPerYear: 12 }, 1);
   const probableVal = findPjBreakEvenMonthly({ ...input, pjBilledMonthsPerYear: 11 }, 1);
-  const conservativeVal = findPjBreakEvenMonthly({ ...input, pjBilledMonthsPerYear: 11 }, 1.15);
+  const conservativeVal = mulCurrency(probableVal, 1.15);
 
   return {
     optimistic: {
@@ -576,7 +579,7 @@ export function calculatePjProposalScenarios(input: CltVsPjInput): PjProposalSce
     conservative: {
       pjMonthly: conservativeVal,
       description:
-        'Cobre 11 meses faturados + 15% de margem para risco contratual, aviso e imprevistos.',
+        '+15% sobre a proposta provável (11 meses) como margem para risco contratual, aviso e imprevistos.',
     },
   };
 }

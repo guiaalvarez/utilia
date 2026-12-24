@@ -156,19 +156,56 @@ export function compareRegimesForReforma(input: ReformaTransitionInput): RegimeC
 }
 
 /**
- * Sensibilidade da carga tributária conforme a margem de compras com crédito (baixa, atual, alta).
+ * Sensibilidade da carga tributária conforme a proporção de compras com crédito sobre o faturamento.
+ * Nunca distorce ou trunca o cenário atual quando compras >= faturamento (saldo credor) e mantém
+ * as linhas estritamente ordenadas em ordem crescente de compras/faturamento.
  */
 export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSensitivityRow[] {
   if (input.monthlyRevenue <= 0) return [];
-  const baseRatio = Math.min(0.95, Math.max(0, input.creditablePurchases / input.monthlyRevenue));
-  const ratios = [
-    { label: 'Margem alta (menos insumos com crédito)', ratio: Math.max(0.05, baseRatio - 0.15) },
-    { label: 'Cenário atual informado', ratio: baseRatio },
-    { label: 'Margem menor (mais insumos com crédito)', ratio: Math.min(0.9, baseRatio + 0.15) },
+  const actualRatio = Math.max(0, input.creditablePurchases / input.monthlyRevenue);
+  const lowRatio = Math.max(0.05, actualRatio - 0.15);
+  const highRatio = actualRatio + 0.15;
+
+  const isAbove100 = actualRatio > 1;
+  const rawScenarios = [
+    {
+      label: isAbove100
+        ? 'Menos compras (-15 p.p.)'
+        : 'Margem maior (-15 p.p. em compras c/ crédito)',
+      ratio: lowRatio,
+      isCurrent: false,
+    },
+    {
+      label: isAbove100
+        ? 'Cenário atual (compras superam faturamento — saldo credor)'
+        : 'Cenário atual informado',
+      ratio: actualRatio,
+      isCurrent: true,
+    },
+    {
+      label: isAbove100
+        ? 'Mais compras (+15 p.p. — maior saldo credor)'
+        : 'Margem menor (+15 p.p. em compras c/ crédito)',
+      ratio: highRatio,
+      isCurrent: false,
+    },
   ];
 
-  return ratios.map((r) => {
-    const purchases = Math.round(input.monthlyRevenue * r.ratio * 100) / 100;
+  // Remove duplicados caso actualRatio <= 0.05 e ordena crescentemente por ratio
+  const seen = new Set<number>();
+  const uniqueSorted = rawScenarios
+    .sort((a, b) => a.ratio - b.ratio || Number(a.isCurrent) - Number(b.isCurrent))
+    .filter((s) => {
+      const key = Math.round(s.ratio * 1000);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+  return uniqueSorted.map((r) => {
+    const purchases = r.isCurrent
+      ? Math.round(input.creditablePurchases * 100) / 100
+      : Math.round(input.monthlyRevenue * r.ratio * 100) / 100;
     const res = calculateReformaTransition({ ...input, creditablePurchases: purchases });
     return {
       label: r.label,

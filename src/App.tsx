@@ -153,7 +153,7 @@ function ScrollToTop() {
 function PageFallback() {
   return (
     <div
-      className="mx-auto flex max-w-4xl flex-col items-center justify-center py-20 text-center"
+      className="mx-auto flex min-h-[65vh] max-w-4xl flex-col items-center justify-center py-20 text-center"
       role="status"
       aria-live="polite"
     >

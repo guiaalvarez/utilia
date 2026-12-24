@@ -40,19 +40,30 @@ export function Layout({ children }: LayoutProps) {
   }, [searchOpen]);
 
   const navSearchResults = useMemo(() => {
-    const q = navQuery
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-    if (!q) return HUB_TOOLS;
-    return HUB_TOOLS.filter((tool) =>
-      `${tool.name} ${tool.shortName} ${tool.category} ${tool.keywords.join(' ')}`
+    const normalize = (s: string) =>
+      s
         .toLowerCase()
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .includes(q),
-    );
+        .replace(/[\u0300-\u036f]/g, '');
+    const q = normalize(navQuery.trim());
+    if (!q) return HUB_TOOLS;
+
+    return HUB_TOOLS.map((tool) => {
+      const nameNorm = normalize(`${tool.name} ${tool.shortName}`);
+      const kwNorm = normalize(tool.keywords.join(' '));
+      const catTagNorm = normalize(`${tool.category} ${tool.tagline}`);
+      const descNorm = normalize(tool.description);
+
+      let score = 0;
+      if (nameNorm.includes(q)) score += 100;
+      if (kwNorm.includes(q)) score += 60;
+      if (catTagNorm.includes(q)) score += 30;
+      if (descNorm.includes(q)) score += 10;
+      return { tool, score };
+    })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((item) => item.tool);
   }, [navQuery]);
 
   const primaryIds = ['reforma-tributaria', 'xml-nfe-excel', 'clt-vs-pj', 'limpa-extrato'];
@@ -416,7 +427,7 @@ export function Layout({ children }: LayoutProps) {
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
                 Projeto independente mantido por{' '}
                 <strong className="font-semibold text-slate-800">{SITE_MAINTAINER}</strong>, com
-                fórmulas abertas na página de{' '}
+                fórmulas documentadas na página de{' '}
                 <Link to="/metodologia" className="font-medium text-emerald-700 underline hover:text-emerald-800">
                   Metodologia
                 </Link>
