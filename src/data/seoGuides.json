@@ -480,20 +480,20 @@
       "ctaLabel": "Simular impacto da Reforma Tributária na minha empresa",
       "readingMinutes": 5,
       "updatedAt": "2026-12-24",
-      "summary": "A partir de janeiro de 2027, PIS e COFINS são extintos e entra em vigor a CBS efetiva de 10,4% (desconto de 0,1 p.p. sobre a referência de 10,5% para acomodar o IBS inicial de 0,1%). A transição completa do ICMS e ISS para o IBS ocorre entre 2029 e 2033.",
+      "summary": "Pelo acordo homologado no STF (ADIs 8.053 e 8.071 / Comunicado RFB e CGIBS de 23/12/2026), janeiro e fevereiro de 2027 mantêm PIS/COFINS/ICMS/ISS sem recolhimento de CBS/IBS; a partir de 1º de março de 2027, entram em vigor a CBS efetiva de 10,4% (referência 10,5% − 0,1 p.p.) e o IBS inicial de 0,1%. A transição completa do ICMS e ISS para o IBS ocorre entre 2029 e 2033.",
       "sections": [
         {
           "heading": "Cronograma oficial da transição (2026 a 2033)",
           "paragraphs": [
-            "Com base na Lei Complementar nº 214/2025 e nas cartilhas oficiais da Receita Federal, a substituição dos tributos sobre o consumo acontece em fases claras:"
+            "Com base na LC nº 214/2025, na LC nº 227/2026 (CGIBS), nas cartilhas da Receita Federal e no acordo judicial homologado nas ADIs 8.053 e 8.071 do STF, a substituição dos tributos sobre o consumo acontece em fases claras:"
           ],
           "table": {
             "headers": ["Período", "Tributos legados", "CBS e IBS (IVA Dual)"],
             "rows": [
-              ["2026 (teste)", "PIS, COFINS, ICMS e ISS integrais", "Alíquotas teste 0,9% CBS + 0,1% IBS (compensáveis)"],
-              ["2027–2028", "PIS/COFINS extintos; ICMS e ISS 100%", "CBS efetiva 10,4% (ref. 10,5%) + IBS inicial 0,1%"],
+              ["2026 e jan–fev/2027 (teste)", "PIS, COFINS, ICMS e ISS integrais", "Alíquotas teste 0,9% CBS + 0,1% IBS dispensadas de recolhimento"],
+              ["01/03/2027 a 31/12/2028", "PIS/COFINS extintos; ICMS e ISS 100%", "CBS efetiva 10,4% (ref. 10,5%) + IBS inicial 0,1%"],
               ["2029–2032", "ICMS e ISS caem 10% ao ano (90% → 60%)", "CBS 10,5% + IBS sobe proporcionalmente (10% → 40%)"],
-              ["2033 em diante", "ICMS e ISS totalmente extintos", "CBS 10,5% + IBS pleno (teto legal de 26,5% na soma)"]
+              ["2033 em diante", "ICMS e ISS totalmente extintos", "CBS 10,5% + IBS pleno (trava legal de 26,5% na soma)"]
             ]
           }
         },
