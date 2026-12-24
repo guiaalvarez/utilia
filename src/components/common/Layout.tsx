@@ -1,8 +1,9 @@
 import { ChevronDown, LayoutGrid, Menu, X } from 'lucide-react';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { SITE_MAINTAINER } from '../../data/siteConfig';
 import { HUB_TOOLS } from '../../data/tools';
+import { recordRecentTool } from '../../utils/userPreferences';
 import { AdSlot } from './AdSlot';
 
 interface LayoutProps {
@@ -14,6 +15,13 @@ export function Layout({ children }: LayoutProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
   const year = new Date().getFullYear();
+
+  useEffect(() => {
+    const matched = HUB_TOOLS.find((t) => t.path === location.pathname);
+    if (matched) {
+      recordRecentTool(matched.id);
+    }
+  }, [location.pathname]);
 
   const primaryIds = ['reforma-tributaria', 'xml-nfe-excel', 'clt-vs-pj', 'limpa-extrato'];
   const primaryTools = primaryIds

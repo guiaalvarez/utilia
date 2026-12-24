@@ -1,6 +1,155 @@
 import { escapeCsvTextCell } from '../csvSafe';
 import { NfeInvoice } from './nfeParser';
 
+export interface SupplierSummaryRow {
+  emitenteNome: string;
+  emitenteCnpj: string;
+  emitenteUf: string;
+  qtdNotas: number;
+  qtdItens: number;
+  valorProdutos: number;
+  valorTributosLegados: number;
+  valorCbs: number;
+  valorIbs: number;
+  valorTotal: number;
+}
+
+export interface CfopSummaryRow {
+  cfop: string;
+  descricaoCfop: string;
+  qtdItens: number;
+  qtdNotas: number;
+  valorProdutos: number;
+  valorDesconto: number;
+  valorLiquido: number;
+  valorCbs: number;
+  valorIbs: number;
+}
+
+const KNOWN_CFOP_DESCRIPTIONS: Record<string, string> = {
+  '1101': 'Compra p/ industrialização (estadual)',
+  '1102': 'Compra p/ comercialização (estadual)',
+  '1202': 'Devolução de venda de mercadoria (estadual)',
+  '1403': 'Compra p/ comercialização com ST (estadual)',
+  '1556': 'Compra de material p/ uso ou consumo (estadual)',
+  '2101': 'Compra p/ industrialização (interestadual)',
+  '2102': 'Compra p/ comercialização (interestadual)',
+  '2403': 'Compra p/ comercialização com ST (interestadual)',
+  '2556': 'Compra de material p/ uso ou consumo (interestadual)',
+  '5101': 'Venda de produção do estabelecimento (estadual)',
+  '5102': 'Venda de mercadoria adquirida (estadual)',
+  '5117': 'Venda de mercadoria em entrega futura (estadual)',
+  '5202': 'Devolução de compra p/ comercialização (estadual)',
+  '5401': 'Venda de produção com ST (estadual)',
+  '5403': 'Venda de mercadoria com ST (estadual)',
+  '5405': 'Venda de mercadoria c/ ICMS cobrado por ST (estadual)',
+  '5910': 'Remessa em bonificação, doação ou brinde (estadual)',
+  '5929': 'Lançamento efetuado em decorrência de cupom/NFC-e',
+  '5949': 'Outra saída de mercadoria não especificada (estadual)',
+  '6101': 'Venda de produção do estabelecimento (interestadual)',
+  '6102': 'Venda de mercadoria adquirida (interestadual)',
+  '6108': 'Venda de mercadoria a não contribuinte (interestadual)',
+  '6202': 'Devolução de compra p/ comercialização (interestadual)',
+  '6403': 'Venda de mercadoria com ST (interestadual)',
+  '6404': 'Venda de mercadoria sujeita a ST (interestadual)',
+  '6910': 'Remessa em bonificação, doação ou brinde (interestadual)',
+  '6949': 'Outra saída de mercadoria não especificada (interestadual)',
+};
+
+export function describeCfop(cfop: string): string {
+  const clean = cfop.replace(/\D/g, '');
+  if (KNOWN_CFOP_DESCRIPTIONS[clean]) return KNOWN_CFOP_DESCRIPTIONS[clean];
+  if (!clean) return 'CFOP não informado';
+  const first = clean[0];
+  if (first === '1') return 'Entrada estadual';
+  if (first === '2') return 'Entrada interestadual';
+  if (first === '3') return 'Entrada do exterior (importação)';
+  if (first === '5') return 'Saída estadual';
+  if (first === '6') return 'Saída interestadual';
+  if (first === '7') return 'Saída para o exterior (exportação)';
+  return `Operação CFOP ${clean}`;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export function aggregateNfeBySupplier(invoices: NfeInvoice[]): SupplierSummaryRow[] {
+  const map = new Map<string, SupplierSummaryRow>();
+
+  for (const inv of invoices) {
+    const key = inv.emitenteCnpj || inv.emitenteNome;
+    const existing = map.get(key);
+    const legados = inv.valorIcms + inv.valorIcmsSt + inv.valorIpi + inv.valorPis + inv.valorCofins;
+
+    if (existing) {
+      existing.qtdNotas += 1;
+      existing.qtdItens += inv.itens.length;
+      existing.valorProdutos = round2(existing.valorProdutos + inv.valorProdutos);
+      existing.valorTributosLegados = round2(existing.valorTributosLegados + legados);
+      existing.valorCbs = round2(existing.valorCbs + inv.valorCbs);
+      existing.valorIbs = round2(existing.valorIbs + inv.valorIbs);
+      existing.valorTotal = round2(existing.valorTotal + inv.valorTotal);
+    } else {
+      map.set(key, {
+        emitenteNome: inv.emitenteNome,
+        emitenteCnpj: inv.emitenteCnpj || '—',
+        emitenteUf: inv.emitenteUf || '—',
+        qtdNotas: 1,
+        qtdItens: inv.itens.length,
+        valorProdutos: round2(inv.valorProdutos),
+        valorTributosLegados: round2(legados),
+        valorCbs: round2(inv.valorCbs),
+        valorIbs: round2(inv.valorIbs),
+        valorTotal: round2(inv.valorTotal),
+      });
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => b.valorTotal - a.valorTotal);
+}
+
+export function aggregateNfeByCfop(invoices: NfeInvoice[]): CfopSummaryRow[] {
+  const map = new Map<string, CfopSummaryRow & { _noteKeys: Set<string> }>();
+
+  for (const inv of invoices) {
+    const noteId = inv.chaveAcesso !== 'Não informada' ? inv.chaveAcesso : inv.id;
+    for (const item of inv.itens) {
+      const cfop = item.cfop.trim() || '—';
+      const existing = map.get(cfop);
+      const liquido = item.valorTotal - item.valorDesconto;
+
+      if (existing) {
+        existing.qtdItens += 1;
+        existing._noteKeys.add(noteId);
+        existing.qtdNotas = existing._noteKeys.size;
+        existing.valorProdutos = round2(existing.valorProdutos + item.valorTotal);
+        existing.valorDesconto = round2(existing.valorDesconto + item.valorDesconto);
+        existing.valorLiquido = round2(existing.valorLiquido + liquido);
+        existing.valorCbs = round2(existing.valorCbs + item.valorCbs);
+        existing.valorIbs = round2(existing.valorIbs + item.valorIbs);
+      } else {
+        map.set(cfop, {
+          cfop,
+          descricaoCfop: describeCfop(cfop),
+          qtdItens: 1,
+          qtdNotas: 1,
+          valorProdutos: round2(item.valorTotal),
+          valorDesconto: round2(item.valorDesconto),
+          valorLiquido: round2(liquido),
+          valorCbs: round2(item.valorCbs),
+          valorIbs: round2(item.valorIbs),
+          _noteKeys: new Set([noteId]),
+        });
+      }
+    }
+  }
+
+  return Array.from(map.values())
+    .map(({ _noteKeys: _, ...row }) => row)
+    .sort((a, b) => b.valorLiquido - a.valorLiquido);
+}
+
 function buildFilename(ext: 'xlsx' | 'csv'): string {
   const now = new Date();
   const yyyy = now.getFullYear();
@@ -134,6 +283,88 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     }
   }
   XLSX.utils.book_append_sheet(wb, wsItens, 'Itens das Notas');
+
+  // Aba 3: Resumo por Fornecedor / Emitente
+  const supplierSummary = aggregateNfeBySupplier(invoices);
+  const supplierRows = supplierSummary.map((s) => ({
+    Emitente: s.emitenteNome,
+    CNPJ: s.emitenteCnpj,
+    UF: s.emitenteUf,
+    'Qtd. Notas': s.qtdNotas,
+    'Qtd. Itens': s.qtdItens,
+    'Valor Produtos': s.valorProdutos,
+    'Tributos Legados': s.valorTributosLegados,
+    'CBS (Reforma)': s.valorCbs,
+    'IBS (Reforma)': s.valorIbs,
+    'Total NF': s.valorTotal,
+  }));
+
+  const wsSuppliers = XLSX.utils.json_to_sheet(supplierRows);
+  wsSuppliers['!cols'] = [
+    { wch: 34 },
+    { wch: 19 },
+    { wch: 6 },
+    { wch: 11 },
+    { wch: 11 },
+    { wch: 16 },
+    { wch: 17 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 16 },
+  ];
+  if (supplierRows.length > 0) {
+    wsSuppliers['!autofilter'] = { ref: `A1:J${supplierRows.length + 1}` };
+    for (let r = 2; r <= supplierRows.length + 1; r++) {
+      for (const col of ['F', 'G', 'H', 'I', 'J']) {
+        const ref = `${col}${r}`;
+        if (wsSuppliers[ref]) {
+          wsSuppliers[ref].t = 'n';
+          wsSuppliers[ref].z = 'R$ #,##0.00';
+        }
+      }
+    }
+  }
+  XLSX.utils.book_append_sheet(wb, wsSuppliers, 'Por Fornecedor');
+
+  // Aba 4: Resumo por CFOP
+  const cfopSummary = aggregateNfeByCfop(invoices);
+  const cfopRows = cfopSummary.map((c) => ({
+    CFOP: c.cfop,
+    'Descrição / Natureza': c.descricaoCfop,
+    'Qtd. Notas': c.qtdNotas,
+    'Qtd. Itens': c.qtdItens,
+    'Valor Bruto': c.valorProdutos,
+    Descontos: c.valorDesconto,
+    'Valor Líquido': c.valorLiquido,
+    'CBS (Reforma)': c.valorCbs,
+    'IBS (Reforma)': c.valorIbs,
+  }));
+
+  const wsCfop = XLSX.utils.json_to_sheet(cfopRows);
+  wsCfop['!cols'] = [
+    { wch: 9 },
+    { wch: 44 },
+    { wch: 11 },
+    { wch: 11 },
+    { wch: 16 },
+    { wch: 14 },
+    { wch: 16 },
+    { wch: 14 },
+    { wch: 14 },
+  ];
+  if (cfopRows.length > 0) {
+    wsCfop['!autofilter'] = { ref: `A1:I${cfopRows.length + 1}` };
+    for (let r = 2; r <= cfopRows.length + 1; r++) {
+      for (const col of ['E', 'F', 'G', 'H', 'I']) {
+        const ref = `${col}${r}`;
+        if (wsCfop[ref]) {
+          wsCfop[ref].t = 'n';
+          wsCfop[ref].z = 'R$ #,##0.00';
+        }
+      }
+    }
+  }
+  XLSX.utils.book_append_sheet(wb, wsCfop, 'Por CFOP');
 
   XLSX.writeFile(wb, buildFilename('xlsx'));
 }

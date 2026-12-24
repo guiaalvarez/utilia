@@ -5,10 +5,12 @@ import {
   Download,
   FileText,
   Printer,
+  QrCode,
   Receipt,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import {
@@ -25,6 +27,14 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
 import { validateOptionalCpfCnpj } from '../utils/documentValidator';
 import { formatBRL } from '../utils/extrato/cleaner';
+import {
+  buildPixPayload,
+  clearReciboPrefs,
+  generatePixQrDataUrl,
+  incrementReceiptNumber,
+  loadReciboPrefs,
+  saveReciboPrefs,
+} from '../utils/pdf/pixPayload';
 import { formatLongDatePT, generateReceiptPdf } from '../utils/pdf/reciboPdf';
 import { valorPorExtensoBRL } from '../utils/pdf/valorPorExtenso';
 
@@ -83,8 +93,10 @@ export function GeradorReciboPage() {
   });
 
   const todayIso = new Date().toISOString().slice(0, 10);
+  const initialPrefs = useMemo(() => loadReciboPrefs(), []);
 
-  const [numero, setNumero] = useState('001/2026');
+  const [documentMode, setDocumentMode] = useState<'recibo' | 'cobranca'>('recibo');
+  const [numero, setNumero] = useState(initialPrefs?.numero ?? '001/2026');
   const [valorStr, setValorStr] = useState('1250,00');
   const [pagadorNome, setPagadorNome] = useState('');
   const [pagadorDoc, setPagadorDoc] = useState('');
@@ -92,15 +104,20 @@ export function GeradorReciboPage() {
     'Prestação de serviços de consultoria referente ao mês de dezembro/2026',
   );
   const [formaPagamento, setFormaPagamento] = useState('Pix');
-  const [cidade, setCidade] = useState('São Paulo - SP');
+  const [cidade, setCidade] = useState(initialPrefs?.cidade ?? 'São Paulo - SP');
   const [data, setData] = useState(todayIso);
-  const [emitenteNome, setEmitenteNome] = useState('');
-  const [emitenteDoc, setEmitenteDoc] = useState('');
-  const [emitenteContato, setEmitenteContato] = useState('');
+  const [emitenteNome, setEmitenteNome] = useState(initialPrefs?.emitenteNome ?? '');
+  const [emitenteDoc, setEmitenteDoc] = useState(initialPrefs?.emitenteDoc ?? '');
+  const [emitenteContato, setEmitenteContato] = useState(initialPrefs?.emitenteContato ?? '');
+  const [includePixQr, setIncludePixQr] = useState(false);
+  const [pixKey, setPixKey] = useState(initialPrefs?.pixKey ?? '');
+  const [pixQrDataUrl, setPixQrDataUrl] = useState('');
+  const [rememberIssuer, setRememberIssuer] = useState(initialPrefs?.remember ?? false);
   const [duasVias, setDuasVias] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedPix, setCopiedPix] = useState(false);
 
   const parsedValor = parseMoneyInput(valorStr);
   const valorError = valorStr.includes('-')
@@ -119,6 +136,47 @@ export function GeradorReciboPage() {
 
   const valor = parsedValor ?? 0;
   const extenso = valorPorExtensoBRL(valor);
+
+  const pixPayload = useMemo(() => {
+    if (!includePixQr || !pixKey.trim()) return '';
+    return buildPixPayload({
+      pixKey,
+      merchantName: emitenteNome || 'RECEBEDOR',
+      merchantCity: cidade || 'BRASIL',
+      amount: valor > 0 ? valor : undefined,
+      txid: numero || undefined,
+    });
+  }, [includePixQr, pixKey, emitenteNome, cidade, valor, numero]);
+
+  useEffect(() => {
+    let active = true;
+    if (!pixPayload) {
+      setPixQrDataUrl('');
+      return;
+    }
+    generatePixQrDataUrl(pixPayload)
+      .then((url) => {
+        if (active) setPixQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setPixQrDataUrl('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [pixPayload]);
+
+  useEffect(() => {
+    saveReciboPrefs({
+      remember: rememberIssuer,
+      numero,
+      emitenteNome,
+      emitenteDoc,
+      emitenteContato,
+      cidade,
+      pixKey,
+    });
+  }, [rememberIssuer, numero, emitenteNome, emitenteDoc, emitenteContato, cidade, pixKey]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -174,12 +232,23 @@ export function GeradorReciboPage() {
         emitenteDoc,
         emitenteContato,
         duasVias,
+        documentMode,
+        pixKey: includePixQr ? pixKey : undefined,
+        pixQrDataUrl: includePixQr && pixQrDataUrl ? pixQrDataUrl : undefined,
       });
-      showToast(
-        duasVias
-          ? 'Recibo em PDF (2 vias A4) gerado com sucesso!'
-          : 'Recibo em PDF gerado com sucesso!',
-      );
+      if (rememberIssuer) {
+        const nextNum = incrementReceiptNumber(numero);
+        setNumero(nextNum);
+        showToast(
+          `PDF gerado! Próximo número atualizado para ${nextNum} neste navegador.`,
+        );
+      } else {
+        showToast(
+          duasVias
+            ? 'PDF (2 vias A4) gerado com sucesso!'
+            : 'PDF gerado com sucesso!',
+        );
+      }
     } finally {
       setIsGenerating(false);
     }
@@ -229,6 +298,36 @@ export function GeradorReciboPage() {
             </div>
 
             <div className="space-y-4">
+              {/* Modo do documento */}
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <button
+                  type="button"
+                  onClick={() => setDocumentMode('recibo')}
+                  className={`cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                    documentMode === 'recibo'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Recibo (já pago)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDocumentMode('cobranca');
+                    setIncludePixQr(true);
+                    setFormaPagamento('Pix');
+                  }}
+                  className={`cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                    documentMode === 'cobranca'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Cobrança com QR Pix
+                </button>
+              </div>
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="recibo-valor" className="block text-xs font-semibold text-slate-700">
@@ -438,6 +537,78 @@ export function GeradorReciboPage() {
                 </div>
               </div>
 
+              {/* Bloco QR Code Pix opcional */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={includePixQr}
+                    onChange={(e) => setIncludePixQr(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  <QrCode className="h-3.5 w-3.5 text-emerald-600" />
+                  Incluir QR Code Pix no PDF (BR Code oficial do Banco Central)
+                </label>
+
+                {includePixQr && (
+                  <div className="space-y-2 pt-1">
+                    <div>
+                      <label htmlFor="recibo-pix-key" className="block text-xs font-semibold text-slate-700">
+                        Chave Pix do recebedor (CPF, CNPJ, e-mail, celular ou aleatória)
+                      </label>
+                      <input
+                        id="recibo-pix-key"
+                        type="text"
+                        value={pixKey}
+                        onChange={(e) => setPixKey(e.target.value)}
+                        placeholder="Ex.: financeiro@empresa.com.br ou 11999990000"
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    {documentMode === 'recibo' && (
+                      <p className="text-[11px] text-slate-600">
+                        Dica: se o cliente ainda vai pagar, selecione o modo{' '}
+                        <button
+                          type="button"
+                          onClick={() => setDocumentMode('cobranca')}
+                          className="cursor-pointer font-semibold text-emerald-700 underline"
+                        >
+                          Cobrança com QR Pix
+                        </button>{' '}
+                        no topo para não dar quitação antes do recebimento.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Salvar emitente e numeração sequencial */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={rememberIssuer}
+                    onChange={(e) => setRememberIssuer(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Lembrar emitente e incrementar nº automaticamente (só neste navegador)
+                </label>
+                {rememberIssuer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRememberIssuer(false);
+                      clearReciboPrefs();
+                      showToast('Dados do emitente removidos deste navegador.');
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Apagar
+                  </button>
+                )}
+              </div>
+
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
                 <input
                   type="checkbox"
@@ -460,7 +631,8 @@ export function GeradorReciboPage() {
                   <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
                     <FileText className="h-4 w-4 text-emerald-400" />
                     <span>
-                      RECIBO DE PAGAMENTO {numero.trim() ? `Nº ${numero.trim()}` : ''}
+                      {documentMode === 'cobranca' ? 'COBRANÇA / RECIBO PIX' : 'RECIBO DE PAGAMENTO'}{' '}
+                      {numero.trim() ? `Nº ${numero.trim()}` : ''}
                     </span>
                   </div>
                   <p className="mt-0.5 text-[11px] text-slate-400">
@@ -474,26 +646,71 @@ export function GeradorReciboPage() {
 
               {/* Corpo do recibo */}
               <div className="space-y-5 p-6 text-sm leading-relaxed text-slate-700">
-                <p>
-                  Recebi(emos) de{' '}
-                  <strong className="font-semibold text-slate-900">
-                    {pagadorNome.trim() || '__________________________'}
-                  </strong>
-                  {pagadorDoc.trim() && (
-                    <span className="text-slate-500"> (CPF/CNPJ: {pagadorDoc.trim()})</span>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <p className="flex-1">
+                    {documentMode === 'cobranca' ? 'Demonstrativo de cobrança para ' : 'Recebi(emos) de '}
+                    <strong className="font-semibold text-slate-900">
+                      {pagadorNome.trim() || '__________________________'}
+                    </strong>
+                    {pagadorDoc.trim() && (
+                      <span className="text-slate-500"> (CPF/CNPJ: {pagadorDoc.trim()})</span>
+                    )}
+                    {documentMode === 'cobranca' ? ', no valor de ' : ', a importância de '}
+                    <strong className="font-semibold text-emerald-700">{formatBRL(valor)}</strong> (
+                    <em className="text-slate-800">{extenso}</em>), referente a:{' '}
+                    <strong className="font-medium text-slate-900">
+                      {referente.trim() || 'serviços prestados'}
+                    </strong>
+                    .
+                  </p>
+
+                  {includePixQr && pixQrDataUrl && (
+                    <div className="flex shrink-0 flex-col items-center rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5 text-center">
+                      <img
+                        src={pixQrDataUrl}
+                        alt="QR Code Pix para pagamento"
+                        className="h-24 w-24 rounded-md bg-white p-1"
+                      />
+                      <span className="mt-1 text-[11px] font-bold text-emerald-800">
+                        {documentMode === 'cobranca' ? 'Pague via Pix' : 'QR Pix Emitente'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await copyToClipboard(pixPayload);
+                          if (ok) {
+                            setCopiedPix(true);
+                            showToast('Código Pix Copia e Cola copiado!');
+                            window.setTimeout(() => setCopiedPix(false), 2500);
+                          }
+                        }}
+                        className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
+                      >
+                        {copiedPix ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                        {copiedPix ? 'Copiado' : 'Copia e Cola'}
+                      </button>
+                    </div>
                   )}
-                  , a importância de{' '}
-                  <strong className="font-semibold text-emerald-700">{formatBRL(valor)}</strong> (
-                  <em className="text-slate-800">{extenso}</em>), referente a:{' '}
-                  <strong className="font-medium text-slate-900">
-                    {referente.trim() || 'serviços prestados'}
-                  </strong>
-                  .
-                </p>
+                </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                  <strong>Forma de pagamento:</strong> {formaPagamento} &nbsp;|&nbsp; Para maior
-                  clareza, firmo(amos) o presente recibo dando plena quitação.
+                  {documentMode === 'cobranca' ? (
+                    <>
+                      <strong>Pagamento via {formaPagamento}</strong>
+                      {includePixQr && pixKey.trim() && (
+                        <>
+                          {' '}
+                          (Chave: <span className="font-mono">{pixKey.trim()}</span>)
+                        </>
+                      )}{' '}
+                      &nbsp;|&nbsp; Válido como recibo mediante comprovante bancário.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Forma de pagamento:</strong> {formaPagamento} &nbsp;|&nbsp; Para maior
+                      clareza, firmo(amos) o presente recibo dando plena quitação.
+                    </>
+                  )}
                 </div>
 
                 <p className="text-xs text-slate-600">

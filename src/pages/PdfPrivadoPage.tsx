@@ -6,6 +6,8 @@ import {
   Download,
   FilePlus2,
   FileText,
+  Image as ImageIcon,
+  RotateCw,
   Scissors,
   Sparkles,
   Trash2,
@@ -25,41 +27,56 @@ import {
   extractPdfPages,
   formatFileSize,
   generateSamplePdfFiles,
+  ImagePdfPageMode,
+  imagesToPdf,
   InspectedPdf,
   inspectPdfFile,
   mergePdfFiles,
   parsePageRanges,
+  rotatePdfPages,
 } from '../utils/pdf/pdfTools';
 
 const PDF_FAQ: FaqEntry[] = [
   {
-    question: 'Posso juntar contratos, boletos ou documentos sigilosos com segurança?',
+    question: 'Posso juntar, dividir, rotacionar ou transformar fotos em PDF com segurança?',
     answer:
-      'Sim! Diferente de sites comuns que fazem upload dos seus PDFs para servidores externos, o PDF Privado da Utilia processa tudo na memória do seu próprio navegador. Nenhum arquivo é enviado pela internet.',
+      'Sim! Diferente de sites comuns que fazem upload dos seus documentos para servidores externos, o PDF Privado da Utilia processa tudo na memória do seu próprio navegador. Nenhum PDF ou foto é enviado pela internet.',
   },
   {
-    question: 'Como informar quais páginas quero extrair ao dividir um PDF?',
+    question: 'Quais formatos de imagem funcionam em Imagens → PDF?',
     answer:
-      'Use números separados por vírgula e intervalos com hífen. Por exemplo: "1-3, 5" gera um novo PDF contendo as páginas 1, 2, 3 e 5 do documento original.',
+      'Aceita JPG, JPEG, PNG e WebP. Você pode reordenar as imagens e escolher entre ajustar em folha A4 (retrato ou paisagem) ou manter o tamanho original de cada imagem.',
   },
   {
     question: 'Existe limite de quantidade de arquivos ou marca d’água?',
     answer:
-      'Não colocamos nenhuma marca d’água. Para evitar travamentos no navegador, o limite de segurança é de até 30 arquivos PDF por operação (máximo de 50 MB por arquivo e 100 MB no total).',
+      'Não colocamos nenhuma marca d’água. Para evitar travamentos no navegador, o limite de segurança é de até 30 arquivos por operação (máximo de 50 MB por arquivo e 100 MB no total).',
   },
 ];
 
+interface QueuedImage {
+  id: string;
+  file: File;
+  fileName: string;
+  sizeBytes: number;
+}
+
 export function PdfPrivadoPage() {
   usePageMeta({
-    title: 'Juntar e Dividir PDF Grátis e Seguro Sem Upload | Utilia',
+    title: 'PDF Privado — Juntar, Dividir, Rotacionar e Imagens para PDF | Utilia',
     description:
-      'Una vários arquivos PDF ou extraia páginas específicas 100% no seu navegador. Ideal para contratos, boletos e documentos financeiros com privacidade absoluta.',
+      'Una PDFs, extraia páginas, rotacione documentos ou transforme fotos (JPG/PNG) em PDF 100% no seu navegador, sem upload e sem marca d’água.',
   });
 
-  const [mode, setMode] = useState<'merge' | 'split'>('merge');
+  const [mode, setMode] = useState<'merge' | 'split' | 'rotate' | 'images'>('merge');
   const [mergeFiles, setMergeFiles] = useState<InspectedPdf[]>([]);
   const [splitFile, setSplitFile] = useState<InspectedPdf | null>(null);
   const [rangeSpec, setRangeSpec] = useState('1-2');
+  const [rotateAngle, setRotateAngle] = useState<90 | 180 | 270>(90);
+  const [rotateScope, setRotateScope] = useState<'all' | 'custom'>('all');
+  const [rotateRange, setRotateRange] = useState('1');
+  const [imageFiles, setImageFiles] = useState<QueuedImage[]>([]);
+  const [imagePageMode, setImagePageMode] = useState<ImagePdfPageMode>('a4-portrait');
   const [isDragging, setIsDragging] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -73,7 +90,51 @@ export function PdfPrivadoPage() {
   };
 
   const handleFiles = async (fileList: FileList | File[]) => {
-    const pdfs = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith('.pdf'));
+    const incoming = Array.from(fileList);
+
+    if (mode === 'images') {
+      const imgs = incoming.filter((f) => {
+        const lower = f.name.toLowerCase();
+        return (
+          f.type.startsWith('image/') ||
+          lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.png') ||
+          lower.endsWith('.webp')
+        );
+      });
+      if (imgs.length === 0) {
+        setErrorMsg('Envie imagens nos formatos JPG, PNG ou WebP.');
+        return;
+      }
+      if (imageFiles.length + imgs.length > 30) {
+        setErrorMsg('Limite de segurança: selecione no máximo 30 imagens por PDF.');
+        return;
+      }
+      const oversized = imgs.find((f) => f.size > 25 * 1024 * 1024);
+      if (oversized) {
+        setErrorMsg(`A imagem "${oversized.name}" ultrapassa o limite de 25 MB.`);
+        return;
+      }
+      const totalBytes =
+        imageFiles.reduce((a, i) => a + i.sizeBytes, 0) + imgs.reduce((a, f) => a + f.size, 0);
+      if (totalBytes > 100 * 1024 * 1024) {
+        setErrorMsg('O conjunto de imagens ultrapassa 100 MB no total.');
+        return;
+      }
+      setErrorMsg(null);
+      const queued: QueuedImage[] = imgs.map((f) => ({
+        id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        file: f,
+        fileName: f.name,
+        sizeBytes: f.size,
+      }));
+      setImageFiles((prev) => [...prev, ...queued]);
+      showToast(`${queued.length} imagem(ns) adicionada(s) à fila.`);
+      return;
+    }
+
+    const pdfs = incoming.filter((f) => f.name.toLowerCase().endsWith('.pdf'));
     if (pdfs.length === 0) {
       setErrorMsg('Envie arquivos no formato .pdf.');
       return;
@@ -105,6 +166,7 @@ export function PdfPrivadoPage() {
         const chosen = inspected[0];
         setSplitFile(chosen);
         setRangeSpec(chosen.pageCount > 1 ? `1-${Math.min(2, chosen.pageCount)}` : '1');
+        setRotateRange('1');
         showToast(`PDF carregado (${chosen.pageCount} páginas).`);
       }
     } catch {
@@ -186,7 +248,65 @@ export function PdfPrivadoPage() {
     }
   };
 
+  const moveImageItem = (idx: number, delta: -1 | 1) => {
+    setImageFiles((prev) => {
+      const next = [...prev];
+      const target = idx + delta;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+  };
+
+  const handleRotate = async () => {
+    if (!splitFile) return;
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const count = await rotatePdfPages(
+        splitFile,
+        rotateAngle,
+        rotateScope === 'custom' ? rotateRange : undefined,
+      );
+      showToast(`PDF rotacionado em ${rotateAngle}° (${count} ${count === 1 ? 'página' : 'páginas'})!`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Erro ao rotacionar PDF.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleImagesToPdf = async () => {
+    if (imageFiles.length === 0) return;
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const count = await imagesToPdf(
+        imageFiles.map((i) => i.file),
+        imagePageMode,
+      );
+      showToast(`PDF gerado a partir de ${count} ${count === 1 ? 'imagem' : 'imagens'}!`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Erro ao converter imagens em PDF.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const totalMergePages = mergeFiles.reduce((acc, f) => acc + f.pageCount, 0);
+
+  const rotateRangePreview = (() => {
+    if (!splitFile || rotateScope !== 'custom') return null;
+    try {
+      const indices = parsePageRanges(rotateRange, splitFile.pageCount);
+      return { ok: true as const, pages: indices.map((i) => i + 1) };
+    } catch (err) {
+      return {
+        ok: false as const,
+        message: err instanceof Error ? err.message : 'Intervalo inválido.',
+      };
+    }
+  })();
 
   const rangePreview = (() => {
     if (!splitFile) return null;
@@ -206,8 +326,8 @@ export function PdfPrivadoPage() {
       <ToolHeader
         category="Documentos PDF"
         title="PDF Privado —"
-        highlight="Juntar e Dividir Sem Upload"
-        description="Unifique contratos, notas e boletos ou extraia apenas as páginas desejadas. Tudo roda 100% no seu navegador com zero envio de arquivos."
+        highlight="Juntar, Dividir, Girar e Imagens → PDF"
+        description="Unifique contratos e boletos, extraia ou rotacione páginas e transforme fotos (JPG/PNG) em PDF. Tudo roda 100% no seu navegador com zero envio de arquivos."
       />
 
       {toast && (
@@ -235,14 +355,14 @@ export function PdfPrivadoPage() {
 
       {/* Seletor de Modo */}
       <div className="mx-auto mb-6 flex max-w-4xl justify-center">
-        <div className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:inline-flex sm:w-auto">
+        <div className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => {
               setMode('merge');
               setErrorMsg(null);
             }}
-            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all sm:text-sm sm:py-2 ${
               mode === 'merge'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -262,14 +382,47 @@ export function PdfPrivadoPage() {
                 setRangeSpec(first.pageCount > 1 ? `1-${Math.min(2, first.pageCount)}` : '1');
               }
             }}
-            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all sm:text-sm sm:py-2 ${
               mode === 'split'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Scissors className="h-4 w-4 shrink-0" />
-            Dividir / Extrair Páginas
+            Dividir / Extrair
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('rotate');
+              setErrorMsg(null);
+              if (!splitFile && mergeFiles.length > 0) {
+                setSplitFile(mergeFiles[0]);
+              }
+            }}
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all sm:text-sm sm:py-2 ${
+              mode === 'rotate'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <RotateCw className="h-4 w-4 shrink-0" />
+            Rotacionar
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('images');
+              setErrorMsg(null);
+            }}
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all sm:text-sm sm:py-2 ${
+              mode === 'images'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ImageIcon className="h-4 w-4 shrink-0" />
+            Imagens → PDF
           </button>
         </div>
       </div>
@@ -301,37 +454,47 @@ export function PdfPrivadoPage() {
           <input
             ref={inputRef}
             type="file"
-            accept=".pdf,application/pdf"
-            multiple={mode === 'merge'}
+            accept={
+              mode === 'images'
+                ? 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
+                : '.pdf,application/pdf'
+            }
+            multiple={mode === 'merge' || mode === 'images'}
             onChange={handleInputChange}
             className="hidden"
           />
           <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-slate-900 text-emerald-400 shadow-sm">
-            <UploadCloud className="h-6 w-6" />
+            {mode === 'images' ? <ImageIcon className="h-6 w-6" /> : <UploadCloud className="h-6 w-6" />}
           </div>
           <p className="mt-3.5 text-base font-semibold text-slate-900">
             {isBusy
-              ? 'Processando PDF localmente...'
+              ? 'Processando localmente...'
               : mode === 'merge'
                 ? 'Arraste 2 ou mais arquivos PDF para juntar'
-                : 'Arraste 1 arquivo PDF para extrair páginas'}
+                : mode === 'split'
+                  ? 'Arraste 1 arquivo PDF para extrair páginas'
+                  : mode === 'rotate'
+                    ? 'Arraste 1 arquivo PDF para rotacionar páginas'
+                    : 'Arraste imagens JPG, PNG ou WebP para transformar em PDF'}
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            ou <span className="font-semibold text-emerald-600 underline">clique para selecionar</span> do seu computador
+            ou <span className="font-semibold text-emerald-600 underline">clique para selecionar</span> do seu dispositivo
           </p>
         </div>
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={handleLoadSamples}
-            disabled={isBusy}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-            {mode === 'merge' ? 'Gerar 2 PDFs de exemplo' : 'Gerar PDF de exemplo (3 págs.)'}
-          </button>
-        </div>
+        {mode !== 'images' && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleLoadSamples}
+              disabled={isBusy}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+              {mode === 'merge' ? 'Gerar 2 PDFs de exemplo' : 'Gerar PDF de exemplo (3 págs.)'}
+            </button>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
@@ -523,6 +686,231 @@ export function PdfPrivadoPage() {
               >
                 <Scissors className="h-4 w-4" />
                 {isBusy ? 'Extraindo...' : 'Extrair Páginas e Baixar PDF'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Área de Ação: ROTACIONAR */}
+        {mode === 'rotate' && splitFile && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <RotateCw className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">{splitFile.fileName}</h2>
+                  <p className="text-xs text-slate-500">
+                    {splitFile.pageCount} {splitFile.pageCount === 1 ? 'página' : 'páginas'} •{' '}
+                    {formatFileSize(splitFile.sizeBytes)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSplitFile(null)}
+                className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                title="Remover arquivo"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <div>
+                <p className="mb-2 text-xs font-semibold text-slate-700">Sentido da rotação</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {(
+                    [
+                      { value: 90, label: '90° horário (direita)' },
+                      { value: 180, label: '180° (inverter)' },
+                      { value: 270, label: '90° anti-horário (esquerda)' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setRotateAngle(opt.value)}
+                      className={`cursor-pointer rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all ${
+                        rotateAngle === opt.value
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold text-slate-700">Quais páginas girar?</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRotateScope('all')}
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                      rotateScope === 'all'
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-white text-slate-700'
+                    }`}
+                  >
+                    Todas as páginas ({splitFile.pageCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRotateScope('custom')}
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                      rotateScope === 'custom'
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-white text-slate-700'
+                    }`}
+                  >
+                    Páginas específicas
+                  </button>
+                </div>
+
+                {rotateScope === 'custom' && (
+                  <div className="mt-3">
+                    <label htmlFor="pdf-rotate-range" className="block text-xs font-semibold text-slate-700">
+                      Páginas ou intervalos (1 a {splitFile.pageCount})
+                    </label>
+                    <input
+                      id="pdf-rotate-range"
+                      type="text"
+                      value={rotateRange}
+                      onChange={(e) => setRotateRange(e.target.value)}
+                      placeholder="Ex.: 1, 3-5"
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    />
+                    {rotateRangePreview && (
+                      <p
+                        className={`mt-1 text-xs font-medium ${
+                          rotateRangePreview.ok ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {rotateRangePreview.ok
+                          ? `Serão giradas ${rotateRangePreview.pages.length} página(s).`
+                          : rotateRangePreview.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={handleRotate}
+                disabled={isBusy || (rotateRangePreview !== null && !rotateRangePreview.ok)}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
+              >
+                <RotateCw className="h-4 w-4" />
+                {isBusy ? 'Rotacionando...' : 'Rotacionar e Baixar PDF'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Área de Ação: IMAGENS -> PDF */}
+        {mode === 'images' && imageFiles.length > 0 && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Ordem das imagens ({imageFiles.length}{' '}
+                  {imageFiles.length === 1 ? 'imagem' : 'imagens'})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Cada imagem vira uma página do PDF final. Reordene com as setas.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImageFiles([])}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-600"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Limpar lista
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <label htmlFor="pdf-image-layout" className="block text-xs font-semibold text-slate-700">
+                Tamanho da página no PDF
+              </label>
+              <select
+                id="pdf-image-layout"
+                value={imagePageMode}
+                onChange={(e) => setImagePageMode(e.target.value as ImagePdfPageMode)}
+                className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 sm:max-w-xs"
+              >
+                <option value="a4-portrait">Folha A4 Retrato (ajustar com margem)</option>
+                <option value="a4-landscape">Folha A4 Paisagem (horizontal)</option>
+                <option value="original">Tamanho original de cada imagem</option>
+              </select>
+            </div>
+
+            <ul className="divide-y divide-slate-100">
+              {imageFiles.map((item, idx) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
+                      {idx + 1}
+                    </span>
+                    <ImageIcon className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {item.fileName}
+                      </p>
+                      <p className="text-xs text-slate-500">{formatFileSize(item.sizeBytes)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => moveImageItem(idx, -1)}
+                      disabled={idx === 0}
+                      className="cursor-pointer rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                      title="Mover para cima"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveImageItem(idx, 1)}
+                      disabled={idx === imageFiles.length - 1}
+                      className="cursor-pointer rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                      title="Mover para baixo"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setImageFiles((prev) => prev.filter((f) => f.id !== item.id))
+                      }
+                      className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      title="Remover imagem"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={handleImagesToPdf}
+                disabled={isBusy || imageFiles.length === 0}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
+              >
+                <Download className="h-4 w-4" />
+                {isBusy ? 'Gerando PDF...' : `Converter ${imageFiles.length} ${imageFiles.length === 1 ? 'imagem' : 'imagens'} em PDF`}
               </button>
             </div>
           </div>

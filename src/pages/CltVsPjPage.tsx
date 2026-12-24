@@ -17,6 +17,7 @@ import { RelatedTools } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
+import { BreakEvenChart } from '../components/tributario/BreakEvenChart';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
@@ -587,6 +588,14 @@ export function CltVsPjPage() {
               </div>
             </div>
           </div>
+
+          {comparisonReady && pjBreakEven > 0 && (
+            <BreakEvenChart
+              input={comparisonInput}
+              comparison={comparison}
+              breakEven={pjBreakEven}
+            />
+          )}
 
           <AdSlot slotId="utilia-cltpj-abaixo-resumo" label="Publicidade" format="horizontal" />
         </div>

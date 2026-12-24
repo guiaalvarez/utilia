@@ -311,6 +311,60 @@ export function DecimoTerceiroPage() {
           </div>
         </div>
 
+        {/* Calendário legal do 13º Salário */}
+        <section
+          aria-label="Calendário legal de pagamento do 13º salário"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <Calendar className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Calendário Legal do 13º Salário (Lei nº 4.749/1965)
+              </h2>
+              <p className="text-xs text-slate-600">
+                Datas-limite oficiais de solicitação nas férias e pagamento das duas parcelas.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Até 31 de janeiro
+              </span>
+              <p className="mt-1 text-sm font-bold text-slate-900">Adiantamento nas férias (opcional)</p>
+              <p className="mt-1 text-xs text-slate-600">
+                Prazo legal para pedir por escrito ao RH o recebimento da 1ª parcela junto com suas férias do ano.
+              </p>
+            </div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                01/fev até 30 de novembro
+              </span>
+              <p className="mt-1 text-sm font-bold text-slate-900">
+                1ª Parcela {!grossError ? `(${formatBRL(result.firstInstallment)})` : ''}
+              </p>
+              <p className="mt-1 text-xs text-slate-700">
+                50% do 13º bruto sem descontos de INSS ou IRRF. Se 30/nov cair em fim de semana, antecipa para o dia útil anterior.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Até 20 de dezembro
+              </span>
+              <p className="mt-1 text-sm font-bold text-emerald-700">
+                2ª Parcela {!grossError ? `(${formatBRL(result.secondInstallment)})` : ''}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Saldo restante com desconto integral do INSS e do IRRF (tributação exclusiva na fonte).
+              </p>
+            </div>
+          </div>
+        </section>
+
         <AdSlot slotId="utilia-13-abaixo-resumo" label="Publicidade" format="horizontal" />
 
         <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">

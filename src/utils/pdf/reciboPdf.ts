@@ -14,6 +14,10 @@ export interface ReceiptData {
   emitenteDoc: string;
   emitenteContato: string;
   duasVias: boolean;
+  /** 'recibo' = quitação de valor já pago; 'cobranca' = pedido/fatura de pagamento com Pix */
+  documentMode?: 'recibo' | 'cobranca';
+  pixKey?: string;
+  pixQrDataUrl?: string;
 }
 
 const MONTHS_PT = [
@@ -89,6 +93,16 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<void> {
   const measureBold = (t: string, s: number) => fontBold.widthOfTextAtSize(t, s);
   const measureReg = (t: string, s: number) => fontReg.widthOfTextAtSize(t, s);
 
+  const isCobranca = data.documentMode === 'cobranca';
+  let embeddedQr: Awaited<ReturnType<typeof doc.embedPng>> | null = null;
+  if (data.pixQrDataUrl && data.pixQrDataUrl.startsWith('data:image/png;base64,')) {
+    const base64 = data.pixQrDataUrl.slice('data:image/png;base64,'.length);
+    const bin = atob(base64);
+    const qrBytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) qrBytes[i] = bin.charCodeAt(i);
+    embeddedQr = await doc.embedPng(qrBytes);
+  }
+
   const drawCopy = (topY: number, boxHeight: number, viaLabel?: string) => {
     const left = 40;
     const width = 515.28;
@@ -115,9 +129,10 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<void> {
       color: rgb(0.06, 0.09, 0.16),
     });
 
+    const baseTitle = isCobranca ? 'COBRANÇA / RECIBO PIX' : 'RECIBO DE PAGAMENTO';
     const titulo = data.numero.trim()
-      ? `RECIBO DE PAGAMENTO  Nº ${sanitizeWinAnsi(data.numero.trim())}`
-      : 'RECIBO DE PAGAMENTO';
+      ? `${baseTitle}  Nº ${sanitizeWinAnsi(data.numero.trim())}`
+      : baseTitle;
 
     page.drawText(titulo, {
       x: left + 18,
@@ -165,27 +180,30 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<void> {
     });
 
     // Body text
-    let cursorY = topY - headerH - 24;
+    let cursorY = topY - headerH - 22;
     const innerLeft = left + 20;
-    const maxTextW = width - 40;
+    const qrSide = embeddedQr ? 82 : 0;
+    const maxTextW = embeddedQr ? width - 40 - qrSide - 16 : width - 40;
 
     const pagadorStr = data.pagadorDoc.trim()
       ? `${data.pagadorNome.trim() || '__________________________'} (CPF/CNPJ: ${data.pagadorDoc.trim()})`
       : data.pagadorNome.trim() || '__________________________';
 
     const extenso = valorPorExtensoBRL(data.valor);
-    const bodyParagraph =
-      `Recebi(emos) de ${pagadorStr}, a importância de ${formatBRL(data.valor)} ` +
-      `(${extenso}), referente a: ${data.referente.trim() || 'serviços prestados'}.`;
+    const bodyParagraph = isCobranca
+      ? `Demonstrativo de cobrança para ${pagadorStr}, no valor de ${formatBRL(data.valor)} ` +
+        `(${extenso}), referente a: ${data.referente.trim() || 'serviços prestados'}.`
+      : `Recebi(emos) de ${pagadorStr}, a importância de ${formatBRL(data.valor)} ` +
+        `(${extenso}), referente a: ${data.referente.trim() || 'serviços prestados'}.`;
 
-    let bodySize = 10.5;
+    let bodySize = 10.2;
     let lines = wrapText(bodyParagraph, maxTextW, bodySize, measureReg);
-    if (lines.length > 6) {
-      bodySize = 9.0;
+    if (lines.length > 5) {
+      bodySize = 8.9;
       lines = wrapText(bodyParagraph, maxTextW, bodySize, measureReg);
     }
-    const lineStep = bodySize >= 10 ? 15.5 : 13;
-    for (const line of lines.slice(0, 8)) {
+    const lineStep = bodySize >= 10 ? 14.5 : 12.5;
+    for (const line of lines.slice(0, 7)) {
       page.drawText(line, {
         x: innerLeft,
         y: cursorY,
@@ -196,46 +214,75 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<void> {
       cursorY -= lineStep;
     }
 
-    cursorY -= 6;
+    if (embeddedQr) {
+      const qrBoxX = left + width - 20 - qrSide;
+      const qrBoxY = topY - headerH - 16 - qrSide;
+      page.drawRectangle({
+        x: qrBoxX - 4,
+        y: qrBoxY - 14,
+        width: qrSide + 8,
+        height: qrSide + 18,
+        color: rgb(0.98, 0.99, 0.99),
+        borderColor: rgb(0.82, 0.92, 0.87),
+        borderWidth: 0.8,
+      });
+      page.drawImage(embeddedQr, {
+        x: qrBoxX,
+        y: qrBoxY,
+        width: qrSide,
+        height: qrSide,
+      });
+      const qrLabel = isCobranca ? 'Pague via Pix' : 'QR Pix Emitente';
+      const qrLabelW = measureBold(qrLabel, 7.5);
+      page.drawText(qrLabel, {
+        x: qrBoxX + (qrSide - qrLabelW) / 2,
+        y: qrBoxY - 10,
+        size: 7.5,
+        font: fontBold,
+        color: rgb(0.05, 0.48, 0.34),
+      });
+    }
 
-    // Forma de pagamento + quitação box
+    cursorY = Math.min(cursorY - 6, embeddedQr ? topY - headerH - qrSide - 38 : cursorY - 6);
+
+    // Forma de pagamento + quitação/instrução box
+    const fullInnerW = width - 40;
     page.drawRectangle({
       x: innerLeft,
       y: cursorY - 26,
-      width: maxTextW,
+      width: fullInnerW,
       height: 30,
       color: rgb(0.96, 0.97, 0.98),
       borderColor: rgb(0.89, 0.91, 0.94),
       borderWidth: 0.75,
     });
 
-    page.drawText(
-      sanitizeWinAnsi(
-        `Forma de pagamento: ${data.formaPagamento}   |   Para maior clareza, firmo(amos) o presente recibo dando plena quitação.`,
-      ),
-      {
-        x: innerLeft + 10,
-        y: cursorY - 15,
-        size: 8.8,
-        font: fontReg,
-        color: rgb(0.28, 0.34, 0.42),
-      },
-    );
+    const footerNote = isCobranca
+      ? `Pagamento via ${data.formaPagamento}${data.pixKey?.trim() ? ` (Chave: ${data.pixKey.trim()})` : ''}   |   Válido como recibo mediante comprovante bancário.`
+      : `Forma de pagamento: ${data.formaPagamento}   |   Para maior clareza, firmo(amos) o presente recibo dando plena quitação.`;
 
-    cursorY -= 48;
+    page.drawText(sanitizeWinAnsi(footerNote), {
+      x: innerLeft + 10,
+      y: cursorY - 15,
+      size: 8.4,
+      font: fontReg,
+      color: rgb(0.28, 0.34, 0.42),
+    });
+
+    cursorY -= 44;
 
     // Cidade e data
     const localData = `${data.cidade.trim() || 'Local'}, ${formatLongDatePT(data.data)}.`;
     page.drawText(sanitizeWinAnsi(localData), {
       x: innerLeft,
       y: cursorY,
-      size: 10,
+      size: 9.8,
       font: fontReg,
       color: rgb(0.2, 0.25, 0.33),
     });
 
     // Signature block anchored near bottom of card
-    const sigLineY = bottomY + 54;
+    const sigLineY = bottomY + 50;
     const sigWidth = 250;
     const sigX = left + (width - sigWidth) / 2;
 
@@ -299,7 +346,7 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<void> {
   const a = document.createElement('a');
   const numSlug = data.numero.trim().replace(/[^a-zA-Z0-9_-]/g, '-') || data.data;
   a.href = url;
-  a.download = `Recibo_${numSlug}.pdf`;
+  a.download = `${isCobranca ? 'Cobranca_Pix' : 'Recibo'}_${numSlug}.pdf`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -112,9 +112,18 @@ export function PrivacidadePage() {
         <section className="space-y-3">
           <h2 className="text-lg font-bold text-slate-900">5. Dados locais no navegador (Controle do usuário)</h2>
           <p>
-            A {SITE_NAME} não grava seus extratos, notas fiscais ou cálculos no navegador. Caso
-            alguma preferência local venha a ser armazenada pelo navegador durante o uso do site,
-            você pode limpar todo o armazenamento local deste domínio com um clique:
+            A {SITE_NAME} nunca grava seus extratos, notas fiscais ou PDFs em servidor. Para
+            facilitar o uso recorrente sem exigir cadastro, algumas preferências opcionais ficam
+            salvas <strong>apenas no armazenamento local do seu navegador</strong>:
+          </p>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <li>Ferramentas recentes e marcadas como favoritas na página inicial;</li>
+            <li>Regras de categorização criadas por você no LimpaExtrato;</li>
+            <li>Dados do emitente e numeração sequencial no Recibo (apenas se você marcar &ldquo;Lembrar&rdquo;);</li>
+            <li>Itens marcados no checklist de preparação da Reforma Tributária.</li>
+          </ul>
+          <p>
+            Você pode apagar todos esses dados locais deste domínio a qualquer momento com um clique:
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button

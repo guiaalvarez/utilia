@@ -44,7 +44,7 @@ export const HUB_TOOLS: HubTool[] = [
     shortName: 'OFX / CSV',
     tagline: 'Converta, limpe e categorize extratos bancários',
     description:
-      'Transforme extratos OFX (SGML/ISO-8859-1 e XML) e CSV de bancos brasileiros em planilhas Excel (.xlsx) e CSV BR limpas, sem códigos sujos e categorizadas.',
+      'Transforme extratos OFX (SGML/ISO-8859-1 e XML) e CSV em planilhas Excel (.xlsx) limpas, com gráficos na tela e regras próprias salvas no navegador.',
     category: 'Planilhas & Notas',
     keywords: ['OFX', 'OFC', 'CSV', 'Excel', 'Itaú', 'Bradesco', 'Nubank', 'BB', 'Santander'],
     seoTitle: 'LimpaExtrato — Converter OFX e CSV para Excel Grátis | Utilia',
@@ -59,7 +59,7 @@ export const HUB_TOOLS: HubTool[] = [
     shortName: 'XML NF-e',
     tagline: 'Extraia notas fiscais e itens em lote para .xlsx',
     description:
-      'Selecione dezenas de arquivos XML de NF-e ou NFC-e de uma vez e gere uma planilha Excel com resumo de notas, tributos (ICMS, IPI, PIS, COFINS, CBS e IBS) e todos os itens (NCM e CFOP).',
+      'Selecione XMLs ou lotes .zip de NF-e/NFC-e e gere Excel com 4 abas: notas, itens (NCM/CFOP), resumo por fornecedor, resumo por CFOP e tributos (ICMS, PIS, COFINS, CBS e IBS).',
     category: 'Planilhas & Notas',
     badge: 'Lê CBS/IBS',
     keywords: ['XML', 'NF-e', 'NFC-e', 'Excel', 'NCM', 'CFOP', 'ICMS', 'CBS', 'IBS', 'Contabilidade'],
@@ -91,7 +91,7 @@ export const HUB_TOOLS: HubTool[] = [
     shortName: 'Rescisão CLT',
     tagline: 'Simule aviso prévio, férias + 1/3, 13º e multa FGTS',
     description:
-      'Calcule sua rescisão trabalhista completa (sem justa causa, pedido de demissão, acordo mútuo ou justa causa) com INSS, IRRF 2026, aviso proporcional e saque FGTS.',
+      'Calcule sua rescisão trabalhista completa com INSS, IRRF 2026, aviso proporcional, saque FGTS e estimativa de Seguro-Desemprego pela tabela oficial 2026.',
     category: 'Tributário & Renda',
     badge: 'Tabelas 2026',
     keywords: ['Rescisão CLT', 'FGTS 40%', 'Aviso Prévio', 'Férias', '13º Proporcional', 'TRCT'],
@@ -139,7 +139,7 @@ export const HUB_TOOLS: HubTool[] = [
     shortName: 'Juros Compostos',
     tagline: 'Projete patrimônio, aportes mensais e renda passiva',
     description:
-      'Simule investimentos com juros compostos (Selic, CDI, LCI/LCA, IPCA+), aportes mensais, gráfico de evolução ano a ano e estimativa de renda mensal passiva.',
+      'Simule investimentos com juros compostos, IR regressivo de renda fixa, ganho real (IPCA), modo Meta Inversa (quanto aportar por mês) e renda mensal passiva.',
     category: 'Tributário & Renda',
     keywords: ['Juros Compostos', 'Investimentos', 'CDI', 'Selic', 'Aportes Mensais', 'Renda Passiva'],
     seoTitle: 'Simulador de Juros Compostos Online Grátis com Aportes Mensais | Utilia',
@@ -150,11 +150,11 @@ export const HUB_TOOLS: HubTool[] = [
     id: 'pdf-privado',
     slug: 'pdf-privado',
     path: '/ferramentas/pdf-privado',
-    name: 'PDF Privado — Juntar e Dividir',
+    name: 'PDF Privado — Juntar, Dividir e Girar',
     shortName: 'PDF Privado',
-    tagline: 'Manipule contratos e boletos sem enviar para servidores',
+    tagline: 'Junte, divida, rotacione e converta fotos em PDF localmente',
     description:
-      'Una vários arquivos PDF na ordem que quiser ou extraia páginas específicas (ex.: 1-3, 5) localmente no seu navegador com privacidade total.',
+      'Una vários PDFs, extraia páginas específicas, rotacione documentos ou transforme imagens (JPG/PNG/WebP) em PDF 100% no seu navegador com privacidade total.',
     category: 'Documentos PDF',
     keywords: ['PDF', 'Juntar PDF', 'Dividir PDF', 'Extrair páginas', 'Contratos', 'Boletos'],
     seoTitle: 'Juntar e Dividir PDF Grátis e Seguro Sem Upload | Utilia',
@@ -169,7 +169,7 @@ export const HUB_TOOLS: HubTool[] = [
     shortName: 'Recibo PDF',
     tagline: 'Recibos de pagamento e aluguel em 1 ou 2 vias A4',
     description:
-      'Crie recibos profissionais em PDF com valor por extenso automático, CPF/CNPJ, forma de pagamento (Pix, dinheiro, transferência) e 2 vias prontas para imprimir.',
+      'Crie recibos ou cobranças com QR Code Pix oficial, valor por extenso automático, CPF/CNPJ, numeração sequencial local e 2 vias prontas para imprimir em A4.',
     category: 'Documentos PDF',
     keywords: ['Recibo PDF', 'Recibo de Pagamento', 'Recibo Aluguel', 'Valor por Extenso', '2 Vias'],
     seoTitle: 'Gerador de Recibo em PDF Grátis (1 ou 2 Vias c/ Valor por Extenso) | Utilia',

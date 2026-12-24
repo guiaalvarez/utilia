@@ -27,25 +27,35 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { decodeFileBuffer } from '../utils/extrato/encoding';
-import { exportNfeToCsv, exportNfeToExcel } from '../utils/nfe/nfeExporter';
+import {
+  aggregateNfeByCfop,
+  aggregateNfeBySupplier,
+  exportNfeToCsv,
+  exportNfeToExcel,
+} from '../utils/nfe/nfeExporter';
 import { NfeInvoice, parseNfeXml } from '../utils/nfe/nfeParser';
+import {
+  extractXmlsFromZip,
+  MAX_XML_BATCH_BYTES,
+  MAX_XML_SINGLE_BYTES,
+} from '../utils/nfe/nfeZip';
 import { getSampleNfeInvoices } from '../utils/nfe/sampleNfe';
 
 const NFE_FAQ: FaqEntry[] = [
   {
     question: 'Quais modelos de nota fiscal XML são suportados?',
     answer:
-      'Suporta XML padrão SEFAZ (versões 3.10 e 4.00) de NF-e (modelo 55) e NFC-e (modelo 65), tanto arquivos autorizados (<nfeProc>) quanto XMLs puros (<NFe>).',
+      'Suporta XML padrão SEFAZ (versões 3.10 e 4.00) de NF-e (modelo 55) e NFC-e (modelo 65), tanto arquivos autorizados (<nfeProc>) quanto XMLs puros (<NFe>), soltos ou compactados dentro de arquivos .zip.',
   },
   {
-    question: 'O Excel gerado traz os produtos/itens com NCM e CFOP?',
+    question: 'Quais abas vêm na planilha Excel gerada?',
     answer:
-      'Sim! A planilha .xlsx é gerada com duas abas: "Notas Fiscais" (emitente, destinatário, chave, frete, descontos, ICMS, IPI, PIS, COFINS e valor total) e "Itens das Notas" (todos os produtos linha a linha com código, NCM, CFOP, quantidade e valores).',
+      'A planilha .xlsx traz 4 abas prontas: "Notas Fiscais" (emitente, destinatário, chave, tributos legados e CBS/IBS), "Itens das Notas" (produtos com NCM e CFOP), "Por Fornecedor" (totais consolidados por CNPJ) e "Por CFOP" (totais por código fiscal de operação).',
   },
   {
-    question: 'Posso abrir dezenas ou centenas de XMLs de uma vez?',
+    question: 'Posso enviar um arquivo .zip com dezenas ou centenas de XMLs?',
     answer:
-      'Sim! Todo o processamento ocorre localmente no seu navegador, permitindo selecionar uma pasta inteira de XMLs do mês sem transferir dados fiscais da empresa para terceiros.',
+      'Sim! O .zip é descompactado 100% na memória do seu navegador (sem upload). Por segurança e fluidez, o limite é de até 200 XMLs por lote (até 5 MB por XML e 40 MB descompactados).',
   },
 ];
 
@@ -57,9 +67,10 @@ export function XmlNfePage() {
   });
 
   const [invoices, setInvoices] = useState<NfeInvoice[]>([]);
-  const [activeTab, setActiveTab] = useState<'notas' | 'itens'>('notas');
+  const [activeTab, setActiveTab] = useState<'notas' | 'itens' | 'fornecedores' | 'cfop'>('notas');
   const [search, setSearch] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  const [isReadingZip, setIsReadingZip] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
@@ -71,44 +82,64 @@ export function XmlNfePage() {
   };
 
   const handleFiles = async (fileList: FileList | File[]) => {
-    const incoming = Array.from(fileList).filter((f) =>
-      f.name.toLowerCase().endsWith('.xml'),
-    );
-    if (incoming.length === 0) {
-      setErrorMsg('Envie um ou mais arquivos com extensão .xml de NF-e ou NFC-e.');
-      return;
-    }
+    const allIncoming = Array.from(fileList);
+    const directXmls = allIncoming.filter((f) => f.name.toLowerCase().endsWith('.xml'));
+    const zipFiles = allIncoming.filter((f) => f.name.toLowerCase().endsWith('.zip'));
 
-    if (invoices.length + incoming.length > 200) {
-      setErrorMsg('Limite de segurança: processe no máximo 200 arquivos XML por lote para manter o navegador fluido.');
-      return;
-    }
-    const oversized = incoming.find((f) => f.size > 5 * 1024 * 1024);
-    if (oversized) {
-      setErrorMsg(`O arquivo "${oversized.name}" ultrapassa o limite de 5 MB por XML.`);
-      return;
-    }
-    const totalBytes = incoming.reduce((acc, f) => acc + f.size, 0);
-    if (totalBytes > 40 * 1024 * 1024) {
-      setErrorMsg('O lote ultrapassa 40 MB no total. Processe em lotes menores.');
+    if (directXmls.length === 0 && zipFiles.length === 0) {
+      setErrorMsg('Envie arquivos .xml de NF-e/NFC-e ou lotes compactados em .zip.');
       return;
     }
 
     setErrorMsg(null);
-    const parsed: NfeInvoice[] = [];
-    const errors: string[] = [];
+    if (zipFiles.length > 0) setIsReadingZip(true);
 
-    for (const file of incoming) {
+    const xmlPayloads: { name: string; buffer: ArrayBuffer }[] = [];
+    const errors: string[] = [];
+    let batchBytes = 0;
+
+    try {
+      for (const file of directXmls) {
+        if (invoices.length + xmlPayloads.length >= 200) {
+          errors.push('Limite de segurança: processe no máximo 200 arquivos XML por lote.');
+          break;
+        }
+        if (file.size > MAX_XML_SINGLE_BYTES) {
+          errors.push(`O arquivo "${file.name}" ultrapassa o limite de 5 MB por XML.`);
+          continue;
+        }
+        if (batchBytes + file.size > MAX_XML_BATCH_BYTES) {
+          errors.push('O lote ultrapassa 40 MB no total. Processe em lotes menores.');
+          break;
+        }
+        batchBytes += file.size;
+        xmlPayloads.push({ name: file.name, buffer: await file.arrayBuffer() });
+      }
+
+      for (const zipFile of zipFiles) {
+        const remaining = 200 - (invoices.length + xmlPayloads.length);
+        const extracted = await extractXmlsFromZip(zipFile, remaining, batchBytes);
+        if (extracted.warnings.length > 0) errors.push(...extracted.warnings);
+        for (const item of extracted.files) {
+          batchBytes += item.buffer.byteLength;
+          xmlPayloads.push(item);
+        }
+      }
+    } finally {
+      setIsReadingZip(false);
+    }
+
+    const parsed: NfeInvoice[] = [];
+    for (const payload of xmlPayloads) {
       try {
-        const buffer = await file.arrayBuffer();
-        const { text } = decodeFileBuffer(buffer);
-        parsed.push(parseNfeXml(text, file.name));
+        const { text } = decodeFileBuffer(payload.buffer);
+        parsed.push(parseNfeXml(text, payload.name));
       } catch (err) {
-        errors.push(err instanceof Error ? err.message : `Erro ao ler ${file.name}`);
+        errors.push(err instanceof Error ? err.message : `Erro ao ler ${payload.name}`);
       }
     }
 
-    if (errors.length > 0) setErrorMsg(errors.join(' | '));
+    if (errors.length > 0) setErrorMsg(errors.slice(0, 5).join(' | '));
     if (parsed.length > 0) {
       const existingChaves = new Set(
         invoices.map((i) => i.chaveAcesso).filter((c) => c.length === 44),
@@ -126,10 +157,11 @@ export function XmlNfePage() {
       if (uniqueNew.length > 0) {
         setInvoices((prev) => [...prev, ...uniqueNew]);
       }
+      const fromZipLabel = zipFiles.length > 0 ? ' (via .zip)' : '';
       showToast(
         skipped > 0
-          ? `${uniqueNew.length} nota(s) importada(s) (${skipped} duplicada(s) ignorada(s)).`
-          : `${uniqueNew.length} ${uniqueNew.length === 1 ? 'nota importada' : 'notas importadas'} com sucesso.`,
+          ? `${uniqueNew.length} nota(s) importada(s)${fromZipLabel} (${skipped} duplicada(s) ignorada(s)).`
+          : `${uniqueNew.length} ${uniqueNew.length === 1 ? 'nota importada' : 'notas importadas'}${fromZipLabel} com sucesso.`,
       );
     }
   };
@@ -174,6 +206,16 @@ export function XmlNfePage() {
         .includes(q),
     );
   }, [invoices, search]);
+
+  const supplierSummary = useMemo(
+    () => aggregateNfeBySupplier(filteredInvoices),
+    [filteredInvoices],
+  );
+
+  const cfopSummary = useMemo(
+    () => aggregateNfeByCfop(filteredInvoices),
+    [filteredInvoices],
+  );
 
   const stats = useMemo(() => {
     const totalValue = filteredInvoices.reduce((acc, n) => acc + n.valorTotal, 0);
@@ -236,7 +278,7 @@ export function XmlNfePage() {
           <input
             ref={inputRef}
             type="file"
-            accept=".xml,text/xml,application/xml"
+            accept=".xml,.zip,text/xml,application/xml,application/zip,application/x-zip-compressed"
             multiple
             onChange={handleChange}
             className="hidden"
@@ -250,15 +292,17 @@ export function XmlNfePage() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-slate-800">
-                    Adicionar mais arquivos XML de NF-e / NFC-e
+                    {isReadingZip
+                      ? 'Descompactando arquivos .zip localmente...'
+                      : 'Adicionar mais arquivos XML ou lotes .zip de NF-e / NFC-e'}
                   </p>
                   <p className="text-xs text-slate-500">
-                    Arraste mais notas fiscais para somar no mesmo relatório Excel
+                    Arraste mais notas soltas ou compactadas em .zip para somar no mesmo Excel
                   </p>
                 </div>
               </div>
               <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                Selecionar XMLs
+                Selecionar XML / ZIP
               </span>
             </div>
           ) : (
@@ -267,10 +311,12 @@ export function XmlNfePage() {
                 <FileCode2 className="h-7 w-7" />
               </div>
               <p className="mt-4 text-base font-semibold text-slate-900 sm:text-lg">
-                Arraste seus arquivos XML de NF-e ou NFC-e aqui
+                {isReadingZip
+                  ? 'Descompactando lote .zip localmente...'
+                  : 'Arraste seus arquivos XML ou um lote .zip de NF-e / NFC-e aqui'}
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                ou <span className="font-semibold text-emerald-600 underline">clique para selecionar</span> dezenas de notas fiscais de uma só vez
+                ou <span className="font-semibold text-emerald-600 underline">clique para selecionar</span> — aceita arquivos <code className="font-mono text-xs text-slate-700">.xml</code> soltos ou pastas compactadas em <code className="font-mono text-xs text-slate-700">.zip</code>
               </p>
             </div>
           )}
@@ -352,7 +398,7 @@ export function XmlNfePage() {
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Exportar relatório fiscal</h2>
               <p className="text-xs text-slate-500">
-                O Excel inclui 2 abas prontas: &ldquo;Notas Fiscais&rdquo; e &ldquo;Itens das Notas&rdquo;.
+                O Excel inclui 4 abas prontas: &ldquo;Notas Fiscais&rdquo;, &ldquo;Itens das Notas&rdquo;, &ldquo;Por Fornecedor&rdquo; e &ldquo;Por CFOP&rdquo;.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -430,28 +476,50 @@ export function XmlNfePage() {
           {/* Tabela com abas Notas vs Itens */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto">
+              <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab('notas')}
-                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     activeTab === 'notas'
                       ? 'bg-slate-900 text-white shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Notas Fiscais ({filteredInvoices.length})
+                  Notas ({filteredInvoices.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('itens')}
-                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     activeTab === 'itens'
                       ? 'bg-slate-900 text-white shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Itens Detalhados ({filteredItems.length})
+                  Itens ({filteredItems.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('fornecedores')}
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    activeTab === 'fornecedores'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Por Fornecedor ({supplierSummary.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('cfop')}
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    activeTab === 'cfop'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Por CFOP ({cfopSummary.length})
                 </button>
               </div>
 
@@ -555,7 +623,7 @@ export function XmlNfePage() {
                     )}
                   </tbody>
                 </table>
-              ) : (
+              ) : activeTab === 'itens' ? (
                 <table className="w-full min-w-[780px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -610,6 +678,93 @@ export function XmlNfePage() {
                           {formatBRL(it.valorTotal)}
                         </td>
                       </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              ) : activeTab === 'fornecedores' ? (
+                <table className="w-full min-w-[740px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-3">Fornecedor / Emitente</th>
+                      <th className="px-4 py-3">UF</th>
+                      <th className="px-4 py-3 text-right">Notas</th>
+                      <th className="px-4 py-3 text-right">Itens</th>
+                      <th className="px-4 py-3 text-right">Tributos</th>
+                      <th className="px-4 py-3 text-right">Total NF</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {supplierSummary.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-600">
+                          Nenhum fornecedor encontrado para o filtro atual.
+                        </td>
+                      </tr>
+                    ) : (
+                      supplierSummary.map((s) => (
+                        <tr key={`${s.emitenteCnpj}-${s.emitenteNome}`} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-slate-900">{s.emitenteNome}</div>
+                            <div className="text-xs text-slate-500">{s.emitenteCnpj}</div>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">{s.emitenteUf}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">
+                            {s.qtdNotas}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                            {s.qtdItens}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                            {formatBRL(s.valorTributosLegados + s.valorCbs + s.valorIbs)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-emerald-700">
+                            {formatBRL(s.valorTotal)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="w-full min-w-[740px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-3">CFOP</th>
+                      <th className="px-4 py-3">Natureza / Operação</th>
+                      <th className="px-4 py-3 text-right">Notas</th>
+                      <th className="px-4 py-3 text-right">Itens</th>
+                      <th className="px-4 py-3 text-right">Valor Bruto</th>
+                      <th className="px-4 py-3 text-right">Valor Líquido</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {cfopSummary.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-600">
+                          Nenhum CFOP encontrado para o filtro atual.
+                        </td>
+                      </tr>
+                    ) : (
+                      cfopSummary.map((c) => (
+                        <tr key={c.cfop} className="hover:bg-slate-50/70">
+                          <td className="whitespace-nowrap px-4 py-3 font-mono font-semibold text-slate-900">
+                            {c.cfop}
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">{c.descricaoCfop}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">
+                            {c.qtdNotas}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                            {c.qtdItens}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                            {formatBRL(c.valorProdutos)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-emerald-700">
+                            {formatBRL(c.valorLiquido)}
+                          </td>
+                        </tr>
                       ))
                     )}
                   </tbody>

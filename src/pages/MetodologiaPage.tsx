@@ -90,8 +90,25 @@ const REFERENCE_TABLES: ReferenceTable[] = [
       'Tributação exclusiva de INSS e IRRF sobre o 13º salário; isenção de INSS/IRRF sobre aviso prévio indenizado, férias indenizadas, abono pecuniário (venda de 10 dias) e multa do FGTS.',
   },
   {
-    area: 'Juros Compostos e Taxa Equivalente',
-    rule: 'Conversão exata: i_mensal = (1 + i_anual)^(1/12) − 1',
+    area: 'Seguro-Desemprego 2026 (MTE / CODEFAT)',
+    rule: 'Piso R$ 1.621,00 • Faixa 1 até R$ 2.222,17 (80%) • Faixa 2 até R$ 3.703,99 • Teto R$ 2.518,65',
+    sources: [
+      {
+        label: 'Solicitar Seguro-Desemprego — Portal gov.br (MTE)',
+        url: 'https://www.gov.br/pt-br/servicos/solicitar-o-seguro-desemprego',
+      },
+      {
+        label: 'Lei nº 7.998/1990 (Seguro-Desemprego — Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/l7998.htm',
+      },
+    ],
+    lastReview: '24/12/2026',
+    details:
+      'Tabela oficial vigente a partir de 11/01/2026 (reajuste INPC de 3,90%). Calcula a parcela com base na média dos últimos 3 salários e define a quantidade de parcelas (3, 4 ou 5) conforme o número da solicitação (1ª: mín. 12m; 2ª: mín. 9m; 3ª+: mín. 6m).',
+  },
+  {
+    area: 'Juros Compostos, IR Regressivo e Inflação (Ganho Real)',
+    rule: 'Taxa equivalente: i_mensal = (1 + i_anual)^(1/12) − 1 • IR renda fixa 22,5% a 15% (Lei nº 11.033/2004)',
     sources: [
       {
         label: 'Banco Central do Brasil (Taxa Selic)',
@@ -101,14 +118,30 @@ const REFERENCE_TABLES: ReferenceTable[] = [
         label: 'Tesouro Direto',
         url: 'https://www.tesourodireto.com.br/',
       },
+      {
+        label: 'Lei nº 11.033/2004 (Tabela Regressiva de IR)',
+        url: 'https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm',
+      },
     ],
-    lastReview: '23/12/2026',
+    lastReview: '24/12/2026',
     details:
-      'Projeção mensal composta com aportes regulares, evitando o erro comum de dividir a taxa anual por 12. Valores apresentados são nominais (antes de IR/inflação, salvo taxa líquida informada).',
+      'Projeção mensal composta com aportes regulares e modo Meta Inversa (cálculo do aporte necessário para atingir um objetivo). Permite descontar a tabela regressiva de IR da renda fixa no resgate (modelo CDB/Tesouro sem come-cotas) e deflacionar pelo IPCA estimado para exibir o poder de compra real.',
   },
 ];
 
 const CHANGELOG_ENTRIES = [
+  {
+    date: '24/12/2026',
+    title: 'Lotes .zip no XML NF-e, regras no LimpaExtrato, QR Pix, IR/IPCA e Seguro-Desemprego 2026',
+    items: [
+      'XML NF-e para Excel agora aceita lotes compactados em .zip (descompactados 100% localmente) e gera 4 abas no Excel, incluindo resumos por Fornecedor e por CFOP.',
+      'LimpaExtrato ganhou regras personalizadas salvas no navegador (reaplicadas todo mês) e gráfico visual por categoria e por mês.',
+      'PDF Privado expandido com abas de Rotacionar Páginas e Imagens → PDF (JPG, PNG e WebP).',
+      'Gerador de Recibo em PDF ganhou modo Cobrança com QR Code Pix (BR Code oficial do Banco Central), além de salvamento local opcional do emitente e numeração sequencial.',
+      'Juros Compostos atualizado com tabela regressiva de IR da renda fixa, desconto de inflação (ganho real) e modo Meta Inversa; CLT vs PJ ganhou gráfico do ponto de equilíbrio.',
+      'Rescisão CLT passou a estimar Seguro-Desemprego pela tabela oficial 2026 (MTE/CODEFAT); Férias e 13º ganharam calendários visuais de prazos legais; Home ganhou barra discreta de Favoritos e Recentes salvos no navegador.',
+    ],
+  },
   {
     date: '23/12/2026',
     title: 'Reforma Tributária 2027 (CBS/IBS), metodologia pública e acessibilidade WCAG',

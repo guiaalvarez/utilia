@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Copy, Info, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Info, Target, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
@@ -16,6 +16,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
+  calculateInverseMonthlyGoal,
   calculateJurosCompostos,
   DurationUnit,
   RatePeriod,
@@ -28,14 +29,14 @@ const JUROS_FAQ: FaqEntry[] = [
       'Usamos a fórmula exata de taxa equivalente composta do mercado financeiro brasileiro: (1 + taxa anual)^(1/12) − 1. Por exemplo, 12% ao ano equivale a aproximadamente 0,9489% ao mês (e não 1% ao mês).',
   },
   {
-    question: 'Qual taxa usar para simular Tesouro Selic, CDB ou Tesouro IPCA+?',
+    question: 'Como funciona o desconto de IR regressivo e da inflação (ganho real)?',
     answer:
-      'Para CDB 100% CDI ou Tesouro Selic, use a taxa anual vigente (ex.: 10% a 14% a.a.). Para investimentos atrelados à inflação (Tesouro IPCA+), você pode simular a taxa real acima da inflação (ex.: 6% a.a.) para ver o poder de compra futuro.',
+      'Ao ativar o IR regressivo, aplicamos a tabela oficial da renda fixa (Lei nº 11.033/2004) sobre o lucro no resgate: 22,5% até 6 meses, 20% até 12 meses, 17,5% até 24 meses e 15% acima de 24 meses (modelo CDB/Tesouro sem come-cotas). Já o desconto de inflação deflaciona o montante final pelo IPCA anual informado para mostrar o poder de compra em reais de hoje.',
   },
   {
-    question: 'A simulação já desconta Imposto de Renda sobre investimentos?',
+    question: 'Como usar o modo Meta Inversa?',
     answer:
-      'A simulação exibe o rendimento bruto (ou líquido, caso você informe uma taxa já líquida, como LCI/LCA isentas de IR). Para CDB/Tesouro acima de 2 anos, a alíquota de IR sobre o lucro é de 15%.',
+      'No modo "Meta Inversa", você informa o patrimônio que deseja alcançar (por exemplo, R$ 500.000 em 10 anos), o valor inicial e a taxa estimada — e a calculadora encontra exatamente quanto você precisa aportar por mês.',
   },
 ];
 
@@ -58,41 +59,85 @@ export function JurosCompostosPage() {
       'Simule investimentos com juros compostos, valor inicial, aportes mensais, taxa anual ou mensal, gráfico de evolução ano a ano e estimativa de renda passiva mensal.',
   });
 
+  const [simMode, setSimMode] = useState<'projetar' | 'meta'>('projetar');
   const [initialAmount, setInitialAmount] = useState('10000,00');
   const [monthlyContribution, setMonthlyContribution] = useState('1000,00');
+  const [targetAmount, setTargetAmount] = useState('500000,00');
   const [interestRate, setInterestRate] = useState('12');
   const [ratePeriod, setRatePeriod] = useState<RatePeriod>('anual');
   const [duration, setDuration] = useState('10');
   const [durationUnit, setDurationUnit] = useState<DurationUnit>('anos');
+  const [applyIr, setApplyIr] = useState(false);
+  const [applyInflation, setApplyInflation] = useState(false);
+  const [inflationRate, setInflationRate] = useState('4,5');
   const [copied, setCopied] = useState(false);
 
   const parsedInitial = parseMoneyInput(initialAmount) ?? 0;
   const parsedMonthly = parseMoneyInput(monthlyContribution) ?? 0;
+  const parsedTarget = parseMoneyInput(targetAmount) ?? 0;
   const parsedRate = parseMoneyInput(interestRate);
+  const parsedInflation = parseMoneyInput(inflationRate) ?? 0;
   const parsedDuration = Math.round(parseNum(duration));
 
   const maxRate = ratePeriod === 'mensal' ? 15 : 100;
   const maxDuration = durationUnit === 'anos' ? 60 : 720;
 
   const capitalError =
-    initialAmount.includes('-') || monthlyContribution.includes('-')
-      ? 'Valores negativos não são permitidos.'
-      : parsedInitial > MAX_CURRENCY_VALUE || parsedMonthly > MAX_CURRENCY_VALUE
-        ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
-        : parsedInitial <= 0 && parsedMonthly <= 0
-          ? 'Informe um valor inicial ou aporte mensal maior que zero.'
-          : null;
+    simMode === 'projetar'
+      ? initialAmount.includes('-') || monthlyContribution.includes('-')
+        ? 'Valores negativos não são permitidos.'
+        : parsedInitial > MAX_CURRENCY_VALUE || parsedMonthly > MAX_CURRENCY_VALUE
+          ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+          : parsedInitial <= 0 && parsedMonthly <= 0
+            ? 'Informe um valor inicial ou aporte mensal maior que zero.'
+            : null
+      : initialAmount.includes('-') || targetAmount.includes('-')
+        ? 'Valores negativos não são permitidos.'
+        : parsedInitial > MAX_CURRENCY_VALUE || parsedTarget > MAX_CURRENCY_VALUE
+          ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+          : parsedTarget <= 0
+            ? 'Informe uma meta patrimonial maior que zero.'
+            : null;
   const rateError =
     interestRate.includes('-') || parsedRate === null || parsedRate < 0 || parsedRate > maxRate
       ? `Informe uma taxa entre 0% e ${maxRate}% (${ratePeriod === 'mensal' ? 'a.m.' : 'a.a.'}).`
+      : null;
+  const inflationError =
+    applyInflation && (inflationRate.includes('-') || parsedInflation < 0 || parsedInflation > 50)
+      ? 'Informe uma inflação anual entre 0% e 50%.'
       : null;
   const durationError =
     duration.includes('-') || parsedDuration <= 0 || parsedDuration > maxDuration
       ? `Informe um prazo entre 1 e ${maxDuration} ${durationUnit} (limite de 60 anos).`
       : null;
-  const simReady = !capitalError && !rateError && !durationError;
+  const simReady = !capitalError && !rateError && !durationError && !inflationError;
 
-  const result = useMemo(
+  const inverseGoal = useMemo(
+    () =>
+      calculateInverseMonthlyGoal({
+        targetAmount: parsedTarget,
+        initialAmount: parsedInitial,
+        interestRate: parsedRate ?? 0,
+        ratePeriod,
+        duration: Math.max(1, parsedDuration),
+        durationUnit,
+        applyFixedIncomeIr: applyIr,
+        annualInflationRate: applyInflation ? parsedInflation : 0,
+      }),
+    [
+      parsedTarget,
+      parsedInitial,
+      parsedRate,
+      ratePeriod,
+      parsedDuration,
+      durationUnit,
+      applyIr,
+      applyInflation,
+      parsedInflation,
+    ],
+  );
+
+  const forwardResult = useMemo(
     () =>
       calculateJurosCompostos({
         initialAmount: parsedInitial,
@@ -101,9 +146,23 @@ export function JurosCompostosPage() {
         ratePeriod,
         duration: parsedDuration,
         durationUnit,
+        applyFixedIncomeIr: applyIr,
+        annualInflationRate: applyInflation ? parsedInflation : 0,
       }),
-    [parsedInitial, parsedMonthly, parsedRate, ratePeriod, parsedDuration, durationUnit],
+    [
+      parsedInitial,
+      parsedMonthly,
+      parsedRate,
+      ratePeriod,
+      parsedDuration,
+      durationUnit,
+      applyIr,
+      applyInflation,
+      parsedInflation,
+    ],
   );
+
+  const result = simMode === 'meta' ? inverseGoal.projection : forwardResult;
 
   const chartPoints = useMemo(() => {
     // Downsample to at most 16 bars so chart stays clean even for 30-50 years
@@ -119,15 +178,24 @@ export function JurosCompostosPage() {
 
   const handleCopySummary = async () => {
     const lines = [
-      'Simulação de Juros Compostos — Utilia',
-      `• Inicial: ${formatBRL(parseNum(initialAmount))} | Aporte mensal: ${formatBRL(parseNum(monthlyContribution))}`,
+      simMode === 'meta'
+        ? 'Meta Inversa de Juros Compostos — Utilia'
+        : 'Simulação de Juros Compostos — Utilia',
+      simMode === 'meta'
+        ? `• Meta desejada: ${formatBRL(parsedTarget)} | Inicial: ${formatBRL(parsedInitial)} → Aporte mensal necessário: ${formatBRL(inverseGoal.requiredMonthly)}/mês`
+        : `• Inicial: ${formatBRL(parsedInitial)} | Aporte mensal: ${formatBRL(parsedMonthly)}`,
       `• Taxa: ${parseNum(interestRate)}% (${ratePeriod}) | Prazo: ${parseNum(duration)} ${durationUnit}`,
       `• Total Investido: ${formatBRL(result.totalInvested)}`,
-      `• Total em Juros: ${formatBRL(result.totalInterest)} (${formatPercentBR(result.interestSharePercent, 1)} do patrimônio)`,
-      `• Valor Final Acumulado: ${formatBRL(result.finalAmount)}`,
+      `• Juros Brutos: ${formatBRL(result.totalInterest)} | Valor Bruto Final: ${formatBRL(result.finalAmount)}`,
+      applyIr
+        ? `• IR Regressivo (${formatPercentBR(result.irRatePercent, 1)}): -${formatBRL(result.irAmount)} → Líquido: ${formatBRL(result.netFinalAmount)}`
+        : '',
+      applyInflation
+        ? `• Poder de compra real (IPCA ${formatPercentBR(result.inflationAnnualPercent, 1)} a.a.): ${formatBRL(result.realFinalAmount)}`
+        : '',
       `• Renda mensal estimada na mesma taxa: ${formatBRL(result.estimatedMonthlyPassiveIncome)}/mês`,
       'Simulado em https://useutilia.com.br/ferramentas/juros-compostos',
-    ];
+    ].filter(Boolean);
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) {
       setCopied(true);
@@ -145,20 +213,71 @@ export function JurosCompostosPage() {
       />
 
       <div className="mx-auto max-w-5xl space-y-6">
+        {/* Seletor de Modo: Projeção vs Meta Inversa */}
+        <div className="flex justify-center">
+          <div className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:inline-flex sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setSimMode('projetar')}
+              className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
+                simMode === 'projetar'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <TrendingUp className="h-4 w-4 shrink-0" />
+              Projetar Patrimônio
+            </button>
+            <button
+              type="button"
+              onClick={() => setSimMode('meta')}
+              className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
+                simMode === 'meta'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Target className="h-4 w-4 shrink-0" />
+              Meta Inversa (Quanto Aportar)
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Formulário */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
             <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
-                <TrendingUp className="h-5 w-5" />
+                {simMode === 'meta' ? <Target className="h-5 w-5" /> : <TrendingUp className="h-5 w-5" />}
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Parâmetros da simulação</h2>
-                <p className="text-xs text-slate-500">Cálculo composto com taxa equivalente</p>
+                <h2 className="text-base font-bold text-slate-900">
+                  {simMode === 'meta' ? 'Definir meta patrimonial' : 'Parâmetros da simulação'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {simMode === 'meta'
+                    ? 'Descubra o aporte mensal para atingir sua meta'
+                    : 'Cálculo composto com taxa equivalente'}
+                </p>
               </div>
             </div>
 
             <div className="space-y-4">
+              {simMode === 'meta' && (
+                <div>
+                  <label htmlFor="juros-target" className="block text-xs font-semibold text-slate-700">
+                    Meta Patrimonial Desejada (Bruto)
+                  </label>
+                  <CurrencyInput
+                    id="juros-target"
+                    value={targetAmount}
+                    onChange={setTargetAmount}
+                    error={capitalError}
+                    size="lg"
+                  />
+                </div>
+              )}
+
               <div>
                 <label htmlFor="juros-initial" className="block text-xs font-semibold text-slate-700">
                   Valor Inicial
@@ -167,22 +286,24 @@ export function JurosCompostosPage() {
                   id="juros-initial"
                   value={initialAmount}
                   onChange={setInitialAmount}
-                  error={capitalError}
+                  error={simMode === 'projetar' ? capitalError : null}
                   size="lg"
                 />
               </div>
 
-              <div>
-                <label htmlFor="juros-monthly" className="block text-xs font-semibold text-slate-700">
-                  Aporte Mensal
-                </label>
-                <CurrencyInput
-                  id="juros-monthly"
-                  value={monthlyContribution}
-                  onChange={setMonthlyContribution}
-                  size="lg"
-                />
-              </div>
+              {simMode === 'projetar' && (
+                <div>
+                  <label htmlFor="juros-monthly" className="block text-xs font-semibold text-slate-700">
+                    Aporte Mensal
+                  </label>
+                  <CurrencyInput
+                    id="juros-monthly"
+                    value={monthlyContribution}
+                    onChange={setMonthlyContribution}
+                    size="lg"
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -289,6 +410,66 @@ export function JurosCompostosPage() {
                 </div>
               </div>
 
+              {/* Opções realistas: IR regressivo + Inflação */}
+              <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={applyIr}
+                    onChange={(e) => setApplyIr(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  <span>
+                    Descontar IR regressivo de renda fixa no resgate{' '}
+                    {applyIr && (
+                      <span className="text-emerald-700">
+                        ({formatPercentBR(result.irRatePercent, 1)} sobre o lucro)
+                      </span>
+                    )}
+                  </span>
+                </label>
+
+                <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={applyInflation}
+                    onChange={(e) => setApplyInflation(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  <span>Descontar inflação estimada (poder de compra hoje)</span>
+                </label>
+
+                {applyInflation && (
+                  <div className="pl-6">
+                    <label htmlFor="juros-inflation" className="block text-[11px] font-semibold text-slate-700">
+                      Inflação anual estimada (IPCA % a.a.)
+                    </label>
+                    <input
+                      id="juros-inflation"
+                      type="text"
+                      inputMode="decimal"
+                      value={inflationRate}
+                      aria-invalid={Boolean(inflationError)}
+                      onChange={(e) => {
+                        const neg = e.target.value.trimStart().startsWith('-');
+                        const digits = e.target.value.replace(/[^\d.,]/g, '');
+                        setInflationRate(neg ? `-${digits}` : digits);
+                      }}
+                      className={`mt-1 w-28 rounded-lg border px-2.5 py-1.5 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none ${
+                        inflationError
+                          ? 'border-rose-400 bg-rose-50/40'
+                          : 'border-slate-200 bg-white focus:border-emerald-500'
+                      }`}
+                    />
+                    {inflationError && (
+                      <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                        {inflationError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
                 Taxa equivalente: <strong>{formatPercentBR(result.monthlyRatePercent, 3)} a.m.</strong> |{' '}
                 <strong>{formatPercentBR(result.annualRatePercent, 2)} a.a.</strong>
@@ -336,13 +517,50 @@ export function JurosCompostosPage() {
               </div>
 
               <div className="mt-3">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
-                  Valor Total Final Acumulado
-                </span>
-                <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
-                  {formatBRL(result.finalAmount)}
-                </p>
+                {simMode === 'meta' ? (
+                  <>
+                    <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
+                      Aporte Mensal Necessário para {formatBRL(parsedTarget)}
+                    </span>
+                    <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
+                      {inverseGoal.alreadyReachedByInitial
+                        ? 'R$ 0,00 / mês'
+                        : `${formatBRL(inverseGoal.requiredMonthly)} / mês`}
+                    </p>
+                    {inverseGoal.alreadyReachedByInitial && (
+                      <p className="mt-1 text-xs text-emerald-200">
+                        Seu valor inicial já supera a meta no prazo e taxa informados sem aportes extras!
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
+                      {applyIr ? 'Valor Final Líquido (após IR)' : 'Valor Total Final Acumulado (Bruto)'}
+                    </span>
+                    <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
+                      {formatBRL(applyIr ? result.netFinalAmount : result.finalAmount)}
+                    </p>
+                    {applyIr && (
+                      <p className="mt-1 text-xs text-slate-300">
+                        Bruto: {formatBRL(result.finalAmount)} • IR ({formatPercentBR(result.irRatePercent, 1)}): −{formatBRL(result.irAmount)}
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
+
+              {applyInflation && (
+                <div className="mt-3.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-2.5 text-xs">
+                  <span className="text-emerald-200">
+                    Poder de compra real hoje (descontando IPCA de{' '}
+                    {formatPercentBR(result.inflationAnnualPercent, 1)} a.a.):{' '}
+                  </span>
+                  <strong className="font-bold text-white tabular-nums">
+                    {formatBRL(result.realFinalAmount)}
+                  </strong>
+                </div>
+              )}
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="min-w-0 rounded-xl bg-white/10 p-3.5">
@@ -352,12 +570,14 @@ export function JurosCompostosPage() {
                   </p>
                 </div>
                 <div className="min-w-0 rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-3.5">
-                  <span className="text-[11px] uppercase text-emerald-200">Total em Juros</span>
+                  <span className="text-[11px] uppercase text-emerald-200">
+                    {applyIr ? 'Juros Líquidos' : 'Total em Juros'}
+                  </span>
                   <p className="mt-1 break-words text-base font-bold text-emerald-300 tabular-nums">
-                    +{formatBRL(result.totalInterest)}
+                    +{formatBRL(applyIr ? result.netTotalInterest : result.totalInterest)}
                   </p>
                   <span className="text-[10px] text-emerald-100/80">
-                    {formatPercentBR(result.interestSharePercent, 1)} do total
+                    {formatPercentBR(result.interestSharePercent, 1)} do total bruto
                   </span>
                 </div>
                 <div className="min-w-0 rounded-xl bg-white/10 p-3.5">

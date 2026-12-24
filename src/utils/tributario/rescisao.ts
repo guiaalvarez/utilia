@@ -126,6 +126,110 @@ function calcProportionalVacationMonths(admission: Date, projectedEnd: Date): nu
   return Math.min(12, Math.max(0, avos));
 }
 
+export type UnemploymentRequestNumber = 1 | 2 | 3;
+
+export interface SeguroDesempregoResult {
+  eligible: boolean;
+  reasonIfIneligible: string | null;
+  installments: number;
+  installmentAmount: number;
+  totalEstimated: number;
+  bracketLabel: string;
+}
+
+// Tabela oficial do Seguro-Desemprego 2026 (MTE / CODEFAT, vigência a partir de 11/01/2026)
+export const SEGURO_DESEMPREGO_2026 = {
+  minWage: 1621.0,
+  bracket1Max: 2222.17,
+  bracket1Rate: 0.8,
+  bracket2Max: 3703.99,
+  bracket2Base: 1777.74,
+  bracket2Rate: 0.5,
+  ceiling: 2518.65,
+};
+
+export function calculateSeguroDesemprego2026(input: {
+  averageSalaryLast3Months: number;
+  monthsWorked: number;
+  requestNumber: UnemploymentRequestNumber;
+}): SeguroDesempregoResult {
+  const avg = Math.max(0, input.averageSalaryLast3Months);
+  const months = Math.max(0, Math.floor(input.monthsWorked));
+  const req = input.requestNumber;
+
+  let installments = 0;
+  let reasonIfIneligible: string | null = null;
+
+  if (req === 1) {
+    if (months < 12) {
+      reasonIfIneligible = 'Na 1ª solicitação, a lei exige no mínimo 12 meses trabalhados nos últimos 18 meses.';
+    } else if (months < 24) {
+      installments = 4;
+    } else {
+      installments = 5;
+    }
+  } else if (req === 2) {
+    if (months < 9) {
+      reasonIfIneligible = 'Na 2ª solicitação, a lei exige no mínimo 9 meses trabalhados nos últimos 12 meses.';
+    } else if (months < 12) {
+      installments = 3;
+    } else if (months < 24) {
+      installments = 4;
+    } else {
+      installments = 5;
+    }
+  } else {
+    if (months < 6) {
+      reasonIfIneligible = 'A partir da 3ª solicitação, a lei exige no mínimo 6 meses trabalhados imediatamente antes da dispensa.';
+    } else if (months < 12) {
+      installments = 3;
+    } else if (months < 24) {
+      installments = 4;
+    } else {
+      installments = 5;
+    }
+  }
+
+  if (installments === 0 || avg <= 0) {
+    return {
+      eligible: false,
+      reasonIfIneligible: reasonIfIneligible ?? 'Informe um salário maior que zero.',
+      installments: 0,
+      installmentAmount: 0,
+      totalEstimated: 0,
+      bracketLabel: '—',
+    };
+  }
+
+  let installmentAmount = 0;
+  let bracketLabel = '';
+  if (avg <= SEGURO_DESEMPREGO_2026.bracket1Max) {
+    installmentAmount = Math.max(
+      SEGURO_DESEMPREGO_2026.minWage,
+      round2(avg * SEGURO_DESEMPREGO_2026.bracket1Rate),
+    );
+    bracketLabel = 'Faixa 1 (80% da média, piso de R$ 1.621,00)';
+  } else if (avg <= SEGURO_DESEMPREGO_2026.bracket2Max) {
+    const excess = avg - SEGURO_DESEMPREGO_2026.bracket1Max;
+    installmentAmount = round2(
+      SEGURO_DESEMPREGO_2026.bracket2Base + excess * SEGURO_DESEMPREGO_2026.bracket2Rate,
+    );
+    bracketLabel = 'Faixa 2 (R$ 1.777,74 + 50% do excedente de R$ 2.222,17)';
+  } else {
+    installmentAmount = SEGURO_DESEMPREGO_2026.ceiling;
+    bracketLabel = 'Faixa 3 — Teto oficial 2026 (R$ 2.518,65)';
+  }
+
+  return {
+    eligible: true,
+    reasonIfIneligible: null,
+    installments,
+    installmentAmount,
+    totalEstimated: round2(installmentAmount * installments),
+    bracketLabel,
+  };
+}
+
 export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   const salary = Math.max(0, input.grossSalary);
   const admission = parseIsoDateUTC(input.admissionDate) ?? new Date(Date.UTC(2024, 0, 10));

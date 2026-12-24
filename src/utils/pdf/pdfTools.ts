@@ -113,6 +113,119 @@ export async function extractPdfPages(
   return copied.length;
 }
 
+export async function rotatePdfPages(
+  item: InspectedPdf,
+  angle: 90 | 180 | 270,
+  rangeSpec?: string,
+): Promise<number> {
+  const { PDFDocument, degrees } = await import('pdf-lib');
+  const srcBytes = await item.file.arrayBuffer();
+  const doc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+  const pages = doc.getPages();
+
+  const targetIndices =
+    rangeSpec && rangeSpec.trim() !== ''
+      ? parsePageRanges(rangeSpec, pages.length)
+      : pages.map((_, idx) => idx);
+
+  const uniqueIndices = Array.from(new Set(targetIndices));
+  for (const idx of uniqueIndices) {
+    const page = pages[idx];
+    const currentAngle = page.getRotation().angle;
+    page.setRotation(degrees((currentAngle + angle) % 360));
+  }
+
+  const outBytes = await doc.save();
+  const baseName = item.fileName.replace(/\.pdf$/i, '');
+  triggerPdfDownload(outBytes, `${baseName}_rotacionado.pdf`);
+  return uniqueIndices.length;
+}
+
+export type ImagePdfPageMode = 'a4-portrait' | 'a4-landscape' | 'original';
+
+async function convertImageFileToPngBytes(file: File): Promise<Uint8Array> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error(`Não foi possível decodificar a imagem "${file.name}".`));
+      el.src = objectUrl;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Contexto gráfico indisponível no navegador.');
+    ctx.drawImage(img, 0, 0);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error(`Falha ao converter "${file.name}" para PNG.`))),
+        'image/png',
+      );
+    });
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export async function imagesToPdf(
+  files: File[],
+  pageMode: ImagePdfPageMode = 'a4-portrait',
+  outputName = 'Utilia_Imagens.pdf',
+): Promise<number> {
+  if (files.length === 0) {
+    throw new Error('Adicione ao menos uma imagem para gerar o PDF.');
+  }
+
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+
+  for (const file of files) {
+    const lower = file.name.toLowerCase();
+    const mime = file.type.toLowerCase();
+    const rawBytes = new Uint8Array(await file.arrayBuffer());
+
+    let embedded;
+    if (mime === 'image/jpeg' || mime === 'image/jpg' || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+      embedded = await doc.embedJpg(rawBytes);
+    } else if (mime === 'image/png' || lower.endsWith('.png')) {
+      embedded = await doc.embedPng(rawBytes);
+    } else {
+      const pngBytes = await convertImageFileToPngBytes(file);
+      embedded = await doc.embedPng(pngBytes);
+    }
+
+    const { width: imgW, height: imgH } = embedded.scale(1);
+
+    if (pageMode === 'original') {
+      const page = doc.addPage([imgW, imgH]);
+      page.drawImage(embedded, { x: 0, y: 0, width: imgW, height: imgH });
+    } else {
+      const pageW = pageMode === 'a4-landscape' ? 841.89 : 595.28;
+      const pageH = pageMode === 'a4-landscape' ? 595.28 : 841.89;
+      const margin = 28;
+      const maxW = pageW - margin * 2;
+      const maxH = pageH - margin * 2;
+      const scale = Math.min(maxW / imgW, maxH / imgH, 1);
+      const drawW = imgW * scale;
+      const drawH = imgH * scale;
+      const page = doc.addPage([pageW, pageH]);
+      page.drawImage(embedded, {
+        x: (pageW - drawW) / 2,
+        y: (pageH - drawH) / 2,
+        width: drawW,
+        height: drawH,
+      });
+    }
+  }
+
+  const outBytes = await doc.save();
+  triggerPdfDownload(outBytes, outputName);
+  return doc.getPageCount();
+}
+
 /**
  * Generates 2 realistic sample PDFs locally in memory so users can test Merge & Split in 1 click.
  */

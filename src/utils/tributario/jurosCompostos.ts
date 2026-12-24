@@ -8,6 +8,10 @@ export interface JurosCompostosInput {
   ratePeriod: RatePeriod;
   duration: number;
   durationUnit: DurationUnit;
+  /** Quando true, aplica tabela regressiva de IR da renda fixa (22,5% a 15%) sobre o rendimento no resgate */
+  applyFixedIncomeIr?: boolean;
+  /** Inflação anual estimada em % (ex.: 4.5 para IPCA 4,5% a.a.) para calcular poder de compra real */
+  annualInflationRate?: number;
 }
 
 export interface JurosEvolutionPoint {
@@ -25,13 +29,47 @@ export interface JurosCompostosResult {
   totalInvested: number;
   totalInterest: number;
   finalAmount: number;
+  irRatePercent: number;
+  irAmount: number;
+  netTotalInterest: number;
+  netFinalAmount: number;
+  inflationAnnualPercent: number;
+  realFinalAmount: number;
   interestSharePercent: number;
   estimatedMonthlyPassiveIncome: number;
   evolution: JurosEvolutionPoint[];
 }
 
+export interface InverseGoalInput {
+  targetAmount: number;
+  initialAmount: number;
+  interestRate: number;
+  ratePeriod: RatePeriod;
+  duration: number;
+  durationUnit: DurationUnit;
+  applyFixedIncomeIr?: boolean;
+  annualInflationRate?: number;
+}
+
+export interface InverseGoalResult {
+  requiredMonthly: number;
+  alreadyReachedByInitial: boolean;
+  projection: JurosCompostosResult;
+}
+
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+/**
+ * Tabela regressiva oficial de IR de Renda Fixa (Lei nº 11.033/2004):
+ * Até 180 dias (6m): 22,5% | 181 a 360d (12m): 20% | 361 a 720d (24m): 17,5% | Acima de 720d (>24m): 15%
+ */
+export function getFixedIncomeIrRatePercent(totalMonths: number): number {
+  if (totalMonths <= 6) return 22.5;
+  if (totalMonths <= 12) return 20;
+  if (totalMonths <= 24) return 17.5;
+  return 15;
 }
 
 export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompostosResult {
@@ -84,8 +122,22 @@ export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompos
   const finalAmount = round2(balance);
   const totalInvested = round2(invested);
   const totalInterest = round2(Math.max(0, finalAmount - totalInvested));
+
+  const irRatePercent = input.applyFixedIncomeIr ? getFixedIncomeIrRatePercent(totalMonths) : 0;
+  const irAmount = round2(totalInterest * (irRatePercent / 100));
+  const netTotalInterest = round2(Math.max(0, totalInterest - irAmount));
+  const netFinalAmount = round2(Math.max(0, finalAmount - irAmount));
+
+  const inflationAnnualPercent = Math.max(0, input.annualInflationRate ?? 0);
+  const inflationFactor =
+    inflationAnnualPercent > 0 && totalMonths > 0
+      ? Math.pow(1 + inflationAnnualPercent / 100, totalMonths / 12)
+      : 1;
+  const realFinalAmount = round2(netFinalAmount / inflationFactor);
+
   const interestSharePercent = finalAmount > 0 ? round2((totalInterest / finalAmount) * 100) : 0;
-  const estimatedMonthlyPassiveIncome = round2(finalAmount * monthlyRate);
+  const baseForIncome = input.applyFixedIncomeIr ? netFinalAmount : finalAmount;
+  const estimatedMonthlyPassiveIncome = round2(baseForIncome * monthlyRate);
 
   return {
     totalMonths,
@@ -94,8 +146,64 @@ export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompos
     totalInvested,
     totalInterest,
     finalAmount,
+    irRatePercent,
+    irAmount,
+    netTotalInterest,
+    netFinalAmount,
+    inflationAnnualPercent,
+    realFinalAmount,
     interestSharePercent,
     estimatedMonthlyPassiveIncome,
     evolution,
+  };
+}
+
+/**
+ * Meta Inversa: calcula o aporte mensal necessário para atingir targetAmount no prazo informado.
+ */
+export function calculateInverseMonthlyGoal(input: InverseGoalInput): InverseGoalResult {
+  const target = Math.max(0, input.targetAmount);
+  const initial = Math.max(0, input.initialAmount);
+  const ratePct = Math.max(0, input.interestRate);
+  const rawDuration = Math.max(1, Math.round(input.duration));
+  const totalMonths = Math.min(
+    720,
+    input.durationUnit === 'anos' ? rawDuration * 12 : rawDuration,
+  );
+
+  const monthlyRate =
+    input.ratePeriod === 'anual'
+      ? Math.pow(1 + ratePct / 100, 1 / 12) - 1
+      : ratePct / 100;
+
+  const fvInitial = initial * Math.pow(1 + monthlyRate, totalMonths);
+  let requiredMonthly = 0;
+  let alreadyReachedByInitial = false;
+
+  if (fvInitial >= target) {
+    alreadyReachedByInitial = true;
+    requiredMonthly = 0;
+  } else if (monthlyRate === 0) {
+    requiredMonthly = round2((target - initial) / totalMonths);
+  } else {
+    const annuityFactor = (Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate;
+    requiredMonthly = round2(Math.max(0, (target - fvInitial) / annuityFactor));
+  }
+
+  const projection = calculateJurosCompostos({
+    initialAmount: initial,
+    monthlyContribution: requiredMonthly,
+    interestRate: ratePct,
+    ratePeriod: input.ratePeriod,
+    duration: input.duration,
+    durationUnit: input.durationUnit,
+    applyFixedIncomeIr: input.applyFixedIncomeIr,
+    annualInflationRate: input.annualInflationRate,
+  });
+
+  return {
+    requiredMonthly,
+    alreadyReachedByInitial,
+    projection,
   };
 }

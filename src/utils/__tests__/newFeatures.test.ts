@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest';
+import { Transaction } from '../../types/transaction';
+import { applyUserRulesToTransactions, createUserRule } from '../extrato/userRules';
+import { aggregateNfeByCfop, aggregateNfeBySupplier, describeCfop } from '../nfe/nfeExporter';
+import { getSampleNfeInvoices } from '../nfe/sampleNfe';
+import {
+  buildPixPayload,
+  computeCrc16Ccitt,
+  incrementReceiptNumber,
+} from '../pdf/pixPayload';
+import { calculateVacationSchedule } from '../tributario/feriasSchedule';
+import {
+  calculateInverseMonthlyGoal,
+  calculateJurosCompostos,
+  getFixedIncomeIrRatePercent,
+} from '../tributario/jurosCompostos';
+import { calculateSeguroDesemprego2026 } from '../tributario/rescisao';
+
+describe('XML NF-e — Resumos por Fornecedor e por CFOP', () => {
+  it('agrega notas por fornecedor e itens por CFOP corretamente', () => {
+    const samples = getSampleNfeInvoices();
+    const suppliers = aggregateNfeBySupplier(samples);
+    const cfops = aggregateNfeByCfop(samples);
+
+    expect(suppliers.length).toBeGreaterThan(0);
+    const totalFromSuppliers = suppliers.reduce((a, s) => a + s.valorTotal, 0);
+    const totalFromInvoices = samples.reduce((a, n) => a + n.valorTotal, 0);
+    expect(Math.round(totalFromSuppliers * 100)).toBe(Math.round(totalFromInvoices * 100));
+
+    expect(cfops.length).toBeGreaterThan(0);
+    expect(describeCfop('5102')).toContain('Venda');
+    expect(describeCfop('2102')).toContain('Compra');
+  });
+});
+
+describe('LimpaExtrato — Regras personalizadas do usuário', () => {
+  it('aplica regras sem diferenciar acentos/maiúsculas e contabiliza alterações', () => {
+    const rules = createUserRule([], 'Joao Silva', 'Moradia e Contas');
+    const txs: Transaction[] = [
+      {
+        id: '1',
+        date: '10/12/2026',
+        isoDate: '2026-12-10',
+        description: 'Pix Enviado — João Silva',
+        rawDescription: 'PIX ENVIADO JOAO SILVA',
+        amount: -2200,
+        type: 'Saída',
+        category: 'Transferência/Pix',
+        sourceFile: 'extrato.ofx',
+      },
+      {
+        id: '2',
+        date: '11/12/2026',
+        isoDate: '2026-12-11',
+        description: 'Supermercado Extra',
+        rawDescription: 'SUPERMERCADO EXTRA',
+        amount: -350,
+        type: 'Saída',
+        category: 'Mercado',
+        sourceFile: 'extrato.ofx',
+      },
+    ];
+
+    const { transactions, updatedCount } = applyUserRulesToTransactions(txs, rules);
+    expect(updatedCount).toBe(1);
+    expect(transactions[0].category).toBe('Moradia e Contas');
+    expect(transactions[1].category).toBe('Mercado');
+  });
+});
+
+describe('Recibo — BR Code Pix (EMVCo) e numeração sequencial', () => {
+  it('gera payload Pix válido com GUI oficial e CRC16 válido', () => {
+    const payload = buildPixPayload({
+      pixKey: 'financeiro@empresa.com.br',
+      merchantName: 'Utilia Soluções Digitais',
+      merchantCity: 'São Paulo - SP',
+      amount: 1250.5,
+      txid: '042/2026',
+    });
+
+    expect(payload).toContain('000201');
+    expect(payload).toContain('br.gov.bcb.pix');
+    expect(payload).toContain('5303986');
+    expect(payload).toContain('54071250.50');
+    expect(payload).toContain('5802BR');
+    const withoutCrc = payload.slice(0, -4);
+    const crc = payload.slice(-4);
+    expect(crc).toBe(computeCrc16Ccitt(withoutCrc));
+  });
+
+  it('incrementa número do recibo preservando zeros à esquerda e sufixo', () => {
+    expect(incrementReceiptNumber('001/2026')).toBe('002/2026');
+    expect(incrementReceiptNumber('099/2026')).toBe('100/2026');
+    expect(incrementReceiptNumber('42')).toBe('43');
+  });
+});
+
+describe('Juros Compostos — IR regressivo, inflação e meta inversa', () => {
+  it('aplica corretamente as 4 faixas regressivas de IR de renda fixa', () => {
+    expect(getFixedIncomeIrRatePercent(6)).toBe(22.5);
+    expect(getFixedIncomeIrRatePercent(12)).toBe(20);
+    expect(getFixedIncomeIrRatePercent(24)).toBe(17.5);
+    expect(getFixedIncomeIrRatePercent(36)).toBe(15);
+
+    const res = calculateJurosCompostos({
+      initialAmount: 10000,
+      monthlyContribution: 0,
+      interestRate: 12,
+      ratePeriod: 'anual',
+      duration: 3,
+      durationUnit: 'anos',
+      applyFixedIncomeIr: true,
+      annualInflationRate: 4.5,
+    });
+    expect(res.irRatePercent).toBe(15);
+    expect(res.irAmount).toBeGreaterThan(0);
+    expect(res.netFinalAmount).toBeLessThan(res.finalAmount);
+    expect(res.realFinalAmount).toBeLessThan(res.netFinalAmount);
+  });
+
+  it('calcula aporte mensal exato no modo Meta Inversa', () => {
+    const goal = calculateInverseMonthlyGoal({
+      targetAmount: 500000,
+      initialAmount: 10000,
+      interestRate: 12,
+      ratePeriod: 'anual',
+      duration: 10,
+      durationUnit: 'anos',
+    });
+
+    expect(goal.alreadyReachedByInitial).toBe(false);
+    expect(goal.requiredMonthly).toBeGreaterThan(1500);
+    expect(Math.abs(goal.projection.finalAmount - 500000)).toBeLessThan(5);
+  });
+});
+
+describe('Rescisão — Tabela Oficial Seguro-Desemprego 2026', () => {
+  it('respeita piso R$ 1.621,00, faixa intermediária e teto R$ 2.518,65', () => {
+    const floorCase = calculateSeguroDesemprego2026({
+      averageSalaryLast3Months: 1700,
+      monthsWorked: 24,
+      requestNumber: 1,
+    });
+    expect(floorCase.eligible).toBe(true);
+    expect(floorCase.installments).toBe(5);
+    expect(floorCase.installmentAmount).toBe(1621);
+
+    const midCase = calculateSeguroDesemprego2026({
+      averageSalaryLast3Months: 3000,
+      monthsWorked: 15,
+      requestNumber: 1,
+    });
+    expect(midCase.eligible).toBe(true);
+    expect(midCase.installments).toBe(4);
+    expect(midCase.installmentAmount).toBeCloseTo(2166.66, 1);
+
+    const ceilingCase = calculateSeguroDesemprego2026({
+      averageSalaryLast3Months: 5200,
+      monthsWorked: 36,
+      requestNumber: 1,
+    });
+    expect(ceilingCase.eligible).toBe(true);
+    expect(ceilingCase.installments).toBe(5);
+    expect(ceilingCase.installmentAmount).toBe(2518.65);
+
+    const ineligible = calculateSeguroDesemprego2026({
+      averageSalaryLast3Months: 3000,
+      monthsWorked: 8,
+      requestNumber: 1,
+    });
+    expect(ineligible.eligible).toBe(false);
+    expect(ineligible.installments).toBe(0);
+  });
+});
+
+describe('Férias CLT — Calendário de período aquisitivo, concessivo e pagamento', () => {
+  it('calcula datas corretas e alerta se início ultrapassa período concessivo', () => {
+    const sched = calculateVacationSchedule('2025-03-10', '2026-07-15', '2026-06-01');
+    expect(sched).not.toBeNull();
+    expect(sched?.acquisitiveStart).toBe('10/03/2025');
+    expect(sched?.acquisitiveEnd).toBe('09/03/2026');
+    expect(sched?.concessiveStart).toBe('10/03/2026');
+    expect(sched?.concessiveEnd).toBe('09/03/2027');
+    expect(sched?.paymentDeadline).toBe('13/07/2026');
+    expect(sched?.isPastConcessiveLimit).toBe(false);
+
+    const late = calculateVacationSchedule('2025-03-10', '2027-04-01', '2026-06-01');
+    expect(late?.isPastConcessiveLimit).toBe(true);
+  });
+});

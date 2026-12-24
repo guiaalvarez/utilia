@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Copy, Info, Sun, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Check, Copy, Info, Sun, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
@@ -11,6 +11,7 @@ import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { calculateFeriasClt } from '../utils/tributario/ferias';
+import { calculateVacationSchedule } from '../utils/tributario/feriasSchedule';
 
 const FERIAS_FAQ: FaqEntry[] = [
   {
@@ -49,7 +50,14 @@ export function FeriasCltPage() {
   const [averageExtras, setAverageExtras] = useState('0,00');
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
+  const [admissionDate, setAdmissionDate] = useState('2025-03-10');
+  const [plannedStartDate, setPlannedStartDate] = useState('');
   const [copied, setCopied] = useState(false);
+
+  const schedule = useMemo(
+    () => calculateVacationSchedule(admissionDate, plannedStartDate || undefined),
+    [admissionDate, plannedStartDate],
+  );
 
   const parsedGross = parseMoneyInput(grossSalary);
   const grossError =
@@ -398,6 +406,116 @@ export function FeriasCltPage() {
             )}
           </div>
         </div>
+
+        {/* Calendário Visual de Período Aquisitivo, Concessivo e Pagamento */}
+        <section
+          aria-label="Calendário de prazos das férias CLT"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                <CalendarDays className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Calendário de Prazos das Férias (CLT)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Veja até quando a empresa pode conceder suas férias sem dobra e quando o pagamento deve cair.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="ferias-admission" className="block text-xs font-semibold text-slate-700">
+                Sua data de admissão
+              </label>
+              <input
+                id="ferias-admission"
+                type="date"
+                value={admissionDate}
+                onChange={(e) => setAdmissionDate(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="ferias-start" className="block text-xs font-semibold text-slate-700">
+                Início previsto das férias (opcional)
+              </label>
+              <input
+                id="ferias-start"
+                type="date"
+                value={plannedStartDate}
+                onChange={(e) => setPlannedStartDate(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {schedule && (
+            <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  1. Período Aquisitivo (12 meses)
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                  {schedule.acquisitiveStart} a {schedule.acquisitiveEnd}
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {schedule.isAcquisitiveComplete
+                    ? 'Período completo: direito adquirido às férias.'
+                    : 'Em aquisição: o direito completa ao fim dos 12 meses.'}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                  2. Período Concessivo (Limite CLT)
+                </span>
+                <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                  {schedule.concessiveStart} a {schedule.concessiveEnd}
+                </p>
+                <p className="mt-1 text-xs text-slate-700">
+                  As férias devem ser concedidas até <strong>{schedule.concessiveEnd}</strong>; após essa data, são devidas em dobro (Art. 137 CLT).
+                </p>
+              </div>
+
+              <div
+                className={`rounded-xl border p-4 ${
+                  schedule.isPastConcessiveLimit
+                    ? 'border-amber-300 bg-amber-50/70'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  3. Prazo de Pagamento (Art. 145)
+                </span>
+                {schedule.paymentDeadline ? (
+                  <>
+                    <p className="mt-1 text-sm font-bold text-emerald-700 tabular-nums">
+                      Até {schedule.paymentDeadline}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600">
+                      2 dias antes do início em {schedule.plannedStartFormatted}.
+                      {schedule.isPastConcessiveLimit && (
+                        <strong className="mt-1 block text-amber-800">
+                          Atenção: início após o fim do período concessivo ({schedule.concessiveEnd}).
+                        </strong>
+                      )}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-1.5 text-xs text-slate-600">
+                    Informe o <strong>início previsto das férias</strong> acima para ver a data exata do depósito (até 2 dias antes).
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
 
         <AdSlot slotId="utilia-ferias-abaixo-resumo" label="Publicidade" format="horizontal" />
 

@@ -21,9 +21,11 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { formatBRL } from '../utils/extrato/cleaner';
 import {
   calculateRescisaoClt,
+  calculateSeguroDesemprego2026,
   NoticeType,
   RESCISAO_REASON_LABELS,
   RescisaoReason,
+  UnemploymentRequestNumber,
 } from '../utils/tributario/rescisao';
 
 const RESCISAO_FAQ: FaqEntry[] = [
@@ -78,6 +80,8 @@ export function RescisaoCltPage() {
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
   const [alreadyReceived13th, setAlreadyReceived13th] = useState(false);
+  const [unemploymentReq, setUnemploymentReq] = useState<UnemploymentRequestNumber>(1);
+  const [avgSalaryLast3, setAvgSalaryLast3] = useState('');
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   const parsedGross = parseMoneyInput(grossSalary);
@@ -113,6 +117,16 @@ export function RescisaoCltPage() {
       alreadyReceived13th,
     ],
   );
+
+  const seguroEstimate = useMemo(() => {
+    if (!result.hasUnemploymentInsurance || grossError) return null;
+    const avg = parseMoneyInput(avgSalaryLast3) ?? (parsedGross ?? 0);
+    return calculateSeguroDesemprego2026({
+      averageSalaryLast3Months: avg > 0 ? avg : parsedGross ?? 0,
+      monthsWorked: result.totalMonthsApprox,
+      requestNumber: unemploymentReq,
+    });
+  }, [result.hasUnemploymentInsurance, result.totalMonthsApprox, grossError, avgSalaryLast3, parsedGross, unemploymentReq]);
 
   const showNoticeSelector =
     reason === 'sem-justa-causa' || reason === 'acordo-mutuo' || reason === 'pedido-demissao';
@@ -305,6 +319,39 @@ export function RescisaoCltPage() {
                   placeholder="Vazio = estimativa automática (8%/mês)"
                 />
               </div>
+
+              {reason === 'sem-justa-causa' && (
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="resc-seguro-req" className="block text-xs font-semibold text-slate-700">
+                      Seguro-Desemprego (solicitação)
+                    </label>
+                    <select
+                      id="resc-seguro-req"
+                      value={unemploymentReq}
+                      onChange={(e) =>
+                        setUnemploymentReq(Number(e.target.value) as UnemploymentRequestNumber)
+                      }
+                      className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                    >
+                      <option value={1}>1ª solicitação (mín. 12m)</option>
+                      <option value={2}>2ª solicitação (mín. 9m)</option>
+                      <option value={3}>3ª ou mais (mín. 6m)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="resc-avg3" className="block text-xs font-semibold text-slate-700">
+                      Média últimos 3 salários (opc.)
+                    </label>
+                    <CurrencyInput
+                      id="resc-avg3"
+                      value={avgSalaryLast3}
+                      onChange={setAvgSalaryLast3}
+                      placeholder="Vazio = salário atual"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-2 pt-1">
                 <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
@@ -531,6 +578,55 @@ export function RescisaoCltPage() {
                 </div>
               </div>
             )}
+            {/* Bloco Seguro-Desemprego 2026 */}
+            {seguroEstimate && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-xs text-xs space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                    Estimativa de Seguro-Desemprego (Tabela Oficial 2026)
+                  </h3>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                    {unemploymentReq === 1
+                      ? '1ª solicitação'
+                      : unemploymentReq === 2
+                        ? '2ª solicitação'
+                        : '3ª+ solicitação'}
+                  </span>
+                </div>
+
+                {seguroEstimate.eligible ? (
+                  <>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl bg-white p-3 ring-1 ring-emerald-100">
+                        <span className="text-[11px] text-slate-500">Valor da parcela</span>
+                        <p className="mt-0.5 text-base font-bold text-emerald-700 tabular-nums">
+                          {formatBRL(seguroEstimate.installmentAmount)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-white p-3 ring-1 ring-emerald-100">
+                        <span className="text-[11px] text-slate-500">Parcelas estimadas</span>
+                        <p className="mt-0.5 text-base font-bold text-slate-900 tabular-nums">
+                          {seguroEstimate.installments}x mensais
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-white p-3 ring-1 ring-emerald-100">
+                        <span className="text-[11px] text-slate-500">Total estimado</span>
+                        <p className="mt-0.5 text-base font-bold text-slate-900 tabular-nums">
+                          {formatBRL(seguroEstimate.totalEstimated)}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-slate-600">
+                      <strong>Enquadramento:</strong> {seguroEstimate.bracketLabel}. Piso de R$ 1.621,00 e teto de R$ 2.518,65 (MTE/CODEFAT, vigência 11/01/2026). Requer cumprimento dos requisitos legais (como não possuir renda própria de CNPJ ativo).
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs font-medium text-amber-900">
+                    {seguroEstimate.reasonIfIneligible} Caso tenha trabalhado em outro emprego CLT recente dentro da janela legal, os meses podem ser somados pelo MTE.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -574,6 +670,15 @@ export function RescisaoCltPage() {
               className="font-medium text-emerald-700 underline hover:text-emerald-800"
             >
               IRRF 2026 (Lei nº 15.270, de 26/11/2025)
+            </a>{' '}
+            e{' '}
+            <a
+              href="https://www.gov.br/pt-br/servicos/solicitar-o-seguro-desemprego"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-emerald-700 underline hover:text-emerald-800"
+            >
+              Seguro-Desemprego 2026 (MTE / Lei nº 7.998/1990)
             </a>
             . Médias de horas extras, adicionais e convenções coletivas podem alterar os valores finais do TRCT.
           </span>
