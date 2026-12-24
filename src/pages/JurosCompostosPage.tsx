@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, Copy, Info, Target, TrendingUp } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import {
@@ -8,10 +8,12 @@ import {
   parseMoneyInput,
 } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
+import { StickyResultBar } from '../components/common/StickyResultBar';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload } from '../utils/analytics';
@@ -54,13 +56,15 @@ function parseNum(v: string): number {
   return Number.isFinite(n) ? Math.max(0, n) : 0;
 }
 
+const JUROS_META = getToolById('juros-compostos');
+
 export function JurosCompostosPage() {
   usePageMeta({
-    title: 'Simulador de Juros Compostos Online Grátis com Aportes Mensais | Utilia',
-    description:
-      'Simule investimentos com juros compostos, valor inicial, aportes mensais, taxa anual ou mensal, gráfico de evolução ano a ano e estimativa de renda passiva mensal.',
+    title: JUROS_META.seoTitle,
+    description: JUROS_META.seoDescription,
   });
 
+  const resultCardRef = useRef<HTMLDivElement>(null);
   const [simMode, setSimMode] = useState<'projetar' | 'meta'>('projetar');
   const [initialAmount, setInitialAmount] = useState('10000,00');
   const [monthlyContribution, setMonthlyContribution] = useState('1000,00');
@@ -491,7 +495,32 @@ export function JurosCompostosPage() {
 
           {/* Resultados + Gráfico */}
           <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
-            <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+            <StickyResultBar
+              targetRef={resultCardRef}
+              enabled={simReady}
+              primaryLabel={
+                simMode === 'meta'
+                  ? `Aporte mensal (${applyIr ? 'meta líquida' : 'meta bruta'})`
+                  : applyIr
+                    ? 'Montante líquido (após IR)'
+                    : 'Montante final (bruto)'
+              }
+              primaryValue={
+                simMode === 'meta'
+                  ? inverseGoal.alreadyReachedByInitial
+                    ? 'R$ 0,00 / mês'
+                    : `${formatBRL(inverseGoal.requiredMonthly)}/mês`
+                  : formatBRL(applyIr ? result.netFinalAmount : result.finalAmount)
+              }
+              secondaryLabel={applyInflation ? 'Poder de compra hoje' : 'Total investido'}
+              secondaryValue={formatBRL(
+                applyInflation ? result.realFinalAmount : result.totalInvested,
+              )}
+            />
+            <div
+              ref={resultCardRef}
+              className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
+            >
               {!simReady ? (
                 <div className="py-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">

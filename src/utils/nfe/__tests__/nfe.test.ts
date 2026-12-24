@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { analyzeNfeBatch } from '../nfeAnalyzer';
 import { formatDocumentId, parseNfeXml } from '../nfeParser';
 import { getSampleNfeInvoices } from '../sampleNfe';
 
@@ -12,6 +13,22 @@ describe('XML NF-e para Excel — Parser e Edge Cases', () => {
     expect(invoices[1].numero).toBe('12904');
     expect(invoices[1].valorTotal).toBe(1179.2);
     expect(invoices[1].emitenteCnpj).toBe('45.678.912/0001-88');
+  });
+
+  it('demonstrates fiscal audit with non-zero CBS/IBS and detectable inconsistency in sample data', () => {
+    const invoices = getSampleNfeInvoices();
+    const totalCbs = invoices.reduce((acc, inv) => acc + inv.valorCbs, 0);
+    const totalIbs = invoices.reduce((acc, inv) => acc + inv.valorIbs, 0);
+
+    expect(totalCbs).toBeGreaterThan(0);
+    expect(totalIbs).toBeGreaterThan(0);
+
+    const analysis = analyzeNfeBatch(invoices);
+    expect(analysis.issues.length).toBeGreaterThanOrEqual(1);
+    expect(analysis.cancelledCount).toBe(1);
+    expect(analysis.issues.some((issue) => issue.category === 'Cancelada')).toBe(true);
+    expect(analysis.monthlySummary[0].valorCbs).toBeGreaterThan(0);
+    expect(analysis.monthlySummary[0].valorIbs).toBeGreaterThan(0);
   });
 
   it('parses raw NFC-e (modelo 65) without <nfeProc>, without <dest>, and without <vTotTrib>', () => {

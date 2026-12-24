@@ -63,7 +63,7 @@ const LEGAL_ROUTES = [
     name: 'Utilia para o Dia a Dia',
     title: 'Utilia para o Dia a Dia — Juros Compostos, PDF Privado, Recibos e Extratos',
     description:
-      'Ferramentas práticas e gratuitas para o cotidiano: Simulador de Juros Compostos com IR e IPCA, PDF Privado (juntar, dividir, girar, fotos para PDF), Recibo Pix e LimpaExtrato.',
+      'Ferramentas práticas e gratuitas para o cotidiano: Simulador de Juros Compostos com IR e IPCA, PDF Privado (juntar, dividir, rotacionar, fotos para PDF), Recibo Pix e LimpaExtrato.',
   },
   {
     path: '/guias',
@@ -297,7 +297,7 @@ for (const guide of SEO_GUIDES) {
       url: canonicalUrl,
       inLanguage: 'pt-BR',
       dateModified: guide.updatedAt,
-      datePublished: guide.updatedAt,
+      datePublished: guide.publishedAt || guide.updatedAt,
       author: {
         '@type': 'Organization',
         name: 'Utilia Soluções Digitais',

@@ -30,7 +30,7 @@ export function FinancialInsightsPanel({
             Organizador Financeiro — Inteligência do Extrato
           </h2>
           <p className="text-xs text-slate-600">
-            Detecção automática de assinaturas, recorrências, transferências próprias, duplicados e comparativo mensal.
+            Detecção heurística de possíveis recorrências e assinaturas, transferências próprias, duplicados e comparativo mensal.
           </p>
         </div>
 
@@ -45,7 +45,7 @@ export function FinancialInsightsPanel({
             }`}
           >
             <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
-            Recorrências ({insights.recurringItems.length})
+            Possíveis recorrências ({insights.recurringItems.length})
           </button>
           <button
             type="button"

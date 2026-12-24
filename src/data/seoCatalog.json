@@ -256,7 +256,7 @@
       "id": "pdf-privado",
       "slug": "pdf-privado",
       "path": "/ferramentas/pdf-privado",
-      "name": "PDF Privado — Juntar, Dividir e Girar",
+      "name": "PDF Privado — Juntar, Dividir e Rotacionar",
       "shortName": "PDF Privado",
       "tagline": "Junte, divida, rotacione e converta fotos em PDF localmente",
       "description": "Una vários PDFs, extraia páginas específicas, rotacione documentos ou transforme imagens (JPG/PNG/WebP) em PDF sem enviar arquivos e sem marca d’água.",

@@ -62,13 +62,16 @@ export function GuideArticlePage() {
           <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">
             {guide.category}
           </span>
-          <span className="inline-flex items-center gap-1 text-slate-500">
+          <span className="inline-flex items-center gap-1 text-slate-600">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {guide.readingMinutes} min de leitura
           </span>
-          <span className="inline-flex items-center gap-1 text-slate-500">
+          <span className="inline-flex items-center gap-1 text-slate-600">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            Atualizado em {formatIsoDateBR(guide.updatedAt)}
+            Publicado em {formatIsoDateBR(guide.publishedAt)}
+            {guide.updatedAt !== guide.publishedAt && (
+              <> • Atualizado em {formatIsoDateBR(guide.updatedAt)}</>
+            )}
           </span>
         </div>
 

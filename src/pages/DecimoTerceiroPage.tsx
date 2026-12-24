@@ -8,6 +8,7 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload } from '../utils/analytics';
@@ -15,23 +16,8 @@ import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { calculateDecimoTerceiro } from '../utils/tributario/decimoTerceiro';
 
-const DECIMO_FAQ: FaqEntry[] = [
-  {
-    question: 'Por que a 2ª parcela do 13º salário é menor do que a 1ª?',
-    answer:
-      'Porque a 1ª parcela (paga até 30 de novembro) equivale a 50% do valor bruto sem nenhum desconto. Já na 2ª parcela (paga até 20 de dezembro) são descontados integralmente o INSS e o IRRF calculados sobre o valor total do 13º.',
-  },
-  {
-    question: 'Como saber quantos meses (avos) trabalhei no ano?',
-    answer:
-      'Cada mês em que você trabalhou pelo menos 15 dias conta como 1/12 avo de 13º salário. Quem trabalhou o ano inteiro recebe 12/12.',
-  },
-  {
-    question: 'O 13º salário tem tributação separada do salário mensal?',
-    answer:
-      'Sim! Tanto o INSS quanto o IRRF do 13º são calculados em separado (tributação exclusiva na fonte), sem somar com o salário normal de dezembro.',
-  },
-];
+const DECIMO_META = getToolById('decimo-terceiro');
+const DECIMO_FAQ: FaqEntry[] = DECIMO_META.faq;
 
 function parseNum(v: string): number {
   const n = Number.parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.'));
@@ -40,9 +26,9 @@ function parseNum(v: string): number {
 
 export function DecimoTerceiroPage() {
   usePageMeta({
-    title: 'Calculadora de 13º Salário 2026 — 1ª e 2ª Parcela, INSS e IRRF | Utilia',
-    description:
-      'Calcule seu 13º salário líquido grátis (integral ou proporcional): veja exatamente quanto cai na 1ª parcela (novembro) e na 2ª parcela (dezembro) com INSS e IRRF 2026.',
+    title: DECIMO_META.seoTitle,
+    description: DECIMO_META.seoDescription,
+    canonicalPath: DECIMO_META.path,
   });
 
   const [grossSalary, setGrossSalary] = useState('5000,00');

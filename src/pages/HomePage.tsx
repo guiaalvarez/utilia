@@ -37,7 +37,7 @@ const QUICK_TASKS = [
   { label: 'Quero transformar extratos bancários em Excel', to: '/ferramentas/limpa-extrato' },
   { label: 'Quero comparar proposta CLT × PJ', to: '/ferramentas/clt-vs-pj' },
   { label: 'Quero calcular minha rescisão CLT', to: '/ferramentas/rescisao-clt' },
-  { label: 'Quero juntar/girar PDFs ou gerar recibo', to: '/ferramentas/pdf-privado' },
+  { label: 'Quero juntar/rotacionar PDFs ou gerar recibo', to: '/ferramentas/pdf-privado' },
 ];
 
 const HOME_FAQ: FaqEntry[] = HOME_FAQ_ITEMS;

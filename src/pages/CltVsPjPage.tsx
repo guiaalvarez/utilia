@@ -9,16 +9,18 @@ import {
   Info,
   Wallet,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
+import { StickyResultBar } from '../components/common/StickyResultBar';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { BreakEvenChart } from '../components/tributario/BreakEvenChart';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload } from '../utils/analytics';
@@ -57,13 +59,15 @@ function parseNumericInput(val: string): number {
   return Number.isFinite(num) ? Math.max(0, num) : 0;
 }
 
+const CLT_PJ_META = getToolById('clt-vs-pj');
+
 export function CltVsPjPage() {
   usePageMeta({
-    title: 'Calculadora CLT vs PJ e Salário Líquido (INSS e IRRF) | Utilia',
-    description:
-      'Compare CLT vs PJ com Simples Nacional (Anexo III, V e Fator R), MEI, FGTS, 13º e férias. Inclui calculadora completa de salário líquido com INSS e IRRF.',
+    title: CLT_PJ_META.seoTitle,
+    description: CLT_PJ_META.seoDescription,
   });
 
+  const resultCardRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<'clt-pj' | 'proposta-pj' | 'salario'>('clt-pj');
 
   // Estado Comparador CLT vs PJ
@@ -270,8 +274,27 @@ export function CltVsPjPage() {
 
       {mode === 'clt-pj' ? (
         <div className="mx-auto max-w-5xl space-y-6">
+          <StickyResultBar
+            targetRef={resultCardRef}
+            enabled={comparisonReady}
+            primaryLabel={
+              comparison.winner === 'EMPATE'
+                ? 'Empate técnico CLT × PJ'
+                : `${comparison.winner} compensa mais`
+            }
+            primaryValue={
+              comparison.winner === 'EMPATE'
+                ? `${formatBRL(comparison.pj.monthlyEquivalentAnnualized)}/mês`
+                : `+${formatBRL(Math.abs(comparison.monthlyDiff))}/mês`
+            }
+            secondaryLabel="CLT × PJ (equiv./mês)"
+            secondaryValue={`${formatBRL(comparison.clt.totalMonthlyEquivalent)} × ${formatBRL(comparison.pj.monthlyEquivalentAnnualized)}`}
+          />
           {/* Veredito principal */}
-          <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+          <div
+            ref={resultCardRef}
+            className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
+          >
             {!comparisonReady ? (
               <div className="flex flex-col items-start justify-between gap-3 py-2 sm:flex-row sm:items-center">
                 <div>
@@ -535,6 +558,7 @@ export function CltVsPjPage() {
                   <select
                     id="pj-regime"
                     value={pjRegime}
+                    title={PJ_REGIME_LABELS[pjRegime]}
                     onChange={(e) => setPjRegime(e.target.value as PjRegime)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
                   >
@@ -835,6 +859,7 @@ export function CltVsPjPage() {
                   <select
                     id="prop-pj-regime"
                     value={pjRegime}
+                    title={PJ_REGIME_LABELS[pjRegime]}
                     onChange={(e) => setPjRegime(e.target.value as PjRegime)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
@@ -874,7 +899,18 @@ export function CltVsPjPage() {
             <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
               {proposalScenarios ? (
                 <>
-                  <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+                  <StickyResultBar
+                    targetRef={resultCardRef}
+                    enabled={Boolean(proposalScenarios)}
+                    primaryLabel="Proposta PJ sugerida (11m)"
+                    primaryValue={`${formatBRL(proposalScenarios.probable.pjMonthly)}/mês`}
+                    secondaryLabel="Equivalente CLT"
+                    secondaryValue={`${formatBRL(comparison.clt.totalMonthlyEquivalent)}/mês`}
+                  />
+                  <div
+                    ref={resultCardRef}
+                    className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
+                  >
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">
                       <Award className="h-3.5 w-3.5" />
                       Proposta PJ sugerida (cenário provável — 11 meses faturados)
@@ -1018,7 +1054,18 @@ export function CltVsPjPage() {
             </div>
 
             <div className="space-y-4 lg:col-span-7">
-              <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              <StickyResultBar
+                targetRef={resultCardRef}
+                enabled={!salGrossError}
+                primaryLabel="Salário Líquido Estimado"
+                primaryValue={formatBRL(netSalary.netSalary)}
+                secondaryLabel="Descontos totais"
+                secondaryValue={`-${formatBRL(netSalary.totalDiscounts)}`}
+              />
+              <div
+                ref={resultCardRef}
+                className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
+              >
                 {salGrossError ? (
                   <div className="py-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">

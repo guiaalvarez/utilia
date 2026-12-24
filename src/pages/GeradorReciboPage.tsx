@@ -23,6 +23,7 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload, trackToolError } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
@@ -87,11 +88,13 @@ const QUICK_REFS = [
   },
 ];
 
+const RECIBO_META = getToolById('gerador-recibo-pdf');
+
 export function GeradorReciboPage() {
   usePageMeta({
-    title: 'Gerador de Recibo em PDF Grátis (1 ou 2 Vias c/ Valor por Extenso) | Utilia',
-    description:
-      'Crie e baixe recibos profissionais de pagamento em PDF grátis, com valor por extenso automático, CPF/CNPJ, Pix e opção de 2 vias na mesma folha A4. 100% privado no navegador.',
+    title: RECIBO_META.seoTitle,
+    description: RECIBO_META.seoDescription,
+    canonicalPath: RECIBO_META.path,
   });
 
   const todayIso = new Date().toISOString().slice(0, 10);

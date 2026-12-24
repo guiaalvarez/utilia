@@ -22,6 +22,7 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 import {
   trackExportDownload,
@@ -46,23 +47,8 @@ import {
   withProcessingTimeout,
 } from '../utils/processingLimits';
 
-const PDF_FAQ: FaqEntry[] = [
-  {
-    question: 'Posso juntar, dividir, rotacionar ou transformar fotos em PDF com segurança?',
-    answer:
-      'Sim! Diferente de sites comuns que fazem upload dos seus documentos para servidores externos, o PDF Privado da Utilia processa tudo na memória do seu próprio navegador. Nenhum PDF ou foto é enviado pela internet.',
-  },
-  {
-    question: 'Quais formatos de imagem funcionam em Imagens → PDF?',
-    answer:
-      'Aceita JPG, JPEG, PNG e WebP. Você pode reordenar as imagens e escolher entre ajustar em folha A4 (retrato ou paisagem) ou manter o tamanho original de cada imagem.',
-  },
-  {
-    question: 'Existe limite de quantidade de arquivos ou marca d’água?',
-    answer:
-      'Não colocamos nenhuma marca d’água. Para evitar travamentos no navegador, o limite de segurança é de até 30 arquivos por operação (máximo de 50 MB por arquivo e 100 MB no total).',
-  },
-];
+const PDF_META = getToolById('pdf-privado');
+const PDF_FAQ: FaqEntry[] = PDF_META.faq;
 
 interface QueuedImage {
   id: string;
@@ -73,9 +59,9 @@ interface QueuedImage {
 
 export function PdfPrivadoPage() {
   usePageMeta({
-    title: 'PDF Privado — Juntar, Dividir, Rotacionar e Imagens para PDF | Utilia',
-    description:
-      'Una PDFs, extraia páginas, rotacione documentos ou transforme fotos (JPG/PNG) em PDF 100% no seu navegador, sem upload e sem marca d’água.',
+    title: PDF_META.seoTitle,
+    description: PDF_META.seoDescription,
+    canonicalPath: PDF_META.path,
   });
 
   const [mode, setMode] = useState<'merge' | 'split' | 'rotate' | 'images'>('merge');
@@ -390,7 +376,7 @@ export function PdfPrivadoPage() {
       <ToolHeader
         category="Documentos PDF"
         title="PDF Privado —"
-        highlight="Juntar, Dividir, Girar e Imagens → PDF"
+        highlight="Juntar, Dividir, Rotacionar e Imagens → PDF"
         description="Unifique contratos e boletos, extraia ou rotacione páginas e transforme fotos (JPG/PNG) em PDF de forma simples e rápida."
       />
 
@@ -821,7 +807,7 @@ export function PdfPrivadoPage() {
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold text-slate-700">Quais páginas girar?</p>
+                <p className="mb-2 text-xs font-semibold text-slate-700">Quais páginas rotacionar?</p>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"

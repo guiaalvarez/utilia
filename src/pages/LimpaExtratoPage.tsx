@@ -7,6 +7,7 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { ExportBar } from '../components/extrato/ExportBar';
 import { FinancialInsightsPanel } from '../components/extrato/FinancialInsightsPanel';
 import { FinancialSummary } from '../components/extrato/FinancialSummary';
@@ -46,29 +47,14 @@ import {
   UserCategoryRule,
 } from '../utils/extrato/userRules';
 
-const EXTRATO_FAQ: FaqEntry[] = [
-  {
-    question: 'Quais bancos brasileiros funcionam no LimpaExtrato?',
-    answer:
-      'Compatível com OFX (SGML/ISO-8859-1 e XML) e CSV de Itaú, Bradesco, Banco do Brasil, Santander, Nubank, Caixa Econômica, Banco Inter, BTG Pactual, C6 Bank, Sicredi e Sicoob.',
-  },
-  {
-    question: 'Os acentos e valores ficam corretos no Excel brasileiro?',
-    answer:
-      'Sim! Detectamos automaticamente UTF-8 vs ISO-8859-1 e separador "," vs ";". O Excel (.xlsx) sai formatado em R$ com aba de resumo, e o CSV sai em UTF-8 com BOM e ponto e vírgula.',
-  },
-  {
-    question: 'Posso juntar extratos de vários meses ou contas diferentes?',
-    answer:
-      'Sim, basta arrastar vários arquivos .ofx e .csv ao mesmo tempo. Tudo é unificado, limpo e categorizado em uma única tabela editável.',
-  },
-];
+const EXTRATO_META = getToolById('limpa-extrato');
+const EXTRATO_FAQ: FaqEntry[] = EXTRATO_META.faq;
 
 export function LimpaExtratoPage() {
   usePageMeta({
-    title: 'LimpaExtrato — Converter OFX e CSV para Excel Grátis | Utilia',
-    description:
-      'Converta e limpe extratos bancários OFX e CSV (Itaú, Bradesco, BB, Santander, Nubank e Caixa) em planilhas Excel (.xlsx) e CSV categorizadas. 100% no navegador.',
+    title: EXTRATO_META.seoTitle,
+    description: EXTRATO_META.seoDescription,
+    canonicalPath: EXTRATO_META.path,
   });
 
   const [loadedFiles, setLoadedFiles] = useState<LoadedFileSummary[]>([]);

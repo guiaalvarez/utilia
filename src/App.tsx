@@ -1,5 +1,14 @@
 import { Analytics } from '@vercel/analytics/react';
-import { Component, ComponentType, ReactNode, Suspense, lazy, useEffect } from 'react';
+import {
+  Component,
+  ComponentType,
+  ReactNode,
+  Suspense,
+  lazy,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
 import { AudienceHubPage } from './pages/AudienceHubPage';
@@ -150,27 +159,74 @@ function ScrollToTop() {
   return null;
 }
 
-function PageFallback() {
+function PageFallback({ onVisibilityChange }: { onVisibilityChange: (visible: boolean) => void }) {
+  useLayoutEffect(() => {
+    onVisibilityChange(true);
+    return () => onVisibilityChange(false);
+  }, [onVisibilityChange]);
+
   return (
     <div
-      className="mx-auto flex min-h-[65vh] max-w-4xl flex-col items-center justify-center py-20 text-center"
+      className="mx-auto min-h-[82vh] max-w-5xl animate-pulse space-y-6 py-8"
       role="status"
       aria-live="polite"
+      aria-label="Carregando conteúdo da página"
     >
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
-      <p className="mt-3 text-sm font-medium text-slate-600">Carregando página...</p>
+      {/* Skeleton do cabeçalho da página */}
+      <div className="space-y-3">
+        <div className="h-4 w-36 rounded-full bg-slate-200" />
+        <div className="h-9 w-3/4 max-w-lg rounded-xl bg-slate-200" />
+        <div className="h-4 w-full max-w-2xl rounded-lg bg-slate-200/80" />
+      </div>
+
+      {/* Skeleton em 2 colunas (formulário + resultado) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-5">
+          <div className="h-5 w-44 rounded-lg bg-slate-200" />
+          <div className="h-11 w-full rounded-xl bg-slate-100" />
+          <div className="h-11 w-full rounded-xl bg-slate-100" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-11 rounded-xl bg-slate-100" />
+            <div className="h-11 rounded-xl bg-slate-100" />
+          </div>
+          <div className="h-11 w-full rounded-xl bg-slate-100" />
+        </div>
+        <div className="space-y-4 lg:col-span-7">
+          <div className="rounded-2xl bg-slate-900/90 p-6">
+            <div className="h-4 w-32 rounded bg-slate-700" />
+            <div className="mt-3 h-10 w-52 rounded-lg bg-slate-700" />
+            <div className="mt-5 grid grid-cols-3 gap-3">
+              <div className="h-16 rounded-xl bg-slate-800" />
+              <div className="h-16 rounded-xl bg-slate-800" />
+              <div className="h-16 rounded-xl bg-slate-800" />
+            </div>
+          </div>
+          <div className="h-48 rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="h-4 w-48 rounded bg-slate-200" />
+            <div className="mt-4 space-y-3">
+              <div className="h-6 w-full rounded bg-slate-100" />
+              <div className="h-6 w-full rounded bg-slate-100" />
+              <div className="h-6 w-5/6 rounded bg-slate-100" />
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function App() {
   const location = useLocation();
+  const [isRouteLoading, setIsRouteLoading] = useState(false);
 
   return (
-    <Layout>
+    <Layout hideFooter={isRouteLoading}>
       <ScrollToTop />
       <RouteErrorBoundary resetKey={location.pathname}>
-        <Suspense key={location.pathname} fallback={<PageFallback />}>
+        <Suspense
+          key={location.pathname}
+          fallback={<PageFallback onVisibilityChange={setIsRouteLoading} />}
+        >
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />
             <Route path="/para-empresas" element={<AudienceHubPage audienceId="empresas" />} />

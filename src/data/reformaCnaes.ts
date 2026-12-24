@@ -3,6 +3,8 @@ import { CurrentTaxRegime, SectorReduction } from '../utils/tributario/reformaTr
 export interface CnaeProfile {
   code: string;
   label: string;
+  /** Rótulo enxuto para caber em <select> no mobile (~360px) sem truncar */
+  shortLabel: string;
   regime: CurrentTaxRegime;
   sectorReduction: SectorReduction;
   subnationalRate: number;
@@ -14,6 +16,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '6201-5',
     label: 'Desenvolvimento de Software e TI',
+    shortLabel: 'Software e TI',
     regime: 'presumido-servicos',
     sectorReduction: 'padrao',
     subnationalRate: 5,
@@ -23,6 +26,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '7020-4',
     label: 'Consultoria em Gestão Empresarial',
+    shortLabel: 'Consultoria de Gestão',
     regime: 'presumido-servicos',
     sectorReduction: 'padrao',
     subnationalRate: 5,
@@ -32,6 +36,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '8630-5',
     label: 'Clínica Médica e Serviços de Saúde',
+    shortLabel: 'Clínica Médica (-60%)',
     regime: 'presumido-servicos',
     sectorReduction: 'reducao-60',
     subnationalRate: 5,
@@ -41,6 +46,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '8630-5/04',
     label: 'Odontologia e Consultório Dentário',
+    shortLabel: 'Odontologia (-60%)',
     regime: 'presumido-servicos',
     sectorReduction: 'reducao-60',
     subnationalRate: 5,
@@ -50,6 +56,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '8599-6',
     label: 'Educação, Cursos e Treinamentos',
+    shortLabel: 'Educação e Cursos (-60%)',
     regime: 'presumido-servicos',
     sectorReduction: 'reducao-60',
     subnationalRate: 5,
@@ -59,6 +66,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '6920-6',
     label: 'Escritório de Contabilidade e Auditoria',
+    shortLabel: 'Contabilidade (-30%)',
     regime: 'presumido-servicos',
     sectorReduction: 'reducao-30',
     subnationalRate: 5,
@@ -68,6 +76,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '6911-7',
     label: 'Serviços Advocatícios',
+    shortLabel: 'Advocacia (-30%)',
     regime: 'presumido-servicos',
     sectorReduction: 'reducao-30',
     subnationalRate: 5,
@@ -77,6 +86,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '7112-0',
     label: 'Engenharia e Arquitetura',
+    shortLabel: 'Engenharia/Arq. (-30%)',
     regime: 'presumido-servicos',
     sectorReduction: 'reducao-30',
     subnationalRate: 5,
@@ -86,6 +96,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '4711-3',
     label: 'Comércio Varejista Geral',
+    shortLabel: 'Comércio Varejista',
     regime: 'lucro-real-comercio',
     sectorReduction: 'padrao',
     subnationalRate: 18,
@@ -95,6 +106,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '4711-3/01',
     label: 'Supermercado / Alimentos Cesta Básica',
+    shortLabel: 'Cesta Básica (0%)',
     regime: 'lucro-real-comercio',
     sectorReduction: 'aliquota-zero',
     subnationalRate: 12,
@@ -104,6 +116,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '5611-2',
     label: 'Restaurantes, Bares e Alimentação',
+    shortLabel: 'Bares e Restaurantes',
     regime: 'presumido-comercio',
     sectorReduction: 'reducao-60',
     subnationalRate: 12,
@@ -113,6 +126,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '4930-2',
     label: 'Transporte Rodoviário de Cargas',
+    shortLabel: 'Transporte de Cargas',
     regime: 'lucro-real-servicos',
     sectorReduction: 'padrao',
     subnationalRate: 12,
@@ -122,6 +136,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '2511-0',
     label: 'Indústria e Fabricação',
+    shortLabel: 'Indústria / Fábrica',
     regime: 'lucro-real-comercio',
     sectorReduction: 'padrao',
     subnationalRate: 18,
@@ -131,6 +146,7 @@ export const REFORMA_CNAE_PROFILES: CnaeProfile[] = [
   {
     code: '7311-4',
     label: 'Agência de Marketing e Publicidade',
+    shortLabel: 'Marketing / Publicidade',
     regime: 'presumido-servicos',
     sectorReduction: 'padrao',
     subnationalRate: 5,

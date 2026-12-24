@@ -59,6 +59,7 @@ export function XmlNfePage() {
   });
 
   const [invoices, setInvoices] = useState<NfeInvoice[]>([]);
+  const [isSampleData, setIsSampleData] = useState(false);
   const [activeTab, setActiveTab] = useState<'notas' | 'itens' | 'fornecedores' | 'cfop' | 'auditoria'>('notas');
   const [search, setSearch] = useState('');
   const [cfopFilter, setCfopFilter] = useState('Todos');
@@ -171,6 +172,7 @@ export function XmlNfePage() {
         uniqueNew.push(inv);
       }
       if (uniqueNew.length > 0) {
+        setIsSampleData(false);
         setInvoices((prev) => [...prev, ...uniqueNew]);
       }
       const fromZipLabel = zipFiles.length > 0 ? ' (via .zip)' : '';
@@ -199,8 +201,9 @@ export function XmlNfePage() {
     setErrorMsg(null);
     const sample = getSampleNfeInvoices();
     setInvoices(sample);
+    setIsSampleData(true);
     trackFileImportSuccess('xml-nfe-excel', sample.length, 'sample');
-    showToast('2 NF-e de exemplo carregadas (4 itens extraídos).');
+    showToast('Exemplo fictício carregado: 2 NF-e com CBS/IBS e 1 alerta de auditoria.');
   };
 
   const batchAnalysis = useMemo(() => analyzeNfeBatch(invoices), [invoices]);
@@ -253,10 +256,12 @@ export function XmlNfePage() {
   const stats = useMemo(() => {
     const totalValue = filteredInvoices.reduce((acc, n) => acc + n.valorTotal, 0);
     const totalTaxes = filteredInvoices.reduce((acc, n) => acc + n.valorTributosTotal, 0);
+    const totalCbsIbs = filteredInvoices.reduce((acc, n) => acc + n.valorCbs + n.valorIbs, 0);
     return {
       count: filteredInvoices.length,
       totalValue: Math.round(totalValue * 100) / 100,
       totalTaxes: Math.round(totalTaxes * 100) / 100,
+      totalCbsIbs: Math.round(totalCbsIbs * 100) / 100,
       totalItems: filteredItems.length,
     };
   }, [filteredInvoices, filteredItems]);
@@ -390,6 +395,29 @@ export function XmlNfePage() {
 
       {hasData ? (
         <div className="space-y-6 pb-4">
+          {isSampleData && (
+            <div
+              role="status"
+              className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-2">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <span>
+                  <strong>Exemplo fictício carregado:</strong> 2 NF-e demonstrativas contendo tags de{' '}
+                  <strong>CBS e IBS</strong> (NT 2025.002) e{' '}
+                  <strong>1 nota cancelada (cStat 101)</strong> para demonstrar a auditoria fiscal.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('auditoria')}
+                className="shrink-0 cursor-pointer self-start rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 sm:self-auto"
+              >
+                Ver auditoria ({filteredAnalysis.issues.length})
+              </button>
+            </div>
+          )}
+
           {/* KPIs */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -412,7 +440,14 @@ export function XmlNfePage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span>Valor Total (NF-e)</span>
+                <span className="inline-flex items-center gap-1.5">
+                  Valor Total (NF-e)
+                  {isFiltered && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
+                      Filtrado
+                    </span>
+                  )}
+                </span>
                 <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
               </div>
               <p className="mt-2.5 text-2xl font-bold text-emerald-600">
@@ -423,18 +458,36 @@ export function XmlNfePage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span>Tributos Destacados</span>
+                <span className="inline-flex items-center gap-1.5">
+                  Tributos Destacados
+                  {isFiltered && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
+                      Filtrado
+                    </span>
+                  )}
+                </span>
                 <FileText className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2.5 text-2xl font-bold text-slate-900">
                 {formatBRL(stats.totalTaxes)}
               </p>
-              <p className="mt-1 text-xs text-slate-400">ICMS, IPI, PIS e COFINS</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {stats.totalCbsIbs > 0
+                  ? `CBS + IBS: ${formatBRL(stats.totalCbsIbs)} • + legados`
+                  : 'ICMS, IPI, PIS e COFINS'}
+              </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span>Itens / Produtos</span>
+                <span className="inline-flex items-center gap-1.5">
+                  Itens / Produtos
+                  {isFiltered && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
+                      Filtrado
+                    </span>
+                  )}
+                </span>
                 <Package className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.totalItems}</p>
@@ -517,6 +570,7 @@ export function XmlNfePage() {
                 type="button"
                 onClick={() => {
                   setInvoices([]);
+                  setIsSampleData(false);
                   setSearch('');
                 }}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700"
@@ -598,7 +652,8 @@ export function XmlNfePage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por emitente, CNPJ, NF, NCM, produto..."
+                  placeholder="Emitente, CNPJ, NF, NCM..."
+                  title="Buscar por emitente, CNPJ, número da NF, NCM ou produto"
                   aria-label="Buscar notas fiscais ou itens"
                   className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />

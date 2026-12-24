@@ -14,8 +14,9 @@ import {
   Scale,
   Sparkles,
   Trash2,
+  Users,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import {
@@ -24,6 +25,7 @@ import {
   parseMoneyInput,
 } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
+import { StickyResultBar } from '../components/common/StickyResultBar';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
@@ -166,6 +168,10 @@ export function ReformaTributariaPage() {
     description: REFORMA_META.seoDescription,
     canonicalPath: REFORMA_META.path,
   });
+
+  const resultCardRef = useRef<HTMLDivElement>(null);
+  const multiclienteRef = useRef<HTMLElement>(null);
+  const scenarioNameInputRef = useRef<HTMLInputElement>(null);
 
   const [mode, setMode] = useState<ReformaMode>('transicao');
 
@@ -382,6 +388,16 @@ export function ReformaTributariaPage() {
     persistSavedReformaScenarios([]);
     setExportStatus('Todos os cenários salvos foram removidos deste navegador.');
     window.setTimeout(() => setExportStatus(null), 3000);
+  };
+
+  const handleJumpToMulticliente = () => {
+    if (mode !== 'transicao') {
+      setMode('transicao');
+    }
+    window.setTimeout(() => {
+      multiclienteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scenarioNameInputRef.current?.focus({ preventScroll: true });
+    }, 60);
   };
 
   const simples = useMemo(
@@ -609,10 +625,20 @@ export function ReformaTributariaPage() {
           </button>
         </div>
 
-        <span className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
-          <Scale className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-          Cartilha RFB (18/12/2026) • LC nº 214/2025
-        </span>
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+          <button
+            type="button"
+            onClick={handleJumpToMulticliente}
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            <Users className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span>Comparativo multicliente ({savedScenarios.length})</span>
+          </button>
+          <span className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+            <Scale className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+            Cartilha RFB (18/12/2026) • LC nº 214/2025
+          </span>
+        </div>
       </div>
 
       <div className="mx-auto max-w-5xl space-y-6">
@@ -641,24 +667,30 @@ export function ReformaTributariaPage() {
                     type="text"
                     value={cnaeQuery}
                     onChange={(e) => setCnaeQuery(e.target.value)}
-                    placeholder="Filtrar CNAE (ex.: software, médico, comércio, 6201...)"
+                    placeholder="Filtrar CNAE (ex.: software, 6201)"
+                    title="Filtre por atividade econômica ou código CNAE (ex.: software, médico, comércio, 6201)"
                     className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
                   <select
                     id="ref-cnae"
                     aria-label="Selecionar CNAE típico"
                     value={selectedCnaeCode}
+                    title={
+                      selectedCnae
+                        ? `${selectedCnae.code} — ${selectedCnae.label}`
+                        : 'Selecione um CNAE típico para preencher a simulação'
+                    }
                     onChange={(e) => applyCnaeProfile(e.target.value)}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
                   >
                     <option value="">
                       {filteredCnaes.length === REFORMA_CNAE_PROFILES.length
                         ? 'Escolha um CNAE na lista...'
-                        : `${filteredCnaes.length} CNAE(s) encontrado(s) — selecione...`}
+                        : `${filteredCnaes.length} CNAE(s) — selecione...`}
                     </option>
                     {filteredCnaes.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} — {c.label}
+                      <option key={c.code} value={c.code} title={`${c.code} — ${c.label}`}>
+                        {c.code} — {c.shortLabel}
                       </option>
                     ))}
                   </select>
@@ -710,6 +742,7 @@ export function ReformaTributariaPage() {
                   <select
                     id="ref-regime"
                     value={currentRegime}
+                    title={CURRENT_REGIME_LABELS[currentRegime]}
                     onChange={(e) => {
                       const next = e.target.value as CurrentTaxRegime;
                       setCurrentRegime(next);
@@ -736,6 +769,7 @@ export function ReformaTributariaPage() {
                   <select
                     id="ref-sector"
                     value={sectorReduction}
+                    title={SECTOR_REDUCTION_HELP[sectorReduction]}
                     onChange={(e) => {
                       setSectorReduction(e.target.value as SectorReduction);
                       setActivePresetId(null);
@@ -848,7 +882,18 @@ export function ReformaTributariaPage() {
 
             {/* Resultados Transição */}
             <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
-              <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              <StickyResultBar
+                targetRef={resultCardRef}
+                enabled={transitionReady}
+                primaryLabel="A partir de 01/03/2027"
+                primaryValue={`${formatBRL(transition.tax2027Monthly)}/mês`}
+                secondaryLabel="Pleno 2033 (est.)"
+                secondaryValue={`${formatBRL(transition.tax2033Monthly)}/mês`}
+              />
+              <div
+                ref={resultCardRef}
+                className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
+              >
                 {!transitionReady ? (
                   <div className="py-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
@@ -1277,24 +1322,27 @@ export function ReformaTributariaPage() {
           {/* Salvar e Comparar Múltiplos Cenários (ideal para contadores e clientes) */}
           {transitionReady && (
             <section
-              aria-label="Cenários salvos para comparação"
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+              id="comparativo-multicliente"
+              ref={multiclienteRef}
+              aria-label="Comparativo multicliente"
+              className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">
-                    Comparativo de Cenários / Clientes ({savedScenarios.length})
+                    Comparativo multicliente ({savedScenarios.length})
                   </h2>
                   <p className="text-xs text-slate-600">
-                    Salve diferentes simulações (ex.: clientes ou cenários de margem) localmente e exporte um comparativo consolidado em Excel ou PDF.
+                    Salve simulações de múltiplos clientes ou cenários lado a lado neste navegador e exporte o comparativo consolidado em Excel ou PDF.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor="ref-scenario-name" className="sr-only">
-                    Nome do cenário ou cliente
+                    Nome do cliente ou cenário
                   </label>
                   <input
                     id="ref-scenario-name"
+                    ref={scenarioNameInputRef}
                     type="text"
                     value={scenarioNameInput}
                     onChange={(e) => setScenarioNameInput(e.target.value)}
@@ -1569,7 +1617,18 @@ export function ReformaTributariaPage() {
             </div>
 
             <div className="space-y-5 lg:col-span-7">
-              <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+              <StickyResultBar
+                targetRef={resultCardRef}
+                enabled={simplesReady}
+                primaryLabel="Simples Por Dentro (DAS)"
+                primaryValue={`${formatBRL(simples.porDentroDasTotal)}/mês`}
+                secondaryLabel="Híbrido — Custo líq. B2B"
+                secondaryValue={`${formatBRL(simples.hibridoNetPriceForB2B)}/mês`}
+              />
+              <div
+                ref={resultCardRef}
+                className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
+              >
                 {!simplesReady ? (
                   <div className="py-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">

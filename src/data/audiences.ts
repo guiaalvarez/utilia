@@ -100,7 +100,7 @@ export const AUDIENCE_HUBS: Record<AudienceId, AudienceHubConfig> = {
       'Planeje investimentos com juros compostos (IR e inflação), manipule PDFs sem enviar arquivos, gere recibos em PDF e organize seus gastos bancários.',
     seoTitle: 'Utilia para o Dia a Dia — Juros Compostos, PDF Privado, Recibos e Extratos',
     seoDescription:
-      'Ferramentas práticas e gratuitas para o cotidiano: Simulador de Juros Compostos com IR e IPCA, PDF Privado (juntar, dividir, girar, fotos → PDF), Recibo Pix e LimpaExtrato.',
+      'Ferramentas práticas e gratuitas para o cotidiano: Simulador de Juros Compostos com IR e IPCA, PDF Privado (juntar, dividir, rotacionar, fotos → PDF), Recibo Pix e LimpaExtrato.',
     toolIds: ['juros-compostos', 'pdf-privado', 'gerador-recibo-pdf', 'limpa-extrato'],
     tasks: [
       {
@@ -109,7 +109,7 @@ export const AUDIENCE_HUBS: Record<AudienceId, AudienceHubConfig> = {
         hint: 'Com IR regressivo, IPCA e meta inversa',
       },
       {
-        label: 'Quero juntar, dividir, girar ou criar PDF de fotos',
+        label: 'Quero juntar, dividir, rotacionar ou criar PDF de fotos',
         to: '/ferramentas/pdf-privado',
         hint: 'Sem marca d’água',
       },

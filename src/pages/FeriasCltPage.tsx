@@ -8,6 +8,7 @@ import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload } from '../utils/analytics';
@@ -16,23 +17,8 @@ import { formatBRL } from '../utils/extrato/cleaner';
 import { calculateFeriasClt } from '../utils/tributario/ferias';
 import { calculateVacationSchedule } from '../utils/tributario/feriasSchedule';
 
-const FERIAS_FAQ: FaqEntry[] = [
-  {
-    question: 'Vender 10 dias de férias (abono pecuniário) tem desconto de INSS ou IRRF?',
-    answer:
-      'Não! Tanto o valor dos 10 dias vendidos quanto o 1/3 constitucional sobre o abono pecuniário são totalmente isentos de INSS e de Imposto de Renda (IRRF), aumentando o valor líquido recebido.',
-  },
-  {
-    question: 'Quando a empresa deve depositar o pagamento das férias?',
-    answer:
-      'Pelo Art. 145 da CLT, o pagamento das férias (incluindo o 1/3 constitucional e eventual abono pecuniário) deve ser feito até 2 dias antes do início do período de descanso.',
-  },
-  {
-    question: 'Posso adiantar a 1ª parcela do 13º salário junto com as férias?',
-    answer:
-      'Sim. O empregado pode solicitar o adiantamento de 50% do 13º salário por escrito até janeiro do ano correspondente (ou conforme política do RH). Essa 1ª parcela não sofre descontos de INSS/IRRF no momento das férias.',
-  },
-];
+const FERIAS_META = getToolById('ferias-clt');
+const FERIAS_FAQ: FaqEntry[] = FERIAS_META.faq;
 
 function parseNum(v: string): number {
   const n = Number.parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.'));
@@ -41,9 +27,9 @@ function parseNum(v: string): number {
 
 export function FeriasCltPage() {
   usePageMeta({
-    title: 'Calculadora de Férias CLT 2026 — 1/3, Abono Pecuniário, INSS e IRRF | Utilia',
-    description:
-      'Calcule suas férias CLT grátis em segundos: 30 ou 20 dias, venda de 10 dias (abono pecuniário isento), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026.',
+    title: FERIAS_META.seoTitle,
+    description: FERIAS_META.seoDescription,
+    canonicalPath: FERIAS_META.path,
   });
 
   const [grossSalary, setGrossSalary] = useState('4800,00');

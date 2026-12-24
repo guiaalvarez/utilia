@@ -8,15 +8,17 @@ import {
   ShieldAlert,
   Wallet,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import { CurrencyInput, parseMoneyInput } from '../components/common/CurrencyInput';
 import { RelatedTools } from '../components/common/RelatedTools';
+import { StickyResultBar } from '../components/common/StickyResultBar';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
+import { getToolById } from '../data/tools';
 import { useCalculationTracker } from '../hooks/useCalculationTracker';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload } from '../utils/analytics';
@@ -67,13 +69,15 @@ function formatTenurePT(totalMonths: number): string {
   return `${yLabel} e ${remMonths} ${remMonths === 1 ? 'mês' : 'meses'}`;
 }
 
+const RESCISAO_META = getToolById('rescisao-clt');
+
 export function RescisaoCltPage() {
   usePageMeta({
-    title: 'Calculadora de Rescisão CLT 2026 — FGTS, 40%, Férias e 13º | Utilia',
-    description:
-      'Calcule sua rescisão trabalhista CLT grátis: demissão sem justa causa, pedido de demissão, acordo mútuo ou justa causa, com saldo de salário, aviso prévio proporcional, férias + 1/3, 13º, INSS, IRRF e multa FGTS.',
+    title: RESCISAO_META.seoTitle,
+    description: RESCISAO_META.seoDescription,
   });
 
+  const resultCardRef = useRef<HTMLDivElement>(null);
   const [grossSalary, setGrossSalary] = useState('5200,00');
   const [admissionDate, setAdmissionDate] = useState('2023-03-10');
   const [dismissalDate, setDismissalDate] = useState('2026-12-22');
@@ -464,7 +468,18 @@ export function RescisaoCltPage() {
               </div>
             )}
             {/* Banner de Totais */}
-            <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+            <StickyResultBar
+              targetRef={resultCardRef}
+              enabled={!grossError}
+              primaryLabel="Líquido da rescisão"
+              primaryValue={formatBRL(result.netRescisao)}
+              secondaryLabel="Total com FGTS"
+              secondaryValue={formatBRL(result.totalWithFgts)}
+            />
+            <div
+              ref={resultCardRef}
+              className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
+            >
               {grossError ? (
                 <div className="py-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
