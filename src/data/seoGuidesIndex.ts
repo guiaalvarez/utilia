@@ -121,7 +121,7 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
     toolId: 'xml-nfe-excel',
     readingMinutes: 4,
     publishedAt: '2026-12-08',
-    updatedAt: '2026-12-23',
+    updatedAt: '2026-12-24',
     summary:
       'Extraia cada item do bloco <det><prod> de dezenas de XMLs de NF-e em linhas prontas para auditoria com NCM, CFOP, CST/CSOSN, quantidade, valor unitário e CBS/IBS.',
     searchKeywords: ['produtos', 'itens', 'ncm', 'cst', 'csosn', 'cfop', 'xml', 'nfe'],
@@ -133,7 +133,7 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
     toolId: 'xml-nfe-excel',
     readingMinutes: 4,
     publishedAt: '2026-12-10',
-    updatedAt: '2026-12-22',
+    updatedAt: '2026-12-24',
     summary:
       'Tabela de referência dos principais CFOPs (entrada e saída, estadual e interestadual) e como consolidar totais por CFOP diretamente dos XMLs de NF-e.',
     searchKeywords: ['cfop', 'xml', 'nfe', '5102', '6102', '1102', 'entrada', 'saida', 'fiscal'],

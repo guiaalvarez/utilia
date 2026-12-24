@@ -207,6 +207,7 @@ function ScrollToTop() {
 function PageFallback({ onVisibilityChange }: { onVisibilityChange: (visible: boolean) => void }) {
   useLayoutEffect(() => {
     onVisibilityChange(true);
+    window.scrollTo(0, 0);
     return () => onVisibilityChange(false);
   }, [onVisibilityChange]);
 
@@ -269,6 +270,7 @@ export default function App() {
       <ScrollToTop />
       <RouteErrorBoundary resetKey={location.pathname}>
         <Suspense
+          key={location.pathname}
           fallback={<PageFallback onVisibilityChange={setIsRouteLoading} />}
         >
           <Routes location={location}>

@@ -22,6 +22,8 @@ import {
   HUB_TOOLS,
 } from '../../data/tools';
 import { resolveActiveGuideCategory } from '../../pages/GuidesIndexPage';
+import { aggregateNfeByCfop } from '../nfe/nfeExporter';
+import { getSampleNfeInvoices } from '../nfe/sampleNfe';
 import { searchSiteNavigation } from '../siteSearch';
 import { findPjBreakEvenMonthly } from '../tributario/calculators';
 import { calculateReformaTransition } from '../tributario/reformaTributaria';
@@ -240,6 +242,25 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
     const cltGuide = JSON.stringify(getGuideBySlug('clt-ou-pj-quanto-pedir-para-compensar'));
     expect(be10kFatorR).toBe(13080);
     expect(cltGuide).toContain('13.080/mês');
+
+    // 4. Guias de XML/CFOP/Itens sincronizados com o exemplo real da ferramenta (NF #12904 cancelada excluída por padrão)
+    const sampleNfe = getSampleNfeInvoices();
+    const cfopDefault = aggregateNfeByCfop(sampleNfe, false);
+    expect(cfopDefault).toHaveLength(1);
+    expect(cfopDefault[0].cfop).toBe('5102');
+    expect(cfopDefault[0].valorProdutos).toBe(4470);
+    expect(cfopDefault[0].valorDesconto).toBe(180);
+    expect(cfopDefault[0].valorLiquido).toBe(4290);
+
+    const cfopGuide = JSON.stringify(getGuideBySlug('como-identificar-cfop-em-xml-nfe'));
+    expect(cfopGuide).toContain('4.290,00');
+    expect(cfopGuide).toContain('Total válido (padrão)');
+    expect(cfopGuide).toContain('Cancelada');
+
+    const itensGuide = JSON.stringify(getGuideBySlug('como-extrair-produtos-itens-xml-nfe'));
+    expect(itensGuide).toContain('4.290,00');
+    expect(itensGuide).toContain('Total válido (padrão)');
+    expect(itensGuide).toContain('Cancelada');
   });
 
   it('computes guide readingMinutes from real word count and keeps varied publication/update dates', () => {

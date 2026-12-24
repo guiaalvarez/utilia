@@ -950,18 +950,18 @@
       "author": "Utilia",
       "reviewer": "Utilia",
       "publishedAt": "2026-12-08",
-      "updatedAt": "2026-12-23",
-      "revisionNote": "Adicionada tabela completa dos 4 itens conferidos do lote demonstrativo com somas exatas de valor bruto (R$ 5.598,70), descontos (R$ 180,00) e líquido (R$ 5.418,70).",
+      "updatedAt": "2026-12-24",
+      "revisionNote": "Alinhada tabela demonstrativa dos itens ao comportamento padrão da ferramenta (NF #12904 cancelada excluída dos totais: 1 NF / 2 itens válidos = R$ 4.470,00 bruto e R$ 4.290,00 líquido; com canceladas opcionais: 4 itens / R$ 5.418,70 líquido).",
       "summary": "Cada produto de uma NF-e fica em um bloco `<det><prod>` e sua tributação em `<imposto><ICMS>` (padrão SEFAZ 4.00 no [Portal Nacional da NF-e](https://www.nfe.fazenda.gov.br/portal/principal.aspx)). No extrator em lote da Utilia, todos os itens de dezenas de notas viram linhas únicas com **NCM, CFOP, CST/CSOSN, quantidade, unitário, CBS e IBS** — prontos para filtrar e auditar.",
       "sections": [
         {
-          "heading": "Exemplo conferido: 4 itens extraídos de 2 notas fiscais XML",
+          "heading": "Exemplo conferido: itens extraídos do lote demonstrativo XML",
           "paragraphs": [
-            "Abaixo está a saída real da aba **Itens das Notas** para as 2 NF-e demonstrativas (NF #48210 do Regime Normal com `CST 00` e NF #12904 do Simples Nacional com `CSOSN 102`):"
+            "Abaixo está a saída real da aba **Itens das Notas** para o lote demonstrativo da ferramenta: a **NF #48210** (Autorizada `cStat 100`, Regime Normal `CST 00`) entra nos totais por padrão, enquanto a **NF #12904** (Cancelada `cStat 101`, Simples Nacional `CSOSN 102`) é sinalizada na Auditoria e excluída dos totais padrão (só entrando se você marcar *Incluir canceladas*):"
           ],
           "table": {
             "headers": [
-              "NF",
+              "NF (Status)",
               "Produto (`xProd`)",
               "NCM",
               "CFOP",
@@ -970,14 +970,14 @@
               "Bruto (R$)"
             ],
             "rows": [
-              ["#48210", "Monitor Profissional 27\" 4K IPS USB-C", "85285200", "5102", "00", "2 × R$ 1.890,00", "R$ 3.780,00"],
-              ["#48210", "Teclado Mecânico Sem Fio ABNT2", "84716052", "5102", "00", "2 × R$ 345,00", "R$ 690,00"],
-              ["#12904", "Caixa Papel Sulfite A4 75g 10 Resmas", "48025610", "6102", "102", "3 × R$ 249,90", "R$ 749,70"],
-              ["#12904", "Cartucho Toner Laser Preto", "84439933", "6102", "102", "2 × R$ 189,50", "R$ 379,00"],
-              ["**Total**", "**4 itens (Desconto NF #48210: -R$ 180,00)**", "—", "—", "—", "**Líquido: R$ 5.418,70**", "**R$ 5.598,70**"]
+              ["#48210 (Autorizada)", "Monitor Profissional 27\" 4K IPS USB-C", "85285200", "5102", "00", "2 × R$ 1.890,00", "R$ 3.780,00"],
+              ["#48210 (Autorizada)", "Teclado Mecânico Sem Fio ABNT2", "84716052", "5102", "00", "2 × R$ 345,00", "R$ 690,00"],
+              ["**Total válido (padrão)**", "**1 NF / 2 itens (Desc. -R$ 180,00)**", "—", "**5102**", "—", "**Líquido: R$ 4.290,00**", "**R$ 4.470,00**"],
+              ["#12904 (Cancelada — fora)", "Caixa Papel Sulfite A4 75g 10 Resmas", "48025610", "6102", "102", "3 × R$ 249,90", "R$ 749,70 (excluído)"],
+              ["#12904 (Cancelada — fora)", "Cartucho Toner Laser Preto", "84439933", "6102", "102", "2 × R$ 189,50", "R$ 379,00 (excluído)"]
             ]
           },
-          "callout": "**Conferência automática de `vProd`:** a soma dos 2 itens da NF #48210 fecha em exatos **R$ 4.470,00** (`3.780 + 690`) e a dos 2 itens da NF #12904 em **R$ 1.128,70** (`749,70 + 379,00`). Se algum XML tiver diferença maior que R$ 0,05 entre os itens e o `<vProd>` do cabeçalho, a aba Auditoria dispara alerta automático."
+          "callout": "**Conferência automática de `vProd` e canceladas:** a soma dos 2 itens válidos da NF #48210 fecha em **R$ 4.470,00** brutos (`3.780 + 690`), **R$ 180,00** de desconto e **R$ 4.290,00** líquidos (exatamente o exibido por padrão na ferramenta). Caso você opte explicitamente por incluir a NF #12904 cancelada (`R$ 1.128,70`), o lote completo soma 4 itens / R$ 5.598,70 brutos / R$ 5.418,70 líquidos."
         },
         {
           "heading": "Onde cada campo fiscal fica no XML da NF-e",
@@ -1037,14 +1037,14 @@
       "toolId": "xml-nfe-excel",
       "ctaLabel": "Agrupar XMLs por CFOP no Excel",
       "ctaClosingTitle": "Consolide seus XMLs por CFOP automaticamente para escrituração",
-      "ctaClosingDescription": "Suba seus arquivos XML ou `.zip` localmente no navegador e baixe a aba 'Por CFOP' pronta com totais brutos, descontos, valor líquido, CBS e IBS.",
+      "ctaClosingDescription": "Selecione seus arquivos XML ou `.zip` localmente no navegador e baixe a aba 'Por CFOP' pronta com totais brutos, descontos, valor líquido, CBS e IBS.",
       "faqTitle": "Dúvidas sobre CFOP em notas fiscais XML",
       "faqSubtitle": "Lógica dos dígitos do CFOP, de-para entrada/saída, múltiplos CFOPs na mesma nota e ST.",
       "author": "Utilia",
       "reviewer": "Utilia",
       "publishedAt": "2026-12-10",
-      "updatedAt": "2026-12-22",
-      "revisionNote": "Adicionada tabela conferida de agrupamento por CFOP (5102 vs. 6102) gerada pelo agregador da ferramenta e link direto para o Convênio S/N de 1970 (CONFAZ).",
+      "updatedAt": "2026-12-24",
+      "revisionNote": "Sincronizada a tabela de exemplo por CFOP com o padrão atual da ferramenta: NF #48210 autorizada (CFOP 5102 — R$ 4.290,00 líquidos) somada por padrão e NF #12904 cancelada (CFOP 6102) excluída automaticamente dos totais.",
       "summary": "O **CFOP** (*Código Fiscal de Operações e Prestações*, disciplinado no [Convênio S/N de 1970 do CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cv_sn_70)) aparece em cada item do XML dentro de `<prod><CFOP>`. O primeiro dígito identifica imediatamente se a operação é de **entrada** (`1`, `2`, `3`) ou **saída** (`5`, `6`, `7`) e se ocorreu dentro do estado, em outro estado ou com o exterior.",
       "sections": [
         {
@@ -1067,13 +1067,13 @@
         {
           "heading": "Exemplo conferido: consolidação por CFOP gerada no Excel",
           "paragraphs": [
-            "Usando as mesmas 2 NF-e demonstrativas (NF #48210 SP→SP com desconto de R$ 180,00 e NF #12904 MG→SP), veja o fechamento exato gerado pela aba **Por CFOP** do [XML de NF-e para Excel](/ferramentas/xml-nfe-excel):"
+            "Usando o mesmo lote demonstrativo da ferramenta (NF #48210 autorizada SP→SP com desconto de R$ 180,00 e NF #12904 **cancelada** `cStat 101` MG→SP), veja o fechamento exato gerado por padrão na aba **Por CFOP** do [XML de NF-e para Excel](/ferramentas/xml-nfe-excel) — que exclui notas canceladas automaticamente:"
           ],
           "table": {
             "headers": [
               "CFOP",
               "Descrição da operação",
-              "Notas / Itens",
+              "Status / Quantidade",
               "Valor bruto",
               "Desconto",
               "Valor líquido"
@@ -1081,31 +1081,31 @@
             "rows": [
               [
                 "5102",
-                "Venda de mercadoria adquirida de terceiros (estadual)",
-                "1 NF / 2 itens",
+                "Venda de mercadoria adquirida (estadual)",
+                "Autorizada • 1 NF / 2 itens",
                 "R$ 4.470,00",
                 "R$ 180,00",
                 "R$ 4.290,00"
               ],
               [
-                "6102",
-                "Venda de mercadoria adquirida de terceiros (interestadual)",
-                "1 NF / 2 itens",
-                "R$ 1.128,70",
-                "R$ 0,00",
-                "R$ 1.128,70"
+                "**Total válido (padrão)**",
+                "**1 CFOP ativo (cancelada excluída)**",
+                "**1 NF / 2 itens**",
+                "**R$ 4.470,00**",
+                "**R$ 180,00**",
+                "**R$ 4.290,00**"
               ],
               [
-                "**Total consolidado**",
-                "**2 operações distintas**",
-                "**2 NFs / 4 itens**",
-                "**R$ 5.598,70**",
-                "**R$ 180,00**",
-                "**R$ 5.418,70**"
+                "6102 *(excluído por padrão)*",
+                "Venda de mercadoria adquirida (interestadual — NF #12904 cancelada)",
+                "Cancelada (`cStat 101`) • 1 NF / 2 itens",
+                "R$ 1.128,70 *(fora)*",
+                "R$ 0,00",
+                "R$ 1.128,70 *(fora)*"
               ]
             ]
           },
-          "callout": "**Atenção ao de-para na entrada:** no XML do fornecedor, o CFOP reflete a ótica de quem emitiu a nota (`5102` estadual ou `6102` interestadual). Ao escriturar a compra na sua empresa, o contador converte para o CFOP de entrada correspondente (`1102`/`2102` para revenda ou `1556`/`2556` para uso e consumo)."
+          "callout": "**Coerência com a auditoria fiscal:** como a NF #12904 traz `<cStat>101</cStat>`, ela fica fora dos totais por padrão (mantendo apenas o CFOP `5102` com **R$ 4.290,00** líquidos). Se você ativar manualmente *Incluir canceladas* na ferramenta para conferência histórica, o lote completo exibe os dois CFOPs (2 NFs / 4 itens = R$ 5.418,70 líquidos). **Atenção ao de-para na entrada:** no XML do fornecedor, o CFOP reflete quem emitiu (`5102`/`6102`); na escrituração da compra, converta para entrada (`1102`/`2102` ou `1556`/`2556`)."
         },
         {
           "heading": "Códigos CFOP mais frequentes no dia a dia empresarial",
