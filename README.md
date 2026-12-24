@@ -30,14 +30,14 @@ Hub gratuito e **100% client-side** de ferramentas financeiras, tributárias e d
 - **Segurança & CSP (`vercel.json`):** `Content-Security-Policy` estrito (`script-src 'self'`, `worker-src 'self'`, `connect-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'none'`), compatível com Vercel Web Analytics em mesma origem (`/_vercel/insights/*`).
 - **SEO Unificado & Conteúdo por Intenção (`src/data/seoCatalog.json`, `src/data/seoGuides.json` + `scripts/postbuild-seo.mjs`):** fonte única para UI e HTML estático por rota (`canonical`, `og:image`, `WebApplication`, `Article`, `BreadcrumbList`, `FAQPage`, `404.html`), 12 guias práticos em `/guias/:slug` e `sitemap.xml` com 32 URLs.
 - **Telemetria Privada (`src/utils/analytics.ts`):** eventos anônimos via Vercel Web Analytics (`tool_open`, `calculation_complete`, `file_import_success`, `export_download`, `tool_error`) com allowlist estrita que impede envio de valores financeiros ou nomes/conteúdos de arquivos.
-- **Testes Automatizados:** **96 testes** em 12 arquivos via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo 3 níveis: unitário/precisão monetária, fronteiras de faixas/limites, integração ponta a ponta (XML → `.xlsx` com 6 abas), regressão e auditoria de SEO/analytics.
+- **Testes Automatizados:** **106 testes** em 13 arquivos via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo 3 níveis: unitário/precisão monetária, fronteiras de faixas/limites, integração ponta a ponta (XML → `.xlsx` com 6 abas), auditoria matemática independente (oráculo `BigInt`), regressão e auditoria de SEO/analytics.
 
 ## Comandos locais
 
 ```bash
 npm install
 npm run dev      # servidor de desenvolvimento
-npm test         # executa os 96 testes Vitest
+npm test         # executa os 106 testes Vitest
 npm run build    # build + geração de HTMLs SEO, 404.html, JSON-LD, sitemap.xml e robots.txt
 ```
 

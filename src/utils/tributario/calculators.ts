@@ -88,7 +88,14 @@ export interface CltVsPjResult {
     taxAmount: number;
     proLabore: number;
     inssProLabore: number;
+    /** CPP patronal de 20% sobre pró-labore no Lucro Presumido (Lei nº 8.212/1991, Art. 22, III) */
+    cppProLabore: number;
     irrfProLabore: number;
+    /** Lucro mensal distribuível após tributos PJ, pró-labore, CPP e despesas operacionais */
+    distributableProfitMonthly: number;
+    /** IRRF de 10% sobre o total de dividendos/lucros > R$ 50.000/mês em 2026 (Lei nº 15.270/2025, Art. 6º-A) */
+    dividendIrrf: number;
+    dividendIrrfApplied: boolean;
     accountingCost: number;
     healthPlanCost: number;
     privatePensionCost: number;
@@ -181,9 +188,11 @@ function calcRawIrrf(base: number, config: TaxYearConfig): number {
 }
 
 /**
- * Redutor adicional da Lei nº 15.270/2025 (vigente a partir de 2026):
- * Isenção total para rendimentos tributáveis até R$ 5.000,00/mês e redução gradual até R$ 7.350,00/mês.
- * Em anos anteriores (ex.: 2025), `config.irrfReduction` é `null` e retorna 0.
+ * Redutor adicional da Lei nº 15.270/2025 (Art. 3º-A da Lei nº 9.250/1995, vigente em 2026):
+ * - Até R$ 5.000,00: redução de até R$ 312,89 (zerando o imposto devido).
+ * - De R$ 5.000,01 até R$ 7.350,00: redução linear = 978,62 - (0,133145 × rendimentos tributáveis),
+ *   limitada ao imposto devido e ao teto legal de R$ 312,89.
+ * - Acima de R$ 7.350,00: sem redução adicional.
  */
 function calcIrrfReduction(
   grossTaxable: number,
@@ -194,12 +203,12 @@ function calcIrrfReduction(
   if (!rule || taxBeforeReduction <= 0) return 0;
   const grossCents = toCents(grossTaxable);
   if (grossCents <= toCents(rule.fullExemptionUpTo)) {
-    return roundCurrency(taxBeforeReduction);
+    return roundCurrency(Math.min(taxBeforeReduction, rule.maxExemptionReduction));
   }
   if (grossCents <= toCents(rule.gradualReductionUpTo)) {
     const grossReais = fromCents(grossCents);
     const reduction = Math.max(0, rule.fixedOffset - rule.slope * grossReais);
-    return roundCurrency(Math.min(taxBeforeReduction, reduction));
+    return roundCurrency(Math.min(taxBeforeReduction, rule.maxExemptionReduction, reduction));
   }
   return 0;
 }
@@ -295,10 +304,23 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
     config.year,
   );
   const monthlyFgts = mulCurrency(input.cltGross, 0.08);
+  // 13º salário integral: tributação exclusiva igual à tabela mensal (inclui redutor 2026 — Art. 3º-A §3º)
   const monthlyThirteenthProportional = roundCurrency(cltNet.netSalary / 12);
-  // 1/3 constitucional de férias (estimativa líquida aproximada)
+
+  // 1/3 constitucional de férias líquido real: diferença entre férias (salário + 1/3) líquidas e salário líquido mensal
   const vacationThirdGross = roundCurrency(input.cltGross / 3);
-  const monthlyVacationBonusProportional = roundCurrency((vacationThirdGross * 0.85) / 12);
+  const vacationFullNet =
+    input.cltGross > 0
+      ? calculateNetSalary(
+          sumCurrency(input.cltGross, vacationThirdGross),
+          input.cltDependents,
+          0,
+          input.applyIr2026Exemption,
+          config.year,
+        ).netSalary
+      : 0;
+  const netVacationBonus = Math.max(0, subCurrency(vacationFullNet, cltNet.netSalary));
+  const monthlyVacationBonusProportional = roundCurrency(netVacationBonus / 12);
 
   const cltBenefits = roundCurrency(Math.max(0, input.cltBenefits));
   const totalMonthlyEquivalent = sumCurrency(
@@ -318,6 +340,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   let taxAmount = 0;
   let proLabore = config.minimumWage;
   let inssProLabore = 0;
+  let cppProLabore = 0;
   let irrfProLabore = 0;
   const meiLimitExceeded = input.pjRegime === 'mei' && annualRevenue > config.meiAnnualLimit;
   const simplesLimitExceeded =
@@ -331,6 +354,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
     taxRate = pjGross > 0 ? taxAmount / pjGross : 0;
     proLabore = 0;
     inssProLabore = 0;
+    cppProLabore = 0;
     irrfProLabore = 0;
   } else {
     if (input.pjRegime === 'simples-anexo-3') {
@@ -346,6 +370,8 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       // Lucro Presumido serviços (PIS 0,65% + COFINS 3% + IRPJ 4,8% + CSLL 2,88% + ISS ~3% = ~14,33%)
       taxRate = 0.1433;
       proLabore = config.minimumWage;
+      // Lei nº 8.212/1991, Art. 22, III: CPP patronal de 20% sobre pró-labore (sem teto)
+      cppProLabore = mulCurrency(proLabore, config.lucroPresumidoCppRate);
     }
 
     taxAmount = mulCurrency(pjGross, taxRate);
@@ -367,11 +393,40 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   const otherCosts = roundCurrency(Math.max(0, input.pjOtherCosts));
   const fixedMonthlyCosts = sumCurrency(accountingCost, healthPlanCost, otherCosts);
 
+  // Lucro distribuível mensal da PJ (após tributos da empresa, pró-labore bruto, CPP patronal e custos operacionais)
+  const distributableProfitMonthly = Math.max(
+    0,
+    subCurrency(
+      pjGross,
+      sumCurrency(taxAmount, proLabore, cppProLabore, accountingCost, otherCosts),
+    ),
+  );
+
+  // Lei nº 15.270/2025 (Art. 6º-A da Lei nº 9.250/1995):
+  // IRRF de 10% sobre o TOTAL de lucros/dividendos distribuídos no mês pela mesma PJ quando > R$ 50.000,00
+  let dividendIrrf = 0;
+  let dividendIrrfApplied = false;
+  if (
+    input.pjRegime !== 'mei' &&
+    config.dividendIrrf &&
+    toCents(distributableProfitMonthly) > toCents(config.dividendIrrf.monthlyThreshold)
+  ) {
+    dividendIrrf = mulCurrency(distributableProfitMonthly, config.dividendIrrf.rate);
+    dividendIrrfApplied = true;
+  }
+
   const monthlyNet = Math.max(
     0,
     subCurrency(
       pjGross,
-      sumCurrency(taxAmount, inssProLabore, irrfProLabore, fixedMonthlyCosts),
+      sumCurrency(
+        taxAmount,
+        inssProLabore,
+        cppProLabore,
+        irrfProLabore,
+        dividendIrrf,
+        fixedMonthlyCosts,
+      ),
     ),
   );
   // Se fatura 11 meses (1 mês de descanso), despesas fixas continuam no 12º mês
@@ -439,7 +494,11 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       taxAmount,
       proLabore,
       inssProLabore,
+      cppProLabore,
       irrfProLabore,
+      distributableProfitMonthly,
+      dividendIrrf,
+      dividendIrrfApplied,
       accountingCost,
       healthPlanCost,
       privatePensionCost,
@@ -465,7 +524,7 @@ export const PJ_REGIME_LABELS: Record<PjRegime, string> = {
   'simples-anexo-3': 'Simples Nacional — Anexo III (6% inicial)',
   'simples-anexo-5': 'Simples Nacional — Anexo V (15,5% inicial)',
   mei: 'MEI — Microempreendedor Individual (até R$ 81 mil/ano)',
-  'lucro-presumido': 'Lucro Presumido — Serviços (~14,33%)',
+  'lucro-presumido': 'Lucro Presumido — Serviços (~14,33% + CPP 20% pró-labore)',
 };
 
 /**

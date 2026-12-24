@@ -9,6 +9,7 @@ import {
 
 export type RescisaoReason =
   | 'sem-justa-causa'
+  | 'rescisao-indireta'
   | 'pedido-demissao'
   | 'acordo-mutuo'
   | 'justa-causa'
@@ -23,6 +24,8 @@ export interface RescisaoInput {
   reason: RescisaoReason;
   noticeType: NoticeType;
   expiredVacationsCount: 0 | 1 | 2;
+  /** Opcional: férias vencidas com período concessivo expirado (pagamento em dobro — Art. 137 CLT) */
+  expiredVacationsDoubleCount?: 0 | 1 | 2;
   fgtsBalance: number;
   dependents: number;
   applyIr2026Exemption: boolean;
@@ -50,6 +53,8 @@ export interface RescisaoResult {
   noticeDays: number;
   thirteenthMonths: number;
   proportionalVacationMonths: number;
+  /** Períodos aquisitivos completos atingidos especificamente pela projeção do aviso prévio indenizado */
+  projectedCompletedVacationPeriods: number;
   items: RescisaoLineItem[];
   totalProventos: number;
   totalDescontos: number;
@@ -64,6 +69,7 @@ export interface RescisaoResult {
 
 export const RESCISAO_REASON_LABELS: Record<RescisaoReason, string> = {
   'sem-justa-causa': 'Demissão sem justa causa (iniciativa da empresa)',
+  'rescisao-indireta': 'Rescisão indireta (falta grave da empresa — Art. 483 CLT)',
   'pedido-demissao': 'Pedido de demissão (iniciativa do empregado)',
   'acordo-mutuo': 'Acordo mútuo (Art. 484-A da CLT)',
   'justa-causa': 'Demissão por justa causa',
@@ -83,6 +89,20 @@ function addDaysUTC(date: Date, days: number): Date {
   return copy;
 }
 
+/**
+ * Soma meses civis preservando o dia de aniversário (ajustando para o último dia do mês
+ * quando necessário, ex.: 31/jan + 1 mês → 28 ou 29/fev).
+ */
+function addCalendarMonthsUTC(base: Date, monthsToAdd: number): Date {
+  const year = base.getUTCFullYear();
+  const month = base.getUTCMonth() + monthsToAdd;
+  const targetYear = year + Math.floor(month / 12);
+  const targetMonth = ((month % 12) + 12) % 12;
+  const lastDayOfTarget = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const day = Math.min(base.getUTCDate(), lastDayOfTarget);
+  return new Date(Date.UTC(targetYear, targetMonth, day));
+}
+
 function calcFullYears(start: Date, end: Date): number {
   let years = end.getUTCFullYear() - start.getUTCFullYear();
   const mDiff = end.getUTCMonth() - start.getUTCMonth();
@@ -93,7 +113,7 @@ function calcFullYears(start: Date, end: Date): number {
 }
 
 /**
- * Counts months with >= 15 worked days in a single calendar year.
+ * Counts months with >= 15 worked days in a single calendar year (Lei nº 4.090/1962, Art. 1º §2º).
  */
 function calcAvosInYear(year: number, start: Date, end: Date): number {
   const yearStart = new Date(Date.UTC(year, 0, 1));
@@ -113,23 +133,33 @@ function calcAvosInYear(year: number, start: Date, end: Date): number {
 }
 
 /**
- * Counts proportional vacation months (avos) in the current acquisitive period.
+ * Conta avos de férias proporcionais no período aquisitivo corrente mês a mês de calendário
+ * (CLT Art. 146, parágrafo único: fração igual ou superior a 15 dias = 1/12 avo),
+ * eliminando o desvio de meses de 31 dias e anos bissextos presente na divisão simples por 30.
  */
-function calcProportionalVacationMonths(admission: Date, projectedEnd: Date): number {
-  const fullYears = calcFullYears(admission, projectedEnd);
-  const periodStart = new Date(
-    Date.UTC(
-      admission.getUTCFullYear() + fullYears,
-      admission.getUTCMonth(),
-      admission.getUTCDate(),
-    ),
-  );
-  const diffDays = Math.max(
-    0,
-    Math.floor((projectedEnd.getTime() - periodStart.getTime()) / (1000 * 60 * 60 * 24)) + 1,
-  );
-  const fullMonths = Math.floor(diffDays / 30);
-  const remainingDays = diffDays % 30;
+function calcProportionalVacationMonths(admission: Date, end: Date): number {
+  if (end < admission) return 0;
+  const fullYears = calcFullYears(admission, end);
+  const periodStart = addCalendarMonthsUTC(admission, fullYears * 12);
+
+  let fullMonths = 0;
+  while (fullMonths < 12) {
+    // Um mês aquisitivo completo vai do dia-aniversário até a véspera do próximo aniversário
+    const nextMonthStart = addCalendarMonthsUTC(periodStart, fullMonths + 1);
+    const monthCompleteEnd = addDaysUTC(nextMonthStart, -1);
+    if (end >= monthCompleteEnd) {
+      fullMonths++;
+    } else {
+      break;
+    }
+  }
+
+  if (fullMonths >= 12) return 12;
+
+  const partialStart = addCalendarMonthsUTC(periodStart, fullMonths);
+  const remainingDays =
+    Math.floor((end.getTime() - partialStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
   const avos = fullMonths + (remainingDays >= 15 ? 1 : 0);
   return Math.min(12, Math.max(0, avos));
 }
@@ -362,12 +392,16 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
 
   // Lei 12.506/2011: 30 dias + 3 dias por ano completo trabalhado (máximo 90 dias)
   const legalNoticeDays = Math.min(90, 30 + fullYearsWorked * 3);
+  const isEmployerTerminationWithFullRights =
+    input.reason === 'sem-justa-causa' || input.reason === 'rescisao-indireta';
+
   const hasIndemnifiedNotice =
-    (input.reason === 'sem-justa-causa' || input.reason === 'acordo-mutuo') &&
-    input.noticeType === 'indenizado';
+    (isEmployerTerminationWithFullRights &&
+      (input.reason === 'rescisao-indireta' || input.noticeType === 'indenizado')) ||
+    (input.reason === 'acordo-mutuo' && input.noticeType === 'indenizado');
 
   const noticeDays = hasIndemnifiedNotice ? legalNoticeDays : 0;
-  // Projeção do aviso prévio indenizado conta para 13º e férias proporcionais
+  // Projeção do aviso prévio indenizado conta para 13º e férias proporcionais (Art. 487 §1º CLT)
   const projectedEnd = hasIndemnifiedNotice ? addDaysUTC(dismissal, noticeDays) : dismissal;
 
   const items: RescisaoLineItem[] = [];
@@ -382,7 +416,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     });
   }
 
-  // 2. Aviso prévio indenizado (ou 50% no acordo mútuo)
+  // 2. Aviso prévio indenizado (integral na sem justa causa/rescisão indireta, ou 50% no acordo mútuo)
   let noticeAmount = 0;
   if (hasIndemnifiedNotice) {
     const fullNoticeValue = roundCurrency((salary / 30) * legalNoticeDays);
@@ -420,8 +454,11 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     }
   }
   const thirteenthMonths = avosDismissalYear + avosNextYear;
-  const thirteenthAmount =
-    thirteenthMonths > 0 ? roundCurrency((salary / 12) * thirteenthMonths) : 0;
+  const thirteenthDismissalYearAmount =
+    avosDismissalYear > 0 ? roundCurrency((salary / 12) * avosDismissalYear) : 0;
+  const thirteenthNextYearAmount =
+    avosNextYear > 0 ? roundCurrency((salary / 12) * avosNextYear) : 0;
+  const thirteenthAmount = sumCurrency(thirteenthDismissalYearAmount, thirteenthNextYearAmount);
 
   if (thirteenthAmount > 0) {
     const thirteenthDetail =
@@ -438,7 +475,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     });
   }
 
-  // 4. Férias vencidas + 1/3 (todos os motivos, se houver)
+  // 4. Férias vencidas simples + 1/3 (todos os motivos, se houver)
   if (input.expiredVacationsCount > 0) {
     const expiredBase = mulCurrency(salary, input.expiredVacationsCount);
     const expiredThird = roundCurrency(expiredBase / 3);
@@ -456,7 +493,51 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     });
   }
 
+  // 4b. Férias vencidas em dobro — Art. 137 CLT (período concessivo expirado)
+  const doubleCount = input.expiredVacationsDoubleCount ?? 0;
+  if (doubleCount > 0) {
+    const doubleBase = mulCurrency(salary, doubleCount * 2);
+    const doubleThird = roundCurrency(doubleBase / 3);
+    items.push({
+      label: `Férias vencidas em dobro (${doubleCount} ${doubleCount === 1 ? 'período' : 'períodos'})`,
+      detail: 'Art. 137 CLT — período concessivo expirado (isento de INSS/IRRF)',
+      amount: doubleBase,
+      kind: 'provento',
+    });
+    items.push({
+      label: '1/3 constitucional sobre férias em dobro',
+      detail: 'Adicional de 1/3 sobre férias vencidas em dobro (isento de INSS/IRRF)',
+      amount: doubleThird,
+      kind: 'provento',
+    });
+  }
+
   // 5. Férias proporcionais + 1/3 (exceto justa causa)
+  // Se a projeção do aviso prévio completar um novo período aquisitivo (12/12),
+  // esse período completo é preservado explicitamente (não é apagado ao virar o aniversário).
+  const projectedFullYears = calcFullYears(admission, projectedEnd);
+  const projectedCompletedVacationPeriods =
+    input.reason === 'justa-causa'
+      ? 0
+      : Math.max(0, projectedFullYears - fullYearsWorked);
+
+  if (projectedCompletedVacationPeriods > 0) {
+    const completedBase = mulCurrency(salary, projectedCompletedVacationPeriods);
+    const completedThird = roundCurrency(completedBase / 3);
+    items.push({
+      label: `Férias adquiridas na projeção do aviso (${projectedCompletedVacationPeriods * 12}/12)`,
+      detail: 'Período aquisitivo completado pela projeção do aviso prévio indenizado (Art. 487 §1º CLT)',
+      amount: completedBase,
+      kind: 'provento',
+    });
+    items.push({
+      label: '1/3 constitucional sobre férias da projeção',
+      detail: 'Adicional de 1/3 sobre férias completadas na projeção do aviso',
+      amount: completedThird,
+      kind: 'provento',
+    });
+  }
+
   const proportionalVacationMonths =
     input.reason === 'justa-causa' ? 0 : calcProportionalVacationMonths(admission, projectedEnd);
   if (proportionalVacationMonths > 0) {
@@ -501,35 +582,60 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     });
   }
 
-  // INSS & IRRF exclusivos sobre 13º proporcional
+  // INSS & IRRF exclusivos sobre 13º proporcional (calculados por competência anual quando há projeção)
   if (thirteenthAmount > 0) {
-    const thirteenthInss = calculateProgressiveInss(thirteenthAmount, taxYear).total;
-    const thirteenthTaxes = calculateNetSalary(
-      thirteenthAmount,
-      input.dependents,
-      0,
-      input.applyIr2026Exemption,
-      taxYear,
-    );
-    if (thirteenthInss > 0) {
+    let thirteenthInssTotal = 0;
+    let thirteenthIrrfTotal = 0;
+
+    if (thirteenthDismissalYearAmount > 0) {
+      const t1 = calculateNetSalary(
+        thirteenthDismissalYearAmount,
+        input.dependents,
+        0,
+        input.applyIr2026Exemption,
+        taxYear,
+      );
+      thirteenthInssTotal = sumCurrency(
+        thirteenthInssTotal,
+        calculateProgressiveInss(thirteenthDismissalYearAmount, taxYear).total,
+      );
+      thirteenthIrrfTotal = sumCurrency(thirteenthIrrfTotal, t1.irrf);
+    }
+    if (thirteenthNextYearAmount > 0) {
+      const nextYearTax = resolveTaxYearConfig(projectedYear).config.year;
+      const t2 = calculateNetSalary(
+        thirteenthNextYearAmount,
+        input.dependents,
+        0,
+        input.applyIr2026Exemption,
+        nextYearTax,
+      );
+      thirteenthInssTotal = sumCurrency(
+        thirteenthInssTotal,
+        calculateProgressiveInss(thirteenthNextYearAmount, nextYearTax).total,
+      );
+      thirteenthIrrfTotal = sumCurrency(thirteenthIrrfTotal, t2.irrf);
+    }
+
+    if (thirteenthInssTotal > 0) {
       items.push({
         label: 'INSS sobre 13º proporcional',
         detail: `Tributação exclusiva (tabela ${taxYear})`,
-        amount: thirteenthInss,
+        amount: thirteenthInssTotal,
         kind: 'desconto',
       });
     }
-    if (thirteenthTaxes.irrf > 0) {
+    if (thirteenthIrrfTotal > 0) {
       items.push({
         label: 'IRRF sobre 13º proporcional',
         detail: `Tributação exclusiva na fonte (tabela ${taxYear})`,
-        amount: thirteenthTaxes.irrf,
+        amount: thirteenthIrrfTotal,
         kind: 'desconto',
       });
     }
   }
 
-  // Desconto de aviso prévio não cumprido em pedido de demissão
+  // Desconto de aviso prévio não cumprido em pedido de demissão (máx. 30 dias — jurisprudência TST)
   if (input.reason === 'pedido-demissao' && input.noticeType === 'nao-cumprido' && salary > 0) {
     items.push({
       label: 'Desconto de aviso prévio não cumprido',
@@ -548,7 +654,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   const netRescisao = Math.max(0, subCurrency(totalProventos, totalDescontos));
 
   // --- FGTS ---
-  // Inclui depósito de 8% sobre saldo + 13º + aviso indenizado na base da multa
+  // Inclui depósito de 8% sobre saldo + 13º + aviso indenizado na base da multa (Súmula 305 TST)
   const fgtsRescisaoDeposit = mulCurrency(
     sumCurrency(salaryBalance, thirteenthAmount, noticeAmount),
     0.08,
@@ -562,12 +668,12 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   let fgtsPenaltyRate = 0;
   let fgtsWithdrawable = 0;
 
-  if (input.reason === 'sem-justa-causa') {
+  if (isEmployerTerminationWithFullRights) {
     fgtsPenaltyRate = 40;
     fgtsWithdrawable = sumCurrency(fgtsTotalBase, mulCurrency(fgtsTotalBase, 0.4));
   } else if (input.reason === 'acordo-mutuo') {
     fgtsPenaltyRate = 20;
-    // No acordo mútuo, saca 80% do saldo total + multa de 20%
+    // No acordo mútuo, saca 80% do saldo total + multa de 20% (Art. 484-A §1º CLT)
     fgtsWithdrawable = mulCurrency(
       sumCurrency(fgtsTotalBase, mulCurrency(fgtsTotalBase, 0.2)),
       0.8,
@@ -579,7 +685,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
 
   const fgtsPenaltyAmount = mulCurrency(fgtsTotalBase, fgtsPenaltyRate / 100);
   const totalWithFgts = sumCurrency(netRescisao, fgtsWithdrawable);
-  const hasUnemploymentInsurance = input.reason === 'sem-justa-causa';
+  const hasUnemploymentInsurance = isEmployerTerminationWithFullRights;
 
   return {
     appliedTaxYear: taxYear,
@@ -593,6 +699,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     noticeDays: legalNoticeDays,
     thirteenthMonths,
     proportionalVacationMonths,
+    projectedCompletedVacationPeriods,
     items,
     totalProventos,
     totalDescontos,

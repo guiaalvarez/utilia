@@ -880,14 +880,15 @@ export function ReformaTributariaPage() {
 
                       <div className="min-w-0 rounded-xl border border-amber-400/30 bg-amber-500/15 p-4">
                         <span className="text-xs font-medium uppercase text-amber-200">
-                          Virada 2027 (CBS)
+                          A partir de 01/03/2027
                         </span>
                         <p className="mt-1 break-words text-lg font-bold text-amber-200 tabular-nums sm:text-xl">
                           {formatBRL(transition.tax2027Monthly)}
                         </p>
                         <span className="block break-words text-xs text-amber-100/90">
                           {transition.diff2027Monthly >= 0 ? '+' : ''}
-                          {formatBRL(transition.diff2027Monthly)}/mês vs atual
+                          {formatBRL(transition.diff2027Monthly)}/mês • Ano 2027 (2m atual + 10m CBS):{' '}
+                          {formatBRL(transition.annualTax2027Weighted)}
                         </span>
                       </div>
 
@@ -900,9 +901,16 @@ export function ReformaTributariaPage() {
                         </p>
                         <span className="block break-words text-xs text-emerald-100/90">
                           {transition.diff2033Monthly >= 0 ? '+' : ''}
-                          {formatBRL(transition.diff2033Monthly)}/mês ({formatPercentBR(transition.effectiveRate2033, 2)})
+                          {formatBRL(transition.diff2033Monthly)}/mês • Base líquida por fora:{' '}
+                          {formatBRL(transition.tax2033PorForaMonthly)}/mês
                         </span>
                       </div>
+                    </div>
+
+                    <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-300">
+                      <strong className="text-white">Marco legal 2027 (ADIs 8.053 e 8.071 STF / RFB &amp; CGIBS):</strong>{' '}
+                      janeiro e fevereiro/2027 mantêm PIS/COFINS/ICMS/ISS (teste sem cobrança); a cobrança efetiva de CBS (10,4%) + IBS (0,1%) inicia em{' '}
+                      <strong className="text-white">01/03/2027</strong>. O IBS pleno de 2033 é estimativa editável (trava legal de 26,5% na soma CBS+IBS) e não inclui Imposto Seletivo (IS).
                     </div>
 
                     {/* Alerta de Saldo Credor se existir */}

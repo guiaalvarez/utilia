@@ -7,6 +7,8 @@ export interface FeriasInput {
   vacationDays: number; // 10 to 30
   sellTenDays: boolean; // Abono pecuniário (10 dias)
   advanceFirstThirteenth: boolean; // Adiantamento da 1ª parcela do 13º
+  /** Férias concedidas fora do período concessivo — pagamento em dobro (Art. 137 CLT) */
+  isDoubleVacation?: boolean;
   averageExtras: number; // Média de horas extras / adicionais
   dependents: number;
   applyIr2026Exemption: boolean;
@@ -20,6 +22,10 @@ export interface FeriasResult {
   soldDays: number;
   vacationGross: number;
   vacationOneThird: number;
+  /** Parcela indenizatória da dobra (Art. 137 CLT): isenta de INSS e IRRF (Lei 8.212/91 Art. 28 §9º "d" + ADI SRF 14/2005) */
+  doubleVacationPenalty: number;
+  /** 1/3 constitucional sobre a dobra (isento de INSS e IRRF) */
+  doubleVacationOneThird: number;
   taxableBase: number;
   abonoPecuniario: number;
   abonoOneThird: number;
@@ -45,7 +51,11 @@ export function calculateFeriasClt(input: FeriasInput): FeriasResult {
   const vacationOneThird = roundCurrency(vacationGross / 3);
   const taxableBase = sumCurrency(vacationGross, vacationOneThird);
 
-  // Abono pecuniário (10 dias) + 1/3 sobre abono são isentos de INSS e IRRF
+  // Dobra do Art. 137 da CLT + 1/3 sobre a dobra: natureza indenizatória (isentos de INSS, FGTS e IRRF)
+  const doubleVacationPenalty = input.isDoubleVacation ? vacationGross : 0;
+  const doubleVacationOneThird = input.isDoubleVacation ? vacationOneThird : 0;
+
+  // Abono pecuniário (10 dias) + 1/3 sobre abono são isentos de INSS e IRRF (Art. 143 CLT + Súmula 386 STJ)
   const abonoPecuniario = input.sellTenDays ? roundCurrency((baseSalary / 30) * 10) : 0;
   const abonoOneThird = input.sellTenDays ? roundCurrency(abonoPecuniario / 3) : 0;
 
@@ -63,6 +73,8 @@ export function calculateFeriasClt(input: FeriasInput): FeriasResult {
   const totalGross = sumCurrency(
     vacationGross,
     vacationOneThird,
+    doubleVacationPenalty,
+    doubleVacationOneThird,
     abonoPecuniario,
     abonoOneThird,
     thirteenthAdvance,
@@ -77,6 +89,8 @@ export function calculateFeriasClt(input: FeriasInput): FeriasResult {
     soldDays,
     vacationGross,
     vacationOneThird,
+    doubleVacationPenalty,
+    doubleVacationOneThird,
     taxableBase,
     abonoPecuniario,
     abonoOneThird,

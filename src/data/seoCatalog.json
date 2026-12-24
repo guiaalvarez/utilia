@@ -30,8 +30,8 @@
       "seoDescription": "Simule a Reforma Tributária (Cartilha RFB dez/2026 e LC 214/2025) de 2027 a 2033: CBS de referência 10,5% (efetiva 10,4% em 2027–2028) + IBS inicial 0,1%, CNAE, comparativo de regimes e Simples Híbrido.",
       "faq": [
         {
-          "question": "Qual é a alíquota oficial da CBS em 2027 segundo a Receita Federal?",
-          "answer": "Segundo a cartilha oficial da Receita Federal (18/12/2026), a alíquota de referência da CBS fixada pelo Senado é de 10,5%. Em 2027 e 2028 ela recebe redução de 0,1 ponto percentual — ficando em 10,4% efetiva — para abrir espaço ao IBS inicial de 0,1% (soma de 10,5%). Já a alíquota plena do IBS em 2033 ainda será calibrada e pode ser editada livremente no simulador (padrão 16,0% para ilustrar o teto de 26,5%)."
+          "question": "Qual é a alíquota oficial da CBS em 2027 e quando começa a cobrança?",
+          "answer": "Segundo a cartilha oficial da Receita Federal (18/12/2026), a alíquota de referência da CBS é de 10,5%, com redução de 0,1 p.p. em 2027–2028 (efetiva de 10,4%) para acomodar o IBS inicial de 0,1%. Pelo acordo homologado no STF (ADIs 8.053 e 8.071 / Comunicado RFB e CGIBS de 23/12/2026), janeiro e fevereiro de 2027 mantêm PIS/COFINS/ICMS/ISS sem cobrança de CBS/IBS, iniciando a cobrança efetiva em 1º de março de 2027. O IBS pleno de 2033 permanece editável no simulador (padrão 16,0% ilustrando a trava de 26,5%)."
         },
         {
           "question": "O MEI muda com a Reforma Tributária em 2027?",

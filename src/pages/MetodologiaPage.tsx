@@ -14,7 +14,7 @@ interface ReferenceTable {
 const REFERENCE_TABLES: ReferenceTable[] = [
   {
     area: 'Reforma Tributária 2027–2033 (CBS, IBS e Simples Híbrido)',
-    rule: 'CBS de referência: 10,5% • CBS efetiva em 2027–2028: 10,4% • IBS inicial: 0,1% (IBS pleno 2033 editável: 16,0% → teto 26,5%)',
+    rule: 'Início efetivo em 01/03/2027 (ADIs 8.053/8.071 STF) • CBS ref. 10,5% • Efetiva mar/2027–2028: 10,4% + IBS 0,1% • IBS 2033 editável: 16,0%',
     sources: [
       {
         label: 'Cartilhas da Receita Federal — Reforma Tributária',
@@ -24,10 +24,14 @@ const REFERENCE_TABLES: ReferenceTable[] = [
         label: 'Lei Complementar nº 214/2025 (Planalto)',
         url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
       },
+      {
+        label: 'Comitê Gestor do IBS — CGIBS (LC nº 227/2026)',
+        url: 'https://cgibs.gov.br/',
+      },
     ],
-    lastReview: '23/12/2026',
+    lastReview: '24/12/2026',
     details:
-      'Conforme as cartilhas oficiais da RFB, em 2027 e 2028 a CBS tem desconto de 0,1 p.p. (10,4%) para acomodar o IBS de 0,1%, com extinção de PIS/COFINS. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador declara a premissa de crédito das compras, destaca saldo credor excedente, permite simular repasse de preço no Simples Híbrido e esclarece que o MEI permanece no DAS fixo.',
+      'Pelo acordo judicial homologado no STF (ADIs 8.053 e 8.071 / Comunicado RFB e CGIBS de 23/12/2026), janeiro e fevereiro/2027 mantêm PIS/COFINS, ICMS e ISS sem recolhimento de CBS/IBS; a cobrança efetiva inicia em 01/03/2027 com CBS de 10,4% (referência 10,5% − 0,1 p.p.) + IBS inicial de 0,1%. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador pondera o ano de 2027 (2 meses legados + 10 meses CBS/IBS), exibe referência de base líquida "por fora" (Art. 12 §2º LC 214/2025), usa a repartição oficial da LC 123/2006 (incluindo 6ª faixa fora do sublimite) e não inclui Imposto Seletivo (IS).',
   },
   {
     area: 'INSS Progressivo 2026',
@@ -43,34 +47,38 @@ const REFERENCE_TABLES: ReferenceTable[] = [
       'Baseado na Portaria Interministerial MPS/MF nº 13, de 09/01/2026 (faixa marginal — EC 103/2019), com teto máximo de contribuição de R$ 988,09. DAS MEI Serviços atualizado para R$ 86,05 (5% do mínimo + R$ 5,00 ISS).',
   },
   {
-    area: 'IRRF 2026 (Imposto de Renda Retido na Fonte)',
-    rule: 'Isenção até R$ 5.000,00/mês • Redutor gradual até R$ 7.350,00/mês',
+    area: 'IRRF 2026 (Salário, 13º e Lucros/Dividendos > R$ 50 mil)',
+    rule: 'Isenção até R$ 5.000,00/mês (redutor até R$ 312,89) • Redutor gradual até R$ 7.350,00 • Dividendos > R$ 50 mil/mês: 10% na fonte',
     sources: [
       {
         label: 'Lei nº 15.270, de 26/11/2025 (Planalto)',
         url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm',
       },
     ],
-    lastReview: '23/12/2026',
+    lastReview: '24/12/2026',
     details:
-      'Aplica automaticamente a opção mais vantajosa entre deduções legais (INSS + R$ 189,59 por dependente) e o desconto simplificado mensal, acrescida do redutor legal de 2026.',
+      'Aplica automaticamente a opção mais vantajosa entre deduções legais (INSS + R$ 189,59 por dependente) e o desconto simplificado mensal (R$ 607,20), acrescida do redutor do Art. 3º-A da Lei nº 9.250/1995 (inclusive no 13º salário). No comparador CLT vs PJ em 2026, considera o IRRF de 10% sobre o total de lucros/dividendos distribuídos pela mesma PJ quando ultrapassam R$ 50.000,00/mês (Art. 6º-A).',
   },
   {
-    area: 'Simples Nacional & Fator R (PJ)',
-    rule: 'Anexo III (a partir de 6%), Anexo V (a partir de 15,5%) e Fator R ≥ 28%',
+    area: 'Simples Nacional, Fator R & Lucro Presumido (PJ)',
+    rule: 'Anexo III (a partir de 6%), Anexo V (a partir de 15,5%), Fator R ≥ 28% e CPP 20% no Lucro Presumido',
     sources: [
       {
         label: 'Lei Complementar nº 123/2006 (Planalto)',
         url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
       },
+      {
+        label: 'Lei nº 8.212/1991 — Art. 22, III (CPP Patronal)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm',
+      },
     ],
-    lastReview: '23/12/2026',
+    lastReview: '24/12/2026',
     details:
-      'Utiliza alíquota efetiva progressiva por faixa de RBT12 (Receita Bruta dos últimos 12 meses), pró-labore mínimo ou de 28% (Fator R) e INSS de 11% sobre o pró-labore.',
+      'Utiliza alíquota efetiva progressiva por faixa de RBT12 (com repartição oficial da 6ª faixa acima do sublimite de R$ 3,6M), pró-labore mínimo ou de 28% (Fator R), INSS de 11% retido do sócio e CPP patronal de 20% sobre o pró-labore no Lucro Presumido.',
   },
   {
     area: 'Verbas Trabalhistas (Rescisão, Férias e 13º)',
-    rule: 'Aviso prévio proporcional (30 + 3 dias/ano até 90 dias), 1/3 constitucional e multa FGTS (40% ou 20%)',
+    rule: 'Aviso prévio proporcional (30 + 3d/ano até 90d), rescisão indireta (Art. 483), férias em dobro (Art. 137) e FGTS (40%/20%)',
     sources: [
       {
         label: 'CLT — Decreto-Lei nº 5.452/1943',
@@ -85,9 +93,9 @@ const REFERENCE_TABLES: ReferenceTable[] = [
         url: 'https://www.planalto.gov.br/ccivil_03/leis/l4090.htm',
       },
     ],
-    lastReview: '23/12/2026',
+    lastReview: '24/12/2026',
     details:
-      'Tributação exclusiva de INSS e IRRF sobre o 13º salário; isenção de INSS/IRRF sobre aviso prévio indenizado, férias indenizadas, abono pecuniário (venda de 10 dias) e multa do FGTS.',
+      'Contagem calendário mês a mês para avos de férias (Art. 146 CLT) com preservação de período aquisitivo completado na projeção do aviso prévio; tributação exclusiva de INSS/IRRF no 13º por competência; isenção de INSS/IRRF sobre aviso prévio indenizado, férias indenizadas, dobra do Art. 137, abono pecuniário (10 dias) e multa do FGTS.',
   },
   {
     area: 'Seguro-Desemprego 2026 (MTE / CODEFAT)',

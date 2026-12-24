@@ -1,3 +1,5 @@
+import { mulCurrency, percentOf, roundCurrency, subCurrency, sumCurrency } from './money';
+
 export type CurrentTaxRegime =
   | 'presumido-servicos'
   | 'presumido-comercio'
@@ -11,6 +13,8 @@ export type PurchaseCreditProfile = 'padrao' | 'mesma-aliquota';
 export type SimplesAnexoReforma = 'anexo1' | 'anexo3' | 'anexo5';
 
 export type SimplesPricingMode = 'manter-margem' | 'mesmo-preco';
+
+export type TaxBaseMode = 'receita-informada' | 'base-liquida-por-fora';
 
 export const CURRENT_REGIME_LABELS: Record<CurrentTaxRegime, string> = {
   'presumido-servicos': 'Lucro Presumido — Serviços (PIS/COFINS 3,65% + ISS)',
@@ -46,6 +50,21 @@ export const SIMPLES_ANEXO_LABELS: Record<SimplesAnexoReforma, string> = {
   anexo1: 'Anexo I — Comércio (a partir de 4%)',
 };
 
+/**
+ * Classificação jurídica explícita das alíquotas usadas na simulação,
+ * distinguindo norma legal, alíquota de referência, alíquota efetiva e estimativa editável.
+ */
+export interface ReformaRateClassification {
+  legalTest2026: string;
+  effectiveStartDate2027: string;
+  legalDeferralReference: string;
+  cbsReferenceRate: string;
+  cbsEffective2027_2028: string;
+  ibsInitial2027_2028: string;
+  ibsFull2033Estimated: string;
+  impostoSeletivoNote: string;
+}
+
 export interface ReformaTransitionInput {
   monthlyRevenue: number;
   creditablePurchases: number;
@@ -53,8 +72,13 @@ export interface ReformaTransitionInput {
   currentSubnationalRate: number; // ISS (2-5%) ou ICMS (7-22%)
   sectorReduction: SectorReduction;
   purchaseCreditProfile?: PurchaseCreditProfile;
-  cbsRefRate: number; // Referência Senado / Cartilha RFB dez/2026: 10.5% (10.4% efetiva em 2027-2028)
-  ibsRefRate: number; // Estimativa editável para 2033: 16.0% (soma 26.5% com CBS 10.5%)
+  /**
+   * Define se CBS/IBS incidem sobre a receita bruta informada (padrão conservador)
+   * ou sobre a base líquida sem os tributos legados por dentro (Art. 12 §2º da LC nº 214/2025).
+   */
+  taxBaseMode?: TaxBaseMode;
+  cbsRefRate: number; // Referência Senado / Cartilha RFB dez/2026: 10.5% (10.4% efetiva em mar/2027-dez/2028)
+  ibsRefRate: number; // Estimativa editável para 2033: 16.0% (ilustra teto legal de 26.5% com CBS 10.5%)
 }
 
 export interface TransitionYearPoint {
@@ -75,18 +99,25 @@ export interface TransitionYearPoint {
 export interface ReformaTransitionResult {
   monthlyRevenue: number;
   creditablePurchases: number;
+  taxBaseMode: TaxBaseMode;
+  /** Receita líquida estimada excluindo PIS/COFINS + ICMS/ISS atuais (base "por fora" — Art. 12 §2º LC 214/2025) */
+  netRevenueExLegacyTaxes: number;
   reductionPercent: number;
   purchaseCreditProfile: PurchaseCreditProfile;
-  cbs2027Rate: number; // 10.4% * multiplier (desconto oficial de 0,1 p.p. em 2027-2028)
+  cbs2027Rate: number; // 10.4% * multiplier (desconto oficial de 0,1 p.p. em mar/2027-dez/2028)
   ibs2027Rate: number; // 0.1% * multiplier
   cbs2033Rate: number; // 10.5% * multiplier
-  ibs2033Rate: number; // 16.0% * multiplier (editável)
+  ibs2033Rate: number; // 16.0% * multiplier (estimativa editável)
   combinedIva2033Rate: number;
   currentPisCofinsMonthly: number;
   currentSubnationalMonthly: number;
   currentMonthlyTax: number;
   currentEffectiveRate: number;
+  /** Custo mensal a partir de 01/03/2027 (ADIs 8.053 e 8.071 STF / Comunicado RFB & CGIBS 23/12/2026) */
   tax2027Monthly: number;
+  /** Total anual real de 2027 considerando jan–fev/2027 no sistema legado (2 meses) + mar–dez/2027 com CBS/IBS (10 meses) */
+  annualTax2027Weighted: number;
+  diff2027AnnualWeighted: number;
   cbs2027Monthly: number;
   ibs2027Monthly: number;
   subnational2027Monthly: number;
@@ -94,6 +125,8 @@ export interface ReformaTransitionResult {
   effectiveRate2027: number;
   diff2027Monthly: number;
   tax2033Monthly: number;
+  /** Referência mensal em 2033 calculada estritamente sobre a base líquida "por fora" (Art. 12 §2º LC 214/2025) */
+  tax2033PorForaMonthly: number;
   cbs2033Monthly: number;
   ibs2033Monthly: number;
   creditSurplus2033: number;
@@ -103,6 +136,7 @@ export interface ReformaTransitionResult {
   splitPayment2027: number;
   splitPayment2033: number;
   creditsUsed2033: number;
+  rateClassification: ReformaRateClassification;
   timeline: TransitionYearPoint[];
 }
 
@@ -121,6 +155,10 @@ export interface SimplesHibridoInput {
 export interface SimplesHibridoResult {
   monthlyRevenue: number;
   dasEffectiveRate: number;
+  /** Percentual de tributos de consumo dentro do DAS na faixa de RBT12 (LC nº 123/2006) */
+  dasConsumptionSharePercent: number;
+  /** Indica se RBT12 > R$ 3,6M (6ª faixa: ICMS/ISS recolhidos fora do DAS pelo sublimite estadual/municipal) */
+  sublimitExceeded: boolean;
   pricingMode: SimplesPricingMode;
   // Cenário 1: Por Dentro (DAS tradicional)
   porDentroDasTotal: number;
@@ -145,10 +183,6 @@ export interface SimplesHibridoResult {
   summaryReason: string;
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
 function getReductionMultiplier(reduction: SectorReduction): { multiplier: number; percent: number } {
   switch (reduction) {
     case 'reducao-30':
@@ -164,18 +198,19 @@ function getReductionMultiplier(reduction: SectorReduction): { multiplier: numbe
 }
 
 export function calculateReformaTransition(input: ReformaTransitionInput): ReformaTransitionResult {
-  const revenue = Math.max(0, input.monthlyRevenue);
-  const purchases = Math.max(0, input.creditablePurchases);
+  const revenue = roundCurrency(Math.max(0, input.monthlyRevenue));
+  const purchases = roundCurrency(Math.max(0, input.creditablePurchases));
   const subRate = Math.max(0, Math.min(100, input.currentSubnationalRate)) / 100;
   const cbsRef = Math.max(0, Math.min(100, input.cbsRefRate)) / 100;
   const ibsRef = Math.max(0, Math.min(100, input.ibsRefRate)) / 100;
   const purchaseProfile: PurchaseCreditProfile = input.purchaseCreditProfile ?? 'padrao';
+  const taxBaseMode: TaxBaseMode = input.taxBaseMode ?? 'receita-informada';
 
   const { multiplier, percent: reductionPercent } = getReductionMultiplier(input.sectorReduction);
   const creditMultiplier = purchaseProfile === 'mesma-aliquota' ? multiplier : 1;
 
-  // Regra oficial da Cartilha RFB (18/12/2026):
-  // Em 2027-2028, a CBS padrão fica 0,1 p.p. menor (10,4%) para acomodar o IBS de 0,1% (soma 10,5%).
+  // Regra oficial da Cartilha RFB (18/12/2026) + adiamento para 01/03/2027 (ADIs 8.053/8.071 STF):
+  // De mar/2027 a dez/2028, a CBS padrão fica 0,1 p.p. menor (10,4%) para acomodar o IBS de 0,1%.
   const cbs2027Ref = Math.max(0, cbsRef - 0.001);
   const cbs2027Eff = cbs2027Ref * multiplier;
   const cbs2027CreditRate = cbs2027Ref * creditMultiplier;
@@ -189,21 +224,28 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
   const ibs2033Eff = ibsRef * multiplier;
   const ibs2033CreditRate = ibsRef * creditMultiplier;
 
-  // Tributos atuais (mensal)
+  // Tributos atuais (mensal — incidência "por dentro")
   const isLucroReal = input.currentRegime.startsWith('lucro-real');
   const isComercio = input.currentRegime.endsWith('comercio');
 
-  const currentPisCofins = round2(
-    isLucroReal ? Math.max(0, revenue - purchases) * 0.0925 : revenue * 0.0365,
+  const currentPisCofins = mulCurrency(
+    isLucroReal ? Math.max(0, subCurrency(revenue, purchases)) : revenue,
+    isLucroReal ? 0.0925 : 0.0365,
   );
-  const currentSubnational = round2(
-    isComercio ? Math.max(0, revenue - purchases) * subRate : revenue * subRate,
+  const currentSubnational = mulCurrency(
+    isComercio ? Math.max(0, subCurrency(revenue, purchases)) : revenue,
+    subRate,
   );
 
-  const currentMonthlyTax = round2(currentPisCofins + currentSubnational);
-  const currentEffectiveRate = revenue > 0 ? round2((currentMonthlyTax / revenue) * 100) : 0;
+  const currentMonthlyTax = sumCurrency(currentPisCofins, currentSubnational);
+  const currentEffectiveRate = percentOf(currentMonthlyTax, revenue);
 
-  // Cronograma oficial LC 214/2025 + ADCT Art. 128 (2026 a 2033)
+  // Receita líquida excluindo tributos sobre o consumo atuais (Art. 12 §2º da LC nº 214/2025: cálculo "por fora")
+  const netRevenueExLegacyTaxes = Math.max(0, subCurrency(revenue, currentMonthlyTax));
+  const ivaBaseRevenue =
+    taxBaseMode === 'base-liquida-por-fora' ? netRevenueExLegacyTaxes : revenue;
+
+  // Cronograma oficial LC 214/2025 + LC 227/2026 + ADCT Art. 128 + ADIs 8.053/8.071 STF (2026 a 2033)
   const scheduleSpecs: Array<{
     year: number;
     phase: string;
@@ -215,7 +257,7 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
   }> = [
     {
       year: 2026,
-      phase: 'Teste operacional (CBS 0,9% / IBS 0,1% dispensados)',
+      phase: 'Teste operacional (CBS 0,9% / IBS 0,1% dispensados — Art. 346 LC 214/2025)',
       pisCofinsShare: 1,
       subnationalShare: 1,
       cbsMode: 'none',
@@ -224,7 +266,8 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
     },
     {
       year: 2027,
-      phase: 'CBS efetiva (-0,1 p.p.) + IBS 0,1% + fim PIS/COFINS',
+      phase:
+        'A partir de 01/03/2027 (ADIs 8.053/8.071): CBS 10,4% + IBS 0,1% (jan–fev/2027 mantêm PIS/COFINS)',
       pisCofinsShare: 0,
       subnationalShare: 1,
       cbsMode: 'transition2027',
@@ -278,7 +321,7 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
     },
     {
       year: 2033,
-      phase: 'Sistema pleno: 100% CBS + 100% IBS (fim ICMS/ISS)',
+      phase: 'Sistema pleno: 100% CBS + 100% IBS (fim ICMS/ISS — ADCT Art. 128)',
       pisCofinsShare: 0,
       subnationalShare: 0,
       cbsMode: 'full',
@@ -288,38 +331,38 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
   ];
 
   const timeline: TransitionYearPoint[] = scheduleSpecs.map((spec) => {
-    const pisCofinsTax = round2(currentPisCofins * spec.pisCofinsShare);
-    const subnationalTax = round2(currentSubnational * spec.subnationalShare);
-    const legacyTax = round2(pisCofinsTax + subnationalTax);
+    const pisCofinsTax = mulCurrency(currentPisCofins, spec.pisCofinsShare);
+    const subnationalTax = mulCurrency(currentSubnational, spec.subnationalShare);
+    const legacyTax = sumCurrency(pisCofinsTax, subnationalTax);
 
     let cbsDebit = 0;
     let cbsCredit = 0;
     if (spec.cbsMode === 'transition2027') {
-      cbsDebit = revenue * cbs2027Eff;
-      cbsCredit = purchases * cbs2027CreditRate;
+      cbsDebit = mulCurrency(ivaBaseRevenue, cbs2027Eff);
+      cbsCredit = mulCurrency(purchases, cbs2027CreditRate);
     } else if (spec.cbsMode === 'full') {
-      cbsDebit = revenue * cbs2033Eff;
-      cbsCredit = purchases * cbs2033CreditRate;
+      cbsDebit = mulCurrency(ivaBaseRevenue, cbs2033Eff);
+      cbsCredit = mulCurrency(purchases, cbs2033CreditRate);
     }
 
     let ibsDebit = 0;
     let ibsCredit = 0;
     if (spec.ibsMode === 'test01') {
-      ibsDebit = revenue * ibs2027Eff;
-      ibsCredit = purchases * ibs2027CreditRate;
+      ibsDebit = mulCurrency(ivaBaseRevenue, ibs2027Eff);
+      ibsCredit = mulCurrency(purchases, ibs2027CreditRate);
     } else if (spec.ibsMode === 'fraction') {
-      ibsDebit = revenue * ibs2033Eff * spec.ibsFraction;
-      ibsCredit = purchases * ibs2033CreditRate * spec.ibsFraction;
+      ibsDebit = mulCurrency(ivaBaseRevenue, ibs2033Eff * spec.ibsFraction);
+      ibsCredit = mulCurrency(purchases, ibs2033CreditRate * spec.ibsFraction);
     }
 
-    const cbsTax = round2(Math.max(0, cbsDebit - cbsCredit));
-    const ibsTax = round2(Math.max(0, ibsDebit - ibsCredit));
-    const cbsSurplus = Math.max(0, cbsCredit - cbsDebit);
-    const ibsSurplus = Math.max(0, ibsCredit - ibsDebit);
-    const creditSurplus = round2(cbsSurplus + ibsSurplus);
+    const cbsTax = Math.max(0, subCurrency(cbsDebit, cbsCredit));
+    const ibsTax = Math.max(0, subCurrency(ibsDebit, ibsCredit));
+    const cbsSurplus = Math.max(0, subCurrency(cbsCredit, cbsDebit));
+    const ibsSurplus = Math.max(0, subCurrency(ibsCredit, ibsDebit));
+    const creditSurplus = sumCurrency(cbsSurplus, ibsSurplus);
 
-    const totalTax = round2(legacyTax + cbsTax + ibsTax);
-    const effectiveRate = revenue > 0 ? round2((totalTax / revenue) * 100) : 0;
+    const totalTax = sumCurrency(legacyTax, cbsTax, ibsTax);
+    const effectiveRate = percentOf(totalTax, revenue);
 
     return {
       year: spec.year,
@@ -333,30 +376,69 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
       totalTax,
       creditSurplus,
       effectiveRate,
-      diffVsCurrent: round2(totalTax - currentMonthlyTax),
+      diffVsCurrent: subCurrency(totalTax, currentMonthlyTax),
     };
   });
 
   const y2027 = timeline.find((t) => t.year === 2027)!;
   const y2033 = timeline.find((t) => t.year === 2033)!;
-  const fullDebit2033 = revenue * (cbs2033Eff + ibs2033Eff);
-  const fullCredit2033 = purchases * (cbs2033CreditRate + ibs2033CreditRate);
+
+  // Impacto anual real de 2027 considerando o adiamento para 01/03/2027 (2m legado + 10m CBS/IBS)
+  const annualTax2027Weighted = sumCurrency(
+    mulCurrency(currentMonthlyTax, 2),
+    mulCurrency(y2027.totalTax, 10),
+  );
+  const diff2027AnnualWeighted = subCurrency(
+    annualTax2027Weighted,
+    mulCurrency(currentMonthlyTax, 12),
+  );
+
+  // Referência 2033 calculada sobre a base líquida "por fora" (Art. 12 §2º LC 214/2025)
+  const porForaCbs2033 = Math.max(
+    0,
+    subCurrency(mulCurrency(netRevenueExLegacyTaxes, cbs2033Eff), mulCurrency(purchases, cbs2033CreditRate)),
+  );
+  const porForaIbs2033 = Math.max(
+    0,
+    subCurrency(mulCurrency(netRevenueExLegacyTaxes, ibs2033Eff), mulCurrency(purchases, ibs2033CreditRate)),
+  );
+  const tax2033PorForaMonthly = sumCurrency(porForaCbs2033, porForaIbs2033);
+
+  const fullDebit2033 = mulCurrency(ivaBaseRevenue, cbs2033Eff + ibs2033Eff);
+  const fullCredit2033 = mulCurrency(purchases, cbs2033CreditRate + ibs2033CreditRate);
+
+  const rateClassification: ReformaRateClassification = {
+    legalTest2026: '0,9% CBS + 0,1% IBS (alíquotas legais de teste dispensadas — Art. 346 LC nº 214/2025)',
+    effectiveStartDate2027: '01/03/2027',
+    legalDeferralReference:
+      'Acordo homologado no STF (ADIs 8.053 e 8.071 / Comunicado RFB e CGIBS de 23/12/2026): jan–fev/2027 permanecem nas regras legadas.',
+    cbsReferenceRate: `${(cbsRef * 100).toFixed(1).replace('.', ',')}% (alíquota de referência — Cartilha RFB dez/2026)`,
+    cbsEffective2027_2028: `${(cbs2027Ref * 100).toFixed(1).replace('.', ',')}% (efetiva de mar/2027 a dez/2028 após redução de 0,1 p.p.)`,
+    ibsInitial2027_2028: '0,1% (alíquota legal inicial em 2027–2028)',
+    ibsFull2033Estimated: `${(ibsRef * 100).toFixed(1).replace('.', ',')}% (estimativa editável; alíquotas estaduais/municipais definitivas ainda serão fixadas por leis próprias, com trava de 26,5% na soma CBS+IBS — Art. 14 LC nº 214/2025)`,
+    impostoSeletivoNote:
+      'Imposto Seletivo (IS) não está incluído nesta projeção base; incide a partir de 01/03/2027 apenas sobre bens e serviços específicos prejudiciais à saúde ou ao meio ambiente.',
+  };
 
   return {
-    monthlyRevenue: round2(revenue),
-    creditablePurchases: round2(purchases),
+    monthlyRevenue: revenue,
+    creditablePurchases: purchases,
+    taxBaseMode,
+    netRevenueExLegacyTaxes,
     reductionPercent,
     purchaseCreditProfile: purchaseProfile,
-    cbs2027Rate: round2(cbs2027Eff * 100),
-    ibs2027Rate: round2(ibs2027Eff * 100),
-    cbs2033Rate: round2(cbs2033Eff * 100),
-    ibs2033Rate: round2(ibs2033Eff * 100),
-    combinedIva2033Rate: round2((cbs2033Eff + ibs2033Eff) * 100),
+    cbs2027Rate: roundCurrency(cbs2027Eff * 100),
+    ibs2027Rate: roundCurrency(ibs2027Eff * 100),
+    cbs2033Rate: roundCurrency(cbs2033Eff * 100),
+    ibs2033Rate: roundCurrency(ibs2033Eff * 100),
+    combinedIva2033Rate: roundCurrency((cbs2033Eff + ibs2033Eff) * 100),
     currentPisCofinsMonthly: currentPisCofins,
     currentSubnationalMonthly: currentSubnational,
     currentMonthlyTax,
     currentEffectiveRate,
     tax2027Monthly: y2027.totalTax,
+    annualTax2027Weighted,
+    diff2027AnnualWeighted,
     cbs2027Monthly: y2027.cbsTax,
     ibs2027Monthly: y2027.ibsTax,
     subnational2027Monthly: y2027.subnationalTax,
@@ -364,47 +446,58 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
     effectiveRate2027: y2027.effectiveRate,
     diff2027Monthly: y2027.diffVsCurrent,
     tax2033Monthly: y2033.totalTax,
+    tax2033PorForaMonthly,
     cbs2033Monthly: y2033.cbsTax,
     ibs2033Monthly: y2033.ibsTax,
     creditSurplus2033: y2033.creditSurplus,
     effectiveRate2033: y2033.effectiveRate,
     diff2033Monthly: y2033.diffVsCurrent,
-    diff2033Annual: round2(y2033.diffVsCurrent * 12),
-    splitPayment2027: round2(y2027.cbsTax + y2027.ibsTax),
-    splitPayment2033: round2(y2033.cbsTax + y2033.ibsTax),
-    creditsUsed2033: round2(Math.min(fullDebit2033, fullCredit2033)),
+    diff2033Annual: mulCurrency(y2033.diffVsCurrent, 12),
+    splitPayment2027: sumCurrency(y2027.cbsTax, y2027.ibsTax),
+    splitPayment2033: sumCurrency(y2033.cbsTax, y2033.ibsTax),
+    creditsUsed2033: roundCurrency(Math.min(fullDebit2033, fullCredit2033)),
+    rateClassification,
     timeline,
   };
 }
 
-// Tabelas Simples Nacional (LC 123/2006) para cálculo da alíquota efetiva do DAS
+/**
+ * Tabelas oficiais do Simples Nacional (LC nº 123/2006) com percentuais exatos de repartição
+ * dos tributos sobre o consumo (PIS + COFINS + ICMS no Anexo I; PIS + COFINS + ISS nos Anexos III e V).
+ *
+ * Atenção à 6ª faixa (RBT12 > R$ 3.600.000,00 — Art. 19 da LC nº 123/2006):
+ * ICMS e ISS são recolhidos FORA do DAS; permanecem dentro do DAS apenas PIS e COFINS:
+ * - Anexo I Faixa 6: PIS 6,13% + COFINS 28,27% = 34,40%
+ * - Anexo III Faixa 6: PIS 3,47% + COFINS 16,03% = 19,50%
+ * - Anexo V Faixa 6: PIS 3,56% + COFINS 16,44% = 20,00%
+ */
 const SIMPLES_BRACKETS: Record<
   SimplesAnexoReforma,
   Array<{ limit: number; rate: number; deduction: number; consumptionShare: number }>
 > = {
   anexo1: [
-    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.5 },
-    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.5 },
-    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.5 },
-    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.5 },
-    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.5 },
-    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.5 },
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495 }, // 2,76 + 12,74 + 34,00
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495 }, // 2,76 + 12,74 + 34,00
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49 }, // 2,76 + 12,74 + 33,50
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49 }, // 2,76 + 12,74 + 33,50
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49 }, // 2,76 + 12,74 + 33,50
+    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344 }, // 6,13 + 28,27 (ICMS fora)
   ],
   anexo3: [
-    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.49 },
-    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.48 },
-    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.48 },
-    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.47 },
-    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.47 },
-    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.45 },
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491 }, // 2,78 + 12,82 + 33,50
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491 }, // 3,05 + 14,05 + 32,00
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491 }, // 2,96 + 13,64 + 32,50
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491 }, // 2,96 + 13,64 + 32,50
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491 }, // 2,78 + 12,82 + 33,50
+    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195 }, // 3,47 + 16,03 (ISS fora)
   ],
   anexo5: [
-    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.32 },
-    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.35 },
-    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.37 },
-    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4 },
-    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.42 },
-    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.42 },
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115 }, // 3,05 + 14,10 + 14,00
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415 }, // 3,05 + 14,10 + 17,00
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.365 }, // 3,13 + 14,37 + 19,00
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.391 }, // 3,22 + 14,88 + 21,00
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.42 }, // 3,30 + 15,20 + 23,50
+    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2 }, // 3,56 + 16,44 (ISS fora)
   ],
 };
 
@@ -417,11 +510,12 @@ function calcDasEffective(rbt12: number, anexo: SimplesAnexoReforma): { rate: nu
 }
 
 export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibridoResult {
-  const revenue = Math.max(0, input.monthlyRevenue);
-  const purchases = Math.max(0, input.creditablePurchases);
+  const revenue = roundCurrency(Math.max(0, input.monthlyRevenue));
+  const purchases = roundCurrency(Math.max(0, input.creditablePurchases));
   const pricingMode: SimplesPricingMode = input.pricingMode ?? 'manter-margem';
   const purchaseProfile: PurchaseCreditProfile = input.purchaseCreditProfile ?? 'padrao';
-  const rbt12 = revenue * 12;
+  const rbt12 = mulCurrency(revenue, 12);
+  const sublimitExceeded = rbt12 > 3_600_000;
 
   const { rate: dasRate, consumptionShare } = calcDasEffective(rbt12, input.anexo);
   const { multiplier } = getReductionMultiplier(input.sectorReduction);
@@ -434,14 +528,14 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const combinedCreditRate = combinedRef * creditMultiplier;
 
   // Cenário 1: Simples Tradicional (Por Dentro do DAS)
-  const porDentroDasTotal = round2(revenue * dasRate);
-  const porDentroClientCredit = round2(porDentroDasTotal * consumptionShare);
-  const porDentroNetPriceForB2B = round2(revenue - porDentroClientCredit);
-  const porDentroCompanyNet = round2(revenue - porDentroDasTotal);
+  const porDentroDasTotal = mulCurrency(revenue, dasRate);
+  const porDentroClientCredit = mulCurrency(porDentroDasTotal, consumptionShare);
+  const porDentroNetPriceForB2B = subCurrency(revenue, porDentroClientCredit);
+  const porDentroCompanyNet = subCurrency(revenue, porDentroDasTotal);
 
   // Cenário 2: Simples Híbrido (CBS/IBS por fora no regime regular)
   const residualDasRate = dasRate * (1 - consumptionShare);
-  const hibridoIvaCredit = round2(purchases * combinedCreditRate);
+  const hibridoIvaCredit = mulCurrency(purchases, combinedCreditRate);
 
   let hibridoInvoicePrice = revenue;
   let hibridoDasResidual = 0;
@@ -450,34 +544,40 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   let hibridoCreditSurplus = 0;
 
   if (pricingMode === 'manter-margem') {
-    // Repassa o IVA por fora para preservar o mesmo líquido da empresa (porDentroCompanyNet):
-    // Preço base sem IVA = P_base. DAS residual incide sobre P_base; IVA incide por fora sobre P_base.
-    // Queremos: P_base - P_base * residualDasRate + min(ivaCredit, P_base * combinedEff) = porDentroCompanyNet (simplificado: se empresa repassa IVA integral por fora,
-    // o cliente paga P_base + P_base * combinedEff e recupera P_base * combinedEff; o líquido da empresa fica P_base * (1 - residualDasRate) + crédito sobre compras).
-    // Para manter exatamente porDentroCompanyNet: P_base = max(0, (porDentroCompanyNet - hibridoIvaCredit) / (1 - residualDasRate))
+    // Caso 1 (débito >= crédito): P_base * (1 - residualDasRate) + hibridoIvaCredit = porDentroCompanyNet
     const denom = Math.max(0.1, 1 - residualDasRate);
-    const baseWithoutIva = Math.max(0, (porDentroCompanyNet - hibridoIvaCredit) / denom);
-    hibridoDasResidual = round2(baseWithoutIva * residualDasRate);
-    hibridoIvaDebit = round2(baseWithoutIva * combinedEff);
-    hibridoInvoicePrice = round2(baseWithoutIva + hibridoIvaDebit);
-    hibridoIvaPayable = round2(Math.max(0, hibridoIvaDebit - hibridoIvaCredit));
-    hibridoCreditSurplus = round2(Math.max(0, hibridoIvaCredit - hibridoIvaDebit));
+    let baseWithoutIva = Math.max(0, (porDentroCompanyNet - hibridoIvaCredit) / denom);
+    const tentativeDebit = baseWithoutIva * combinedEff;
+
+    // Caso 2 (crédito excedente / alíquota zero): hibridoIvaPayable = 0 no mês;
+    // para preservar exatamente porDentroCompanyNet no caixa mensal sem contar ressarcimento imediato:
+    // P_base * (1 - residualDasRate) + P_base * combinedEff = porDentroCompanyNet
+    if (hibridoIvaCredit > tentativeDebit) {
+      const surplusDenom = Math.max(0.1, 1 - residualDasRate + combinedEff);
+      baseWithoutIva = Math.max(0, porDentroCompanyNet / surplusDenom);
+    }
+
+    hibridoDasResidual = mulCurrency(baseWithoutIva, residualDasRate);
+    hibridoIvaDebit = mulCurrency(baseWithoutIva, combinedEff);
+    hibridoInvoicePrice = sumCurrency(roundCurrency(baseWithoutIva), hibridoIvaDebit);
+    hibridoIvaPayable = Math.max(0, subCurrency(hibridoIvaDebit, hibridoIvaCredit));
+    hibridoCreditSurplus = Math.max(0, subCurrency(hibridoIvaCredit, hibridoIvaDebit));
   } else {
     // Mesmo preço bruto na nota (empresa absorve a diferença de carga)
-    hibridoInvoicePrice = round2(revenue);
-    hibridoDasResidual = round2(revenue * residualDasRate);
-    hibridoIvaDebit = round2(revenue * combinedEff);
-    hibridoIvaPayable = round2(Math.max(0, hibridoIvaDebit - hibridoIvaCredit));
-    hibridoCreditSurplus = round2(Math.max(0, hibridoIvaCredit - hibridoIvaDebit));
+    hibridoInvoicePrice = revenue;
+    hibridoDasResidual = mulCurrency(revenue, residualDasRate);
+    hibridoIvaDebit = mulCurrency(revenue, combinedEff);
+    hibridoIvaPayable = Math.max(0, subCurrency(hibridoIvaDebit, hibridoIvaCredit));
+    hibridoCreditSurplus = Math.max(0, subCurrency(hibridoIvaCredit, hibridoIvaDebit));
   }
 
-  const hibridoTotalCompanyTax = round2(hibridoDasResidual + hibridoIvaPayable);
+  const hibridoTotalCompanyTax = sumCurrency(hibridoDasResidual, hibridoIvaPayable);
   const hibridoClientCredit = hibridoIvaDebit; // Cliente B2B recupera 100% do CBS/IBS destacado
-  const hibridoNetPriceForB2B = round2(hibridoInvoicePrice - hibridoClientCredit);
-  const hibridoCompanyNet = round2(hibridoInvoicePrice - hibridoTotalCompanyTax);
+  const hibridoNetPriceForB2B = subCurrency(hibridoInvoicePrice, hibridoClientCredit);
+  const hibridoCompanyNet = subCurrency(hibridoInvoicePrice, hibridoTotalCompanyTax);
 
-  const b2bClientSavingsWithHibrido = round2(porDentroNetPriceForB2B - hibridoNetPriceForB2B);
-  const companyNetDiffWithHibrido = round2(hibridoCompanyNet - porDentroCompanyNet);
+  const b2bClientSavingsWithHibrido = subCurrency(porDentroNetPriceForB2B, hibridoNetPriceForB2B);
+  const companyNetDiffWithHibrido = subCurrency(hibridoCompanyNet, porDentroCompanyNet);
 
   let recommended: 'POR_DENTRO' | 'HIBRIDO' | 'EMPATE' = 'POR_DENTRO';
   let summaryReason = '';
@@ -519,15 +619,16 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
           'Mesmo mantendo o preço bruto, seus créditos compensam o IVA e seu cliente B2B ganha crédito integral na nota.';
       } else {
         recommended = 'EMPATE';
-        summaryReason =
-          'Os dois regimes entregam resultados muito próximos neste cenário.';
+        summaryReason = 'Os dois regimes entregam resultados muito próximos neste cenário.';
       }
     }
   }
 
   return {
-    monthlyRevenue: round2(revenue),
-    dasEffectiveRate: round2(dasRate * 100),
+    monthlyRevenue: revenue,
+    dasEffectiveRate: roundCurrency(dasRate * 100),
+    dasConsumptionSharePercent: roundCurrency(consumptionShare * 100),
+    sublimitExceeded,
     pricingMode,
     porDentroDasTotal,
     porDentroClientCredit,
