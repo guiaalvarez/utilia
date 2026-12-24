@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Search, Star, Trash2 } from 'lucide-react';
+import { ArrowRight, Clock, Search, Star, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdSlot } from '../components/common/AdSlot';
@@ -11,6 +11,7 @@ import {
   clearFavoritesAndRecents,
   loadFavorites,
   loadRecents,
+  removeRecentTool,
   toggleFavoriteTool,
 } from '../utils/userPreferences';
 
@@ -44,15 +45,29 @@ export function HomePage() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavorites());
   const [recentIds, setRecentIds] = useState<string[]>(() => loadRecents());
 
-  const quickAccessTools = useMemo(() => {
-    const orderedIds = Array.from(new Set([...favoriteIds, ...recentIds])).slice(0, 6);
-    return orderedIds
-      .map((id) => HUB_TOOLS.find((t) => t.id === id))
-      .filter((t): t is (typeof HUB_TOOLS)[number] => Boolean(t));
-  }, [favoriteIds, recentIds]);
+  const favoriteTools = useMemo(
+    () =>
+      favoriteIds
+        .map((id) => HUB_TOOLS.find((t) => t.id === id))
+        .filter((t): t is (typeof HUB_TOOLS)[number] => Boolean(t)),
+    [favoriteIds],
+  );
+
+  const recentTools = useMemo(
+    () =>
+      recentIds
+        .filter((id) => !favoriteIds.includes(id))
+        .map((id) => HUB_TOOLS.find((t) => t.id === id))
+        .filter((t): t is (typeof HUB_TOOLS)[number] => Boolean(t)),
+    [recentIds, favoriteIds],
+  );
 
   const handleToggleFavorite = (toolId: string) => {
     setFavoriteIds(toggleFavoriteTool(toolId));
+  };
+
+  const handleRemoveRecent = (toolId: string) => {
+    setRecentIds(removeRecentTool(toolId));
   };
 
   const handleClearQuickAccess = () => {
@@ -166,45 +181,85 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Acesso rápido discreto: Favoritos e Recentes (só aparece se houver histórico local) */}
-      {quickAccessTools.length > 0 && (
+      {/* Acesso rápido discreto: Favoritos e Recentes claramente separados */}
+      {(favoriteTools.length > 0 || recentTools.length > 0) && (
         <section
           aria-label="Suas ferramentas favoritas e recentes"
           className="mx-auto mb-3 max-w-5xl"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Clock className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                Acesso rápido:
-              </span>
-              {quickAccessTools.map((tool) => {
-                const isFav = favoriteIds.includes(tool.id);
-                return (
-                  <Link
-                    key={tool.id}
-                    to={tool.path}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-800 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-                  >
-                    {isFav && (
-                      <Star
-                        className="h-3 w-3 fill-amber-400 text-amber-500"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{tool.shortName}</span>
-                  </Link>
-                );
-              })}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {favoriteTools.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
+                    Favoritos:
+                  </span>
+                  {favoriteTools.map((tool) => (
+                    <span
+                      key={tool.id}
+                      className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50/80 text-xs font-semibold text-amber-950"
+                    >
+                      <Link
+                        to={tool.path}
+                        className="px-3 py-1 transition-colors hover:text-emerald-800"
+                      >
+                        {tool.shortName}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFavorite(tool.id)}
+                        aria-label={`Remover ${tool.shortName} dos favoritos`}
+                        title="Remover dos favoritos"
+                        className="mr-1 cursor-pointer rounded-full p-0.5 text-amber-700 hover:bg-amber-200/70"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {recentTools.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600">
+                    <Clock className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                    Recentes:
+                  </span>
+                  {recentTools.map((tool) => (
+                    <span
+                      key={tool.id}
+                      className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700"
+                    >
+                      <Link
+                        to={tool.path}
+                        className="px-3 py-1 transition-colors hover:text-emerald-800"
+                      >
+                        {tool.shortName}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveRecent(tool.id)}
+                        aria-label={`Remover ${tool.shortName} dos recentes`}
+                        title="Remover dos recentes"
+                        className="mr-1 cursor-pointer rounded-full p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
+
             <button
               type="button"
               onClick={handleClearQuickAccess}
               className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700"
-              title="Apagar favoritos e recentes salvos neste navegador"
+              title="Apagar todos os favoritos e recentes salvos neste navegador"
             >
               <Trash2 className="h-3 w-3" aria-hidden="true" />
-              Limpar
+              Limpar tudo
             </button>
           </div>
         </section>

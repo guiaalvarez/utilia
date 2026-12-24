@@ -1,3 +1,95 @@
+import { validateOptionalCpfCnpj } from '../documentValidator';
+
+export interface PixKeyValidationResult {
+  valid: boolean;
+  normalizedKey: string;
+  keyType: 'CPF' | 'CNPJ' | 'E-mail' | 'Celular' | 'Aleatória (EVP)' | null;
+  error: string | null;
+}
+
+/**
+ * Validates Brazilian Pix keys per BCB rules: CPF, CNPJ, E-mail, Mobile Phone (+55/DDD+9), or UUID (EVP).
+ */
+export function validatePixKey(raw: string): PixKeyValidationResult {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      normalizedKey: '',
+      keyType: null,
+      error: 'Informe a chave Pix para gerar o QR Code.',
+    };
+  }
+
+  // 1. E-mail
+  if (trimmed.includes('@')) {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed) && trimmed.length <= 77;
+    return emailOk
+      ? { valid: true, normalizedKey: trimmed.toLowerCase(), keyType: 'E-mail', error: null }
+      : {
+          valid: false,
+          normalizedKey: '',
+          keyType: null,
+          error: 'E-mail inválido para chave Pix.',
+        };
+  }
+
+  // 2. Chave aleatória (UUID / EVP)
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
+    return {
+      valid: true,
+      normalizedKey: trimmed.toLowerCase(),
+      keyType: 'Aleatória (EVP)',
+      error: null,
+    };
+  }
+
+  // 3. Telefone explícito com +55 ou formatação com parênteses/espaço
+  const digits = trimmed.replace(/\D/g, '');
+  if (trimmed.startsWith('+')) {
+    if (/^\+55[1-9]{2}9\d{8}$/.test(`+${digits}`)) {
+      return { valid: true, normalizedKey: `+${digits}`, keyType: 'Celular', error: null };
+    }
+    return {
+      valid: false,
+      normalizedKey: '',
+      keyType: null,
+      error: 'Celular Pix inválido. Use +55 + DDD + 9 dígitos (ex.: +5511999990000).',
+    };
+  }
+
+  // 4. Apenas dígitos e pontuação padrão de CPF / CNPJ / Telefone
+  if (/^[\d.\-/()\s]+$/.test(trimmed)) {
+    if (digits.length === 14 && validateOptionalCpfCnpj(digits) === null) {
+      return { valid: true, normalizedKey: digits, keyType: 'CNPJ', error: null };
+    }
+    if (digits.length === 11) {
+      // Se tiver formatação explícita de telefone "(11) 9..." ou "11 9...", trata como celular
+      const looksLikePhone = /[()]/.test(trimmed) || /^\d{2}\s+9/.test(trimmed);
+      if (looksLikePhone && /^[1-9]{2}9\d{8}$/.test(digits)) {
+        return { valid: true, normalizedKey: `+55${digits}`, keyType: 'Celular', error: null };
+      }
+      if (validateOptionalCpfCnpj(digits) === null) {
+        return { valid: true, normalizedKey: digits, keyType: 'CPF', error: null };
+      }
+      if (/^[1-9]{2}9\d{8}$/.test(digits)) {
+        return { valid: true, normalizedKey: `+55${digits}`, keyType: 'Celular', error: null };
+      }
+    }
+    if (digits.length === 13 && /^55[1-9]{2}9\d{8}$/.test(digits)) {
+      return { valid: true, normalizedKey: `+${digits}`, keyType: 'Celular', error: null };
+    }
+  }
+
+  return {
+    valid: false,
+    normalizedKey: '',
+    keyType: null,
+    error:
+      'Chave Pix inválida. Informe CPF, CNPJ, e-mail, celular (+55 ou DDD + 9 dígitos) ou chave aleatória (UUID).',
+  };
+}
+
 export interface PixPayloadInput {
   pixKey: string;
   merchantName: string;
@@ -66,8 +158,9 @@ export function computeCrc16Ccitt(payload: string): string {
  * Generates an official BCB EMVCo static BR Code ("Pix Copia e Cola") payload 100% locally.
  */
 export function buildPixPayload(input: PixPayloadInput): string {
-  const cleanKey = input.pixKey.trim().slice(0, 77);
-  if (!cleanKey) return '';
+  const validation = validatePixKey(input.pixKey);
+  if (!validation.valid) return '';
+  const cleanKey = validation.normalizedKey.slice(0, 77);
 
   const merchantAccount =
     emvField('00', 'br.gov.bcb.pix') +

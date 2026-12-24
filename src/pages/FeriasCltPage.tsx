@@ -50,7 +50,7 @@ export function FeriasCltPage() {
   const [averageExtras, setAverageExtras] = useState('0,00');
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
-  const [admissionDate, setAdmissionDate] = useState('2025-03-10');
+  const [admissionDate, setAdmissionDate] = useState('');
   const [plannedStartDate, setPlannedStartDate] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -422,10 +422,19 @@ export function FeriasCltPage() {
                   Calendário de Prazos das Férias (CLT)
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Veja até quando a empresa pode conceder suas férias sem dobra e quando o pagamento deve cair.
+                  Informe sua data de admissão para ver o período aquisitivo, o limite concessivo e a data-limite do depósito.
                 </p>
               </div>
             </div>
+            {!admissionDate && (
+              <button
+                type="button"
+                onClick={() => setAdmissionDate('2025-03-10')}
+                className="shrink-0 cursor-pointer self-start rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 sm:self-center"
+              >
+                Preencher data de exemplo
+              </button>
+            )}
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">

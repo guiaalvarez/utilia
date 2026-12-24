@@ -74,6 +74,22 @@ export function createUserRule(
   return [newRule, ...filtered].slice(0, 100);
 }
 
+export function updateUserRule(
+  existing: UserCategoryRule[],
+  id: string,
+  pattern: string,
+  category: CategoryName,
+): UserCategoryRule[] {
+  const cleanPattern = pattern.trim();
+  if (!cleanPattern) return existing;
+  const normalized = normalizeRuleText(cleanPattern);
+  if (!normalized) return existing;
+
+  return existing
+    .filter((r) => r.id === id || normalizeRuleText(r.pattern) !== normalized)
+    .map((r) => (r.id === id ? { ...r, pattern: cleanPattern, category } : r));
+}
+
 export function matchUserRule(
   description: string,
   rawDescription: string,

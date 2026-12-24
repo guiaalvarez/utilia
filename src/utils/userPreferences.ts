@@ -52,6 +52,13 @@ export function recordRecentTool(toolId: string): string[] {
   return next;
 }
 
+export function removeRecentTool(toolId: string): string[] {
+  const current = loadRecents();
+  const next = current.filter((id) => id !== toolId);
+  writeIdList(RECENTS_KEY, next);
+  return next;
+}
+
 export function clearFavoritesAndRecents(): void {
   writeIdList(FAVORITES_KEY, []);
   writeIdList(RECENTS_KEY, []);

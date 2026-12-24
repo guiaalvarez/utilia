@@ -48,5 +48,10 @@ export function usePageMeta({
     upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', title);
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
     upsertCanonical(canonicalUrl);
+
+    if (!window.location.hash) {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+    }
   }, [title, description, canonicalPath, robots]);
 }

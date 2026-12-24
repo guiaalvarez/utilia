@@ -266,7 +266,9 @@ export function JurosCompostosPage() {
               {simMode === 'meta' && (
                 <div>
                   <label htmlFor="juros-target" className="block text-xs font-semibold text-slate-700">
-                    Meta Patrimonial Desejada (Bruto)
+                    {applyIr
+                      ? 'Meta Patrimonial Desejada (Líquida após IR)'
+                      : 'Meta Patrimonial Desejada (Bruta)'}
                   </label>
                   <CurrencyInput
                     id="juros-target"
@@ -520,13 +522,20 @@ export function JurosCompostosPage() {
                 {simMode === 'meta' ? (
                   <>
                     <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
-                      Aporte Mensal Necessário para {formatBRL(parsedTarget)}
+                      Aporte Mensal Necessário para {formatBRL(parsedTarget)}{' '}
+                      {applyIr ? '(líquidos após IR)' : '(brutos)'}
                     </span>
                     <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
                       {inverseGoal.alreadyReachedByInitial
                         ? 'R$ 0,00 / mês'
                         : `${formatBRL(inverseGoal.requiredMonthly)} / mês`}
                     </p>
+                    {applyIr && !inverseGoal.alreadyReachedByInitial && (
+                      <p className="mt-1 text-xs text-slate-300">
+                        Acumula {formatBRL(result.finalAmount)} brutos − IR ({formatPercentBR(result.irRatePercent, 1)}: {formatBRL(result.irAmount)}) ={' '}
+                        <strong className="text-white">{formatBRL(result.netFinalAmount)} líquidos</strong>
+                      </p>
+                    )}
                     {inverseGoal.alreadyReachedByInitial && (
                       <p className="mt-1 text-xs text-emerald-200">
                         Seu valor inicial já supera a meta no prazo e taxa informados sem aportes extras!
@@ -577,7 +586,9 @@ export function JurosCompostosPage() {
                     +{formatBRL(applyIr ? result.netTotalInterest : result.totalInterest)}
                   </p>
                   <span className="text-[10px] text-emerald-100/80">
-                    {formatPercentBR(result.interestSharePercent, 1)} do total bruto
+                    {applyIr
+                      ? `${formatPercentBR(result.netInterestSharePercent, 1)} do total líquido`
+                      : `${formatPercentBR(result.interestSharePercent, 1)} do total bruto`}
                   </span>
                 </div>
                 <div className="min-w-0 rounded-xl bg-white/10 p-3.5">

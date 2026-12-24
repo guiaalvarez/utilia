@@ -482,6 +482,11 @@ export function PdfPrivadoPage() {
           </p>
         </div>
 
+        <p className="text-center text-xs text-slate-600">
+          Limites por operação: até <strong>30 arquivos</strong> • <strong>50 MB</strong> por PDF (
+          <strong>25 MB</strong> por imagem) • <strong>100 MB</strong> no total
+        </p>
+
         {mode !== 'images' && (
           <div className="flex justify-end">
             <button

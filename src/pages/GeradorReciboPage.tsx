@@ -34,6 +34,7 @@ import {
   incrementReceiptNumber,
   loadReciboPrefs,
   saveReciboPrefs,
+  validatePixKey,
 } from '../utils/pdf/pixPayload';
 import { formatLongDatePT, generateReceiptPdf } from '../utils/pdf/reciboPdf';
 import { valorPorExtensoBRL } from '../utils/pdf/valorPorExtenso';
@@ -118,35 +119,58 @@ export function GeradorReciboPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedPix, setCopiedPix] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const markTouched = (field: string) =>
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
 
   const parsedValor = parseMoneyInput(valorStr);
-  const valorError = valorStr.includes('-')
+  const rawValorError = valorStr.includes('-')
     ? 'Valores negativos não são permitidos.'
     : parsedValor === null || parsedValor <= 0
       ? 'Informe um valor maior que zero.'
       : parsedValor > MAX_CURRENCY_VALUE
         ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
         : null;
-  const pagadorError = !pagadorNome.trim() ? 'Informe o nome ou razão social do pagador.' : null;
-  const emitenteError = !emitenteNome.trim() ? 'Informe o nome ou empresa emitente.' : null;
-  const pagadorDocError = validateOptionalCpfCnpj(pagadorDoc);
-  const emitenteDocError = validateOptionalCpfCnpj(emitenteDoc);
+  const rawPagadorError = !pagadorNome.trim() ? 'Informe o nome ou razão social do pagador.' : null;
+  const rawEmitenteError = !emitenteNome.trim() ? 'Informe o nome ou empresa emitente.' : null;
+  const rawPagadorDocError = validateOptionalCpfCnpj(pagadorDoc);
+  const rawEmitenteDocError = validateOptionalCpfCnpj(emitenteDoc);
+  const pixValidation = useMemo(
+    () => (includePixQr ? validatePixKey(pixKey) : null),
+    [includePixQr, pixKey],
+  );
+  const rawPixError = includePixQr && pixValidation && !pixValidation.valid ? pixValidation.error : null;
+
+  const valorError = submitAttempted || touched.valor ? rawValorError : null;
+  const pagadorError = submitAttempted || touched.pagadorNome ? rawPagadorError : null;
+  const emitenteError = submitAttempted || touched.emitenteNome ? rawEmitenteError : null;
+  const pagadorDocError = submitAttempted || touched.pagadorDoc ? rawPagadorDocError : null;
+  const emitenteDocError = submitAttempted || touched.emitenteDoc ? rawEmitenteDocError : null;
+  const pixKeyError = submitAttempted || touched.pixKey ? rawPixError : null;
+
   const canGenerate =
-    !valorError && !pagadorError && !emitenteError && !pagadorDocError && !emitenteDocError;
+    !rawValorError &&
+    !rawPagadorError &&
+    !rawEmitenteError &&
+    !rawPagadorDocError &&
+    !rawEmitenteDocError &&
+    !rawPixError;
 
   const valor = parsedValor ?? 0;
   const extenso = valorPorExtensoBRL(valor);
 
   const pixPayload = useMemo(() => {
-    if (!includePixQr || !pixKey.trim()) return '';
+    if (!includePixQr || !pixValidation?.valid) return '';
     return buildPixPayload({
-      pixKey,
+      pixKey: pixValidation.normalizedKey,
       merchantName: emitenteNome || 'RECEBEDOR',
       merchantCity: cidade || 'BRASIL',
       amount: valor > 0 ? valor : undefined,
       txid: numero || undefined,
     });
-  }, [includePixQr, pixKey, emitenteNome, cidade, valor, numero]);
+  }, [includePixQr, pixValidation, emitenteNome, cidade, valor, numero]);
 
   useEffect(() => {
     let active = true;
@@ -217,6 +241,11 @@ export function GeradorReciboPage() {
   };
 
   const handleDownloadPdf = async () => {
+    if (!canGenerate) {
+      setSubmitAttempted(true);
+      showToast('Preencha os campos obrigatórios destacados para gerar o PDF.');
+      return;
+    }
     setIsGenerating(true);
     try {
       await generateReceiptPdf({
@@ -336,7 +365,10 @@ export function GeradorReciboPage() {
                   <CurrencyInput
                     id="recibo-valor"
                     value={valorStr}
-                    onChange={setValorStr}
+                    onChange={(val) => {
+                      markTouched('valor');
+                      setValorStr(val);
+                    }}
                     error={valorError}
                     size="lg"
                   />
@@ -366,16 +398,22 @@ export function GeradorReciboPage() {
                     type="text"
                     value={pagadorNome}
                     aria-invalid={Boolean(pagadorError)}
-                    onChange={(e) => setPagadorNome(e.target.value)}
+                    onBlur={() => markTouched('pagadorNome')}
+                    onChange={(e) => {
+                      markTouched('pagadorNome');
+                      setPagadorNome(e.target.value);
+                    }}
                     placeholder="Nome ou razão social"
                     className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
                       pagadorError
-                        ? 'border-amber-400 bg-amber-50/30 focus:border-amber-500'
+                        ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
                         : 'border-slate-200 focus:border-emerald-500'
                     }`}
                   />
                   {pagadorError && (
-                    <p className="mt-1 text-xs font-medium text-amber-700">{pagadorError}</p>
+                    <p role="alert" className="mt-1 text-xs font-medium leading-snug text-rose-600">
+                      {pagadorError}
+                    </p>
                   )}
                 </div>
                 <div>
@@ -387,7 +425,11 @@ export function GeradorReciboPage() {
                     type="text"
                     value={pagadorDoc}
                     aria-invalid={Boolean(pagadorDocError)}
-                    onChange={(e) => setPagadorDoc(e.target.value)}
+                    onBlur={() => markTouched('pagadorDoc')}
+                    onChange={(e) => {
+                      markTouched('pagadorDoc');
+                      setPagadorDoc(e.target.value);
+                    }}
                     placeholder="000.000.000-00"
                     className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
                       pagadorDocError
@@ -396,7 +438,7 @@ export function GeradorReciboPage() {
                     }`}
                   />
                   {pagadorDocError && (
-                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                    <p role="alert" className="mt-1 text-xs font-medium leading-snug text-rose-600">
                       {pagadorDocError}
                     </p>
                   )}
@@ -486,16 +528,22 @@ export function GeradorReciboPage() {
                       type="text"
                       value={emitenteNome}
                       aria-invalid={Boolean(emitenteError)}
-                      onChange={(e) => setEmitenteNome(e.target.value)}
+                      onBlur={() => markTouched('emitenteNome')}
+                      onChange={(e) => {
+                        markTouched('emitenteNome');
+                        setEmitenteNome(e.target.value);
+                      }}
                       placeholder="Seu nome ou empresa"
                       className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
                         emitenteError
-                          ? 'border-amber-400 bg-amber-50/30 focus:border-amber-500'
+                          ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
                           : 'border-slate-200 focus:border-emerald-500'
                       }`}
                     />
                     {emitenteError && (
-                      <p className="mt-1 text-xs font-medium text-amber-700">{emitenteError}</p>
+                      <p role="alert" className="mt-1 text-xs font-medium leading-snug text-rose-600">
+                        {emitenteError}
+                      </p>
                     )}
                   </div>
                   <div>
@@ -507,7 +555,11 @@ export function GeradorReciboPage() {
                       type="text"
                       value={emitenteDoc}
                       aria-invalid={Boolean(emitenteDocError)}
-                      onChange={(e) => setEmitenteDoc(e.target.value)}
+                      onBlur={() => markTouched('emitenteDoc')}
+                      onChange={(e) => {
+                        markTouched('emitenteDoc');
+                        setEmitenteDoc(e.target.value);
+                      }}
                       placeholder="00.000.000/0001-00"
                       className={`mt-1.5 w-full rounded-xl border px-3.5 py-2 text-sm text-slate-900 focus:outline-none ${
                         emitenteDocError
@@ -516,7 +568,7 @@ export function GeradorReciboPage() {
                       }`}
                     />
                     {emitenteDocError && (
-                      <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                      <p role="alert" className="mt-1 text-xs font-medium leading-snug text-rose-600">
                         {emitenteDocError}
                       </p>
                     )}
@@ -554,16 +606,38 @@ export function GeradorReciboPage() {
                   <div className="space-y-2 pt-1">
                     <div>
                       <label htmlFor="recibo-pix-key" className="block text-xs font-semibold text-slate-700">
-                        Chave Pix do recebedor (CPF, CNPJ, e-mail, celular ou aleatória)
+                        Chave Pix do recebedor (CPF, CNPJ, e-mail, celular ou aleatória) *
                       </label>
                       <input
                         id="recibo-pix-key"
                         type="text"
                         value={pixKey}
-                        onChange={(e) => setPixKey(e.target.value)}
-                        placeholder="Ex.: financeiro@empresa.com.br ou 11999990000"
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                        aria-invalid={Boolean(pixKeyError)}
+                        onBlur={() => markTouched('pixKey')}
+                        onChange={(e) => {
+                          markTouched('pixKey');
+                          setPixKey(e.target.value);
+                        }}
+                        placeholder="Ex.: financeiro@empresa.com.br ou +5511999990000"
+                        className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
+                          pixKeyError
+                            ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                            : 'border-slate-200 bg-white focus:border-emerald-500'
+                        }`}
                       />
+                      {pixKeyError ? (
+                        <p role="alert" className="mt-1 text-xs font-medium leading-snug text-rose-600">
+                          {pixKeyError}
+                        </p>
+                      ) : pixValidation?.valid ? (
+                        <p className="mt-1 text-xs font-medium text-emerald-700">
+                          Chave válida detectada: {pixValidation.keyType}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-xs text-slate-600">
+                          Informe a chave para gerar o QR Code e o código Pix Copia e Cola.
+                        </p>
+                      )}
                     </div>
                     {documentMode === 'recibo' && (
                       <p className="text-[11px] text-slate-600">
@@ -742,7 +816,7 @@ export function GeradorReciboPage() {
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
-                  disabled={isGenerating || !canGenerate}
+                  disabled={isGenerating}
                   className="flex flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Download className="h-5 w-5" />
@@ -773,9 +847,9 @@ export function GeradorReciboPage() {
                   )}
                 </button>
               </div>
-              {!canGenerate && (
-                <p className="text-center text-xs font-medium text-slate-600">
-                  Preencha o nome do pagador, o nome do emitente e corrija eventuais CPFs/CNPJs inválidos (ou clique em &ldquo;Exemplo&rdquo;) para gerar o PDF.
+              {submitAttempted && !canGenerate && (
+                <p role="alert" className="text-center text-xs font-medium leading-relaxed text-rose-700">
+                  Revise os campos obrigatórios destacados acima (pagador, emitente, valor e chave Pix válida) ou clique em &ldquo;Exemplo&rdquo; para preencher automaticamente.
                 </p>
               )}
             </div>

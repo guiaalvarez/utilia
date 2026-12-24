@@ -322,6 +322,11 @@ export function XmlNfePage() {
           )}
         </div>
 
+        <p className="mt-2.5 text-center text-xs text-slate-600">
+          Limites por lote: até <strong>200 XMLs</strong> • <strong>5 MB</strong> por XML •{' '}
+          <strong>25 MB</strong> por .zip (<strong>40 MB</strong> descompactados)
+        </p>
+
         {!hasData && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-slate-500">

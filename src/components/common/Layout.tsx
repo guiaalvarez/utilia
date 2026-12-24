@@ -299,9 +299,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-600 sm:flex-row">
-            <span>
-              © {year} {SITE_MAINTAINER}. Todos os direitos reservados.
-            </span>
+            <span>{`© ${year} ${SITE_MAINTAINER}. Todos os direitos reservados.`}</span>
             <div className="flex items-center gap-4">
               <Link to="/metodologia" className="hover:text-slate-900 hover:underline">
                 Metodologia

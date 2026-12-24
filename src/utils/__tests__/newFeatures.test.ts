@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Transaction } from '../../types/transaction';
-import { applyUserRulesToTransactions, createUserRule } from '../extrato/userRules';
+import { applyUserRulesToTransactions, createUserRule, updateUserRule } from '../extrato/userRules';
 import { aggregateNfeByCfop, aggregateNfeBySupplier, describeCfop } from '../nfe/nfeExporter';
 import { getSampleNfeInvoices } from '../nfe/sampleNfe';
 import {
   buildPixPayload,
   computeCrc16Ccitt,
   incrementReceiptNumber,
+  validatePixKey,
 } from '../pdf/pixPayload';
 import { calculateVacationSchedule } from '../tributario/feriasSchedule';
 import {
@@ -65,10 +66,25 @@ describe('LimpaExtrato — Regras personalizadas do usuário', () => {
     expect(updatedCount).toBe(1);
     expect(transactions[0].category).toBe('Moradia e Contas');
     expect(transactions[1].category).toBe('Mercado');
+
+    const edited = updateUserRule(rules, rules[0].id, 'Joao Silva', 'Educação');
+    expect(edited).toHaveLength(1);
+    expect(edited[0].category).toBe('Educação');
   });
 });
 
 describe('Recibo — BR Code Pix (EMVCo) e numeração sequencial', () => {
+  it('rejeita chaves Pix vazias ou inválidas e aceita os 5 formatos oficiais', () => {
+    expect(validatePixKey('').valid).toBe(false);
+    expect(validatePixKey('xyz').valid).toBe(false);
+    expect(buildPixPayload({ pixKey: 'xyz', merchantName: 'Teste', merchantCity: 'SP' })).toBe('');
+
+    expect(validatePixKey('financeiro@empresa.com.br').keyType).toBe('E-mail');
+    expect(validatePixKey('550e8400-e29b-41d4-a716-446655440000').keyType).toBe('Aleatória (EVP)');
+    expect(validatePixKey('11.222.333/0001-81').keyType).toBe('CNPJ');
+    expect(validatePixKey('(11) 99999-0000').normalizedKey).toBe('+5511999990000');
+  });
+
   it('gera payload Pix válido com GUI oficial e CRC16 válido', () => {
     const payload = buildPixPayload({
       pixKey: 'financeiro@empresa.com.br',
@@ -131,6 +147,19 @@ describe('Juros Compostos — IR regressivo, inflação e meta inversa', () => {
     expect(goal.alreadyReachedByInitial).toBe(false);
     expect(goal.requiredMonthly).toBeGreaterThan(1500);
     expect(Math.abs(goal.projection.finalAmount - 500000)).toBeLessThan(5);
+
+    const netGoal = calculateInverseMonthlyGoal({
+      targetAmount: 500000,
+      initialAmount: 10000,
+      interestRate: 12,
+      ratePeriod: 'anual',
+      duration: 10,
+      durationUnit: 'anos',
+      applyFixedIncomeIr: true,
+    });
+    expect(netGoal.requiredMonthly).toBeGreaterThan(goal.requiredMonthly);
+    expect(Math.abs(netGoal.projection.netFinalAmount - 500000)).toBeLessThan(5);
+    expect(netGoal.projection.netInterestSharePercent).toBeLessThan(netGoal.projection.interestSharePercent);
   });
 });
 

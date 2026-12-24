@@ -1,99 +1,194 @@
 import { Analytics } from '@vercel/analytics/react';
-import { Suspense, lazy, useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Component, ComponentType, ReactNode, Suspense, lazy, useEffect } from 'react';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
+import { ContatoPage } from './pages/ContatoPage';
 import { HomePage } from './pages/HomePage';
+import { MetodologiaPage } from './pages/MetodologiaPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { PrivacidadePage } from './pages/PrivacidadePage';
+import { SobrePage } from './pages/SobrePage';
+import { TermosPage } from './pages/TermosPage';
 
-const LimpaExtratoPage = lazy(() =>
+const CHUNK_RELOAD_KEY = 'utilia_chunk_reload_at';
+
+function lazyWithRetry<T extends ComponentType<unknown>>(
+  importer: () => Promise<{ default: T }>,
+) {
+  return lazy(async () => {
+    try {
+      return await importer();
+    } catch (err) {
+      // Se um novo deploy invalidou chunks antigos em cache, recarrega uma única vez
+      if (typeof window !== 'undefined') {
+        try {
+          const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? '0');
+          if (Date.now() - last > 15_000) {
+            window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+            window.location.reload();
+            return new Promise<{ default: T }>(() => {});
+          }
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
+      }
+      throw err;
+    }
+  });
+}
+
+const LimpaExtratoPage = lazyWithRetry(() =>
   import('./pages/LimpaExtratoPage').then((m) => ({ default: m.LimpaExtratoPage })),
 );
-const XmlNfePage = lazy(() =>
+const XmlNfePage = lazyWithRetry(() =>
   import('./pages/XmlNfePage').then((m) => ({ default: m.XmlNfePage })),
 );
-const ReformaTributariaPage = lazy(() =>
+const ReformaTributariaPage = lazyWithRetry(() =>
   import('./pages/ReformaTributariaPage').then((m) => ({ default: m.ReformaTributariaPage })),
 );
-const CltVsPjPage = lazy(() =>
+const CltVsPjPage = lazyWithRetry(() =>
   import('./pages/CltVsPjPage').then((m) => ({ default: m.CltVsPjPage })),
 );
-const RescisaoCltPage = lazy(() =>
+const RescisaoCltPage = lazyWithRetry(() =>
   import('./pages/RescisaoCltPage').then((m) => ({ default: m.RescisaoCltPage })),
 );
-const FeriasCltPage = lazy(() =>
+const FeriasCltPage = lazyWithRetry(() =>
   import('./pages/FeriasCltPage').then((m) => ({ default: m.FeriasCltPage })),
 );
-const DecimoTerceiroPage = lazy(() =>
+const DecimoTerceiroPage = lazyWithRetry(() =>
   import('./pages/DecimoTerceiroPage').then((m) => ({ default: m.DecimoTerceiroPage })),
 );
-const JurosCompostosPage = lazy(() =>
+const JurosCompostosPage = lazyWithRetry(() =>
   import('./pages/JurosCompostosPage').then((m) => ({ default: m.JurosCompostosPage })),
 );
-const PdfPrivadoPage = lazy(() =>
+const PdfPrivadoPage = lazyWithRetry(() =>
   import('./pages/PdfPrivadoPage').then((m) => ({ default: m.PdfPrivadoPage })),
 );
-const GeradorReciboPage = lazy(() =>
+const GeradorReciboPage = lazyWithRetry(() =>
   import('./pages/GeradorReciboPage').then((m) => ({ default: m.GeradorReciboPage })),
 );
-const SobrePage = lazy(() =>
-  import('./pages/SobrePage').then((m) => ({ default: m.SobrePage })),
-);
-const MetodologiaPage = lazy(() =>
-  import('./pages/MetodologiaPage').then((m) => ({ default: m.MetodologiaPage })),
-);
-const PrivacidadePage = lazy(() =>
-  import('./pages/PrivacidadePage').then((m) => ({ default: m.PrivacidadePage })),
-);
-const TermosPage = lazy(() =>
-  import('./pages/TermosPage').then((m) => ({ default: m.TermosPage })),
-);
-const ContatoPage = lazy(() =>
-  import('./pages/ContatoPage').then((m) => ({ default: m.ContatoPage })),
-);
-const NotFoundPage = lazy(() =>
-  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
-);
+
+interface RouteErrorBoundaryProps {
+  resetKey: string;
+  children: ReactNode;
+}
+
+interface RouteErrorBoundaryState {
+  hasError: boolean;
+}
+
+class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
+  state: RouteErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): RouteErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: RouteErrorBoundaryProps) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto my-12 max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+          <h1 className="text-lg font-bold text-slate-900">
+            Não foi possível carregar esta página
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Uma atualização recente do site pode ter alterado os arquivos em cache do navegador.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              Recarregar página
+            </button>
+            <Link
+              to="/"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Voltar ao início
+            </Link>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname]);
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView();
+        return;
+      }
+    }
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname, hash]);
+
   return null;
 }
 
 function PageFallback() {
   return (
-    <div className="mx-auto max-w-4xl py-16 text-center text-sm text-slate-600" role="status">
-      Carregando ferramenta...
+    <div
+      className="mx-auto flex max-w-4xl flex-col items-center justify-center py-20 text-center"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-600" />
+      <p className="mt-3 text-sm font-medium text-slate-600">Carregando página...</p>
     </div>
   );
 }
 
 export default function App() {
+  const location = useLocation();
+
   return (
     <Layout>
       <ScrollToTop />
-      <Suspense fallback={<PageFallback />}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/ferramentas/limpa-extrato" element={<LimpaExtratoPage />} />
-          <Route path="/ferramentas/reforma-tributaria" element={<ReformaTributariaPage />} />
-          <Route path="/ferramentas/xml-nfe-excel" element={<XmlNfePage />} />
-          <Route path="/ferramentas/clt-vs-pj" element={<CltVsPjPage />} />
-          <Route path="/ferramentas/rescisao-clt" element={<RescisaoCltPage />} />
-          <Route path="/ferramentas/ferias-clt" element={<FeriasCltPage />} />
-          <Route path="/ferramentas/decimo-terceiro" element={<DecimoTerceiroPage />} />
-          <Route path="/ferramentas/juros-compostos" element={<JurosCompostosPage />} />
-          <Route path="/ferramentas/pdf-privado" element={<PdfPrivadoPage />} />
-          <Route path="/ferramentas/gerador-recibo-pdf" element={<GeradorReciboPage />} />
-          <Route path="/sobre" element={<SobrePage />} />
-          <Route path="/metodologia" element={<MetodologiaPage />} />
-          <Route path="/privacidade" element={<PrivacidadePage />} />
-          <Route path="/termos" element={<TermosPage />} />
-          <Route path="/contato" element={<ContatoPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
+      <RouteErrorBoundary resetKey={location.pathname}>
+        <Suspense key={location.pathname} fallback={<PageFallback />}>
+          <Routes location={location}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/ferramentas/limpa-extrato" element={<LimpaExtratoPage />} />
+            <Route path="/ferramentas/reforma-tributaria" element={<ReformaTributariaPage />} />
+            <Route path="/ferramentas/xml-nfe-excel" element={<XmlNfePage />} />
+            <Route path="/ferramentas/clt-vs-pj" element={<CltVsPjPage />} />
+            <Route path="/ferramentas/rescisao-clt" element={<RescisaoCltPage />} />
+            <Route path="/ferramentas/ferias-clt" element={<FeriasCltPage />} />
+            <Route path="/ferramentas/decimo-terceiro" element={<DecimoTerceiroPage />} />
+            <Route path="/ferramentas/juros-compostos" element={<JurosCompostosPage />} />
+            <Route path="/ferramentas/pdf-privado" element={<PdfPrivadoPage />} />
+            <Route path="/ferramentas/gerador-recibo-pdf" element={<GeradorReciboPage />} />
+            <Route path="/sobre" element={<SobrePage />} />
+            <Route path="/metodologia" element={<MetodologiaPage />} />
+            <Route path="/privacidade" element={<PrivacidadePage />} />
+            <Route path="/termos" element={<TermosPage />} />
+            <Route path="/contato" element={<ContatoPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
       <Analytics />
     </Layout>
   );

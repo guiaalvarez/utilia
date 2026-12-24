@@ -36,6 +36,7 @@ export interface JurosCompostosResult {
   inflationAnnualPercent: number;
   realFinalAmount: number;
   interestSharePercent: number;
+  netInterestSharePercent: number;
   estimatedMonthlyPassiveIncome: number;
   evolution: JurosEvolutionPoint[];
 }
@@ -136,6 +137,8 @@ export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompos
   const realFinalAmount = round2(netFinalAmount / inflationFactor);
 
   const interestSharePercent = finalAmount > 0 ? round2((totalInterest / finalAmount) * 100) : 0;
+  const netInterestSharePercent =
+    netFinalAmount > 0 ? round2((netTotalInterest / netFinalAmount) * 100) : 0;
   const baseForIncome = input.applyFixedIncomeIr ? netFinalAmount : finalAmount;
   const estimatedMonthlyPassiveIncome = round2(baseForIncome * monthlyRate);
 
@@ -153,6 +156,7 @@ export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompos
     inflationAnnualPercent,
     realFinalAmount,
     interestSharePercent,
+    netInterestSharePercent,
     estimatedMonthlyPassiveIncome,
     evolution,
   };
@@ -160,6 +164,7 @@ export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompos
 
 /**
  * Meta Inversa: calcula o aporte mensal necessário para atingir targetAmount no prazo informado.
+ * Quando applyFixedIncomeIr está ativo, resolve a meta já LÍQUIDA após IR regressivo no resgate.
  */
 export function calculateInverseMonthlyGoal(input: InverseGoalInput): InverseGoalResult {
   const target = Math.max(0, input.targetAmount);
@@ -176,18 +181,26 @@ export function calculateInverseMonthlyGoal(input: InverseGoalInput): InverseGoa
       ? Math.pow(1 + ratePct / 100, 1 / 12) - 1
       : ratePct / 100;
 
-  const fvInitial = initial * Math.pow(1 + monthlyRate, totalMonths);
+  const irRate = input.applyFixedIncomeIr ? getFixedIncomeIrRatePercent(totalMonths) / 100 : 0;
+  const keepFactor = 1 - irRate;
+
+  const growthFactor = Math.pow(1 + monthlyRate, totalMonths);
+  const annuityFactor =
+    monthlyRate === 0 ? totalMonths : (growthFactor - 1) / monthlyRate;
+
+  // Valor líquido do capital inicial (principal + rendimento líquido de IR)
+  const netFvInitial = initial * ((1 - keepFactor) + keepFactor * growthFactor);
+  // Contribuição líquida por R$ 1 de aporte mensal (principal + rendimento líquido de IR)
+  const netAnnuityFactor = totalMonths * (1 - keepFactor) + keepFactor * annuityFactor;
+
   let requiredMonthly = 0;
   let alreadyReachedByInitial = false;
 
-  if (fvInitial >= target) {
+  if (netFvInitial >= target) {
     alreadyReachedByInitial = true;
     requiredMonthly = 0;
-  } else if (monthlyRate === 0) {
-    requiredMonthly = round2((target - initial) / totalMonths);
   } else {
-    const annuityFactor = (Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate;
-    requiredMonthly = round2(Math.max(0, (target - fvInitial) / annuityFactor));
+    requiredMonthly = round2(Math.max(0, (target - netFvInitial) / Math.max(1e-9, netAnnuityFactor)));
   }
 
   const projection = calculateJurosCompostos({

@@ -154,6 +154,11 @@ export function HeroDropzone({
           )}
         </div>
 
+        <p className="mt-2.5 text-center text-xs text-slate-600">
+          Limites por lote: até <strong>20 extratos</strong> • <strong>15 MB</strong> por arquivo •{' '}
+          <strong>30 MB</strong> no total
+        </p>
+
         {!hasFiles && (
           <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-500">
