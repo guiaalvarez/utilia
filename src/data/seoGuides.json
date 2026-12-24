@@ -1105,7 +1105,7 @@
               ]
             ]
           },
-          "callout": "**Coerência com a auditoria fiscal:** como a NF #12904 traz `<cStat>101</cStat>`, ela fica fora dos totais por padrão (mantendo apenas o CFOP `5102` com **R$ 4.290,00** líquidos). Se você ativar manualmente *Incluir canceladas* na ferramenta para conferência histórica, o lote completo exibe os dois CFOPs (2 NFs / 4 itens = R$ 5.418,70 líquidos). **Atenção ao de-para na entrada:** no XML do fornecedor, o CFOP reflete quem emitiu (`5102`/`6102`); na escrituração da compra, converta para entrada (`1102`/`2102` ou `1556`/`2556`)."
+          "callout": "**Coerência com a auditoria fiscal e reconciliação do frete:** como a NF #12904 traz `<cStat>101</cStat>`, ela fica fora dos totais por padrão (mantendo apenas o CFOP `5102` com **R$ 4.290,00** líquidos nos produtos: R$ 4.470,00 brutos − R$ 180,00 de desconto). Somando o frete destacado na nota (**R$ 45,00**), fecha exatamente o valor total `vNF` da NF #48210: **R$ 4.290,00 + R$ 45,00 = R$ 4.335,00**. Se você ativar manualmente *Incluir canceladas* na ferramenta para conferência histórica, o lote completo exibe os dois CFOPs (2 NFs / 4 itens = R$ 5.418,70 líquidos em produtos). **Atenção ao de-para na entrada:** no XML do fornecedor, o CFOP reflete quem emitiu (`5102`/`6102`); na escrituração da compra, converta para entrada (`1102`/`2102` ou `1556`/`2556`)."
         },
         {
           "heading": "Códigos CFOP mais frequentes no dia a dia empresarial",

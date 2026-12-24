@@ -1081,9 +1081,35 @@ export function XmlNfePage() {
                       Relatório de Inconsistências Fiscais ({filteredAnalysis.issues.length})
                     </h3>
                     {filteredAnalysis.issues.length === 0 ? (
-                      <p className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs font-medium text-emerald-900">
-                        Nenhuma inconsistência detectada (sem notas canceladas, duplicidades de número/série ou divergências de soma de itens/vProd).
-                      </p>
+                      batchAnalysis.issues.length > 0 ? (
+                        <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+                          <p className="font-semibold">
+                            Nenhuma inconsistência nas notas visíveis pelo filtro atual — mas existem{' '}
+                            {batchAnalysis.issues.length}{' '}
+                            {batchAnalysis.issues.length === 1 ? 'alerta' : 'alertas'} no lote completo
+                            {batchAnalysis.cancelledCount > 0
+                              ? ` (incluindo ${batchAnalysis.cancelledCount} ${batchAnalysis.cancelledCount === 1 ? 'nota cancelada' : 'notas canceladas'} oculta pelo filtro)`
+                              : ''}
+                            .
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearch('');
+                              setCfopFilter('Todos');
+                              setNcmFilter('Todos');
+                              setCstFilter('Todos');
+                            }}
+                            className="mt-1.5 cursor-pointer font-bold text-amber-950 underline hover:text-emerald-800"
+                          >
+                            Limpar filtros para ver toda a auditoria
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs font-medium text-emerald-900">
+                          Nenhuma inconsistência detectada no lote (sem notas canceladas, duplicidades de número/série ou divergências de soma de itens/vProd).
+                        </p>
+                      )
                     ) : (
                       <ul className="mt-2 space-y-2">
                         {filteredAnalysis.issues.map((issue) => (

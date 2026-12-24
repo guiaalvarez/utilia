@@ -16,7 +16,7 @@ export type ToolId =
 export type ToolCategory =
   | 'Reforma 2027'
   | 'Planilhas & Notas'
-  | 'Tributário & Renda'
+  | 'Trabalhista & Renda'
   | 'Documentos PDF';
 
 export interface ToolFaqItem {
@@ -63,14 +63,14 @@ export const TOOL_CATEGORIES: Array<'Todas' | ToolCategory> = [
   'Todas',
   'Reforma 2027',
   'Planilhas & Notas',
-  'Tributário & Renda',
+  'Trabalhista & Renda',
   'Documentos PDF',
 ];
 
 export const TOOL_CATEGORY_LIST: ToolCategory[] = [
   'Reforma 2027',
   'Planilhas & Notas',
-  'Tributário & Renda',
+  'Trabalhista & Renda',
   'Documentos PDF',
 ];
 

@@ -194,14 +194,14 @@ export function ReformaTributariaPage() {
   const [currentRegime, setCurrentRegime] = useState<CurrentTaxRegime>('presumido-servicos');
   const [subnationalRateStr, setSubnationalRateStr] = useState('5');
 
-  // Modo 2: Simples Nacional Híbrido
-  const [simplesRevenue, setSimplesRevenue] = useState('25000,00');
+  // Modo 2: Simples Nacional Híbrido (inicia sincronizado com o mesmo faturamento/compras da aba Transição)
+  const [simplesRevenue, setSimplesRevenue] = useState('50000,00');
   const [simplesRbt12Mode, setSimplesRbt12Mode] = useState<SimplesRbt12Mode>('estimado-mensal');
-  const [simplesRbt12ManualStr, setSimplesRbt12ManualStr] = useState('300000,00');
-  const [simplesRbaManualStr, setSimplesRbaManualStr] = useState('300000,00');
+  const [simplesRbt12ManualStr, setSimplesRbt12ManualStr] = useState('600000,00');
+  const [simplesRbaManualStr, setSimplesRbaManualStr] = useState('600000,00');
   const [simplesPrevYearSublimit, setSimplesPrevYearSublimit] = useState(false);
   const [simplesHorizon, setSimplesHorizon] = useState<SimplesAnalysisHorizon>('ano-corrente');
-  const [simplesPurchases, setSimplesPurchases] = useState('5000,00');
+  const [simplesPurchases, setSimplesPurchases] = useState('10000,00');
   const [simplesAnexo, setSimplesAnexo] = useState<SimplesAnexoReforma>('anexo3');
   const [simplesPeriod, setSimplesPeriod] = useState<SimplesTablePeriod>('2026');
   const [simplesExternalSubRateStr, setSimplesExternalSubRateStr] = useState('');
@@ -270,6 +270,12 @@ export function ReformaTributariaPage() {
     setCreditablePurchases(preset.purchases);
     setSimplesRevenue(preset.revenue);
     setSimplesPurchases(preset.purchases);
+    const presetRevNum = parseMoneyInput(preset.revenue);
+    if (presetRevNum !== null) {
+      const annualFormatted = (presetRevNum * 12).toFixed(2).replace('.', ',');
+      setSimplesRbt12ManualStr(annualFormatted);
+      setSimplesRbaManualStr(annualFormatted);
+    }
     if (preset.mode === 'transicao') {
       if (preset.regime) setCurrentRegime(preset.regime);
       if (preset.subRate) setSubnationalRateStr(preset.subRate);
@@ -814,6 +820,7 @@ export function ReformaTributariaPage() {
                     value={monthlyRevenue}
                     onChange={(v) => {
                       setMonthlyRevenue(v);
+                      setSimplesRevenue(v);
                       setActivePresetId(null);
                     }}
                     error={revenueError}
@@ -830,6 +837,7 @@ export function ReformaTributariaPage() {
                     value={creditablePurchases}
                     onChange={(v) => {
                       setCreditablePurchases(v);
+                      setSimplesPurchases(v);
                       setActivePresetId(null);
                     }}
                     error={purchasesError}
@@ -1166,7 +1174,7 @@ export function ReformaTributariaPage() {
                         type="button"
                         disabled={isExporting}
                         onClick={handleExportExcel}
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 sm:flex-none"
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 sm:flex-none"
                       >
                         <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
                         Baixar Excel (.xlsx)
@@ -1175,7 +1183,7 @@ export function ReformaTributariaPage() {
                         type="button"
                         disabled={isExporting}
                         onClick={handleExportPdf}
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50 sm:flex-none"
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-400 sm:flex-none"
                       >
                         <FileText className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                         Relatório PDF
@@ -1617,7 +1625,10 @@ export function ReformaTributariaPage() {
                   <CurrencyInput
                     id="simp-rev"
                     value={simplesRevenue}
-                    onChange={setSimplesRevenue}
+                    onChange={(v) => {
+                      setSimplesRevenue(v);
+                      setMonthlyRevenue(v);
+                    }}
                     error={simplesRevError}
                     size="lg"
                   />
@@ -1835,7 +1846,10 @@ export function ReformaTributariaPage() {
                   <CurrencyInput
                     id="simp-purch"
                     value={simplesPurchases}
-                    onChange={setSimplesPurchases}
+                    onChange={(v) => {
+                      setSimplesPurchases(v);
+                      setCreditablePurchases(v);
+                    }}
                     error={simplesPurchError}
                   />
                 </div>
@@ -2258,7 +2272,7 @@ export function ReformaTributariaPage() {
                         type="button"
                         disabled={isExporting}
                         onClick={handleExportExcel}
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 sm:flex-none"
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 sm:flex-none"
                       >
                         <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
                         Baixar Excel (.xlsx)
@@ -2267,7 +2281,7 @@ export function ReformaTributariaPage() {
                         type="button"
                         disabled={isExporting}
                         onClick={handleExportPdf}
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50 sm:flex-none"
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-400 sm:flex-none"
                       >
                         <FileText className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                         Relatório PDF

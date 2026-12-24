@@ -284,9 +284,19 @@ export function TrabalhistaCompletaWidget() {
           </div>
         </div>
       ) : (
-        <p className="mt-4 text-sm text-slate-600">
-          Informe um salário bruto maior que zero para ver todas as estimativas trabalhistas integradas.
-        </p>
+        <div
+          role="alert"
+          className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs font-medium text-amber-950"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <span>
+            {salaryError
+              ? salaryError
+              : depsError
+                ? `${depsError} Corrija o campo Dependentes para calcular o IRRF integrado.`
+                : 'Preencha os campos destacados para ver todas as estimativas trabalhistas integradas.'}
+          </span>
+        </div>
       )}
     </section>
   );

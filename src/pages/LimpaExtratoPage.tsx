@@ -455,7 +455,7 @@ export function LimpaExtratoPage() {
                     <button
                       type="submit"
                       disabled={!rulePattern.trim()}
-                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       {editingRuleId ? 'Atualizar' : 'Salvar regra'}

@@ -81,7 +81,7 @@ export function RescisaoCltPage() {
   const resultCardRef = useRef<HTMLDivElement>(null);
   const [grossSalary, setGrossSalary] = useState('5200,00');
   const [admissionDate, setAdmissionDate] = useState('2023-03-10');
-  const [dismissalDate, setDismissalDate] = useState('2026-12-22');
+  const [dismissalDate, setDismissalDate] = useState('2026-10-15');
   const [reason, setReason] = useState<RescisaoReason>('sem-justa-causa');
   const [noticeType, setNoticeType] = useState<NoticeType>('indenizado');
   const [expiredVacations, setExpiredVacations] = useState<0 | 1 | 2>(0);
@@ -99,10 +99,29 @@ export function RescisaoCltPage() {
   const parsedGross = parseMoneyInput(grossSalary);
   const parsedFgtsAvailable = fgtsAvailable.trim() !== '' ? parseMoneyInput(fgtsAvailable) : undefined;
   const parsedFgtsFineBase = fgtsFineBase.trim() !== '' ? parseMoneyInput(fgtsFineBase) : undefined;
-  const grossError =
-    parsedGross === null || parsedGross <= 0
+  const grossError = grossSalary.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedGross === null || parsedGross <= 0
       ? 'Informe o último salário bruto maior que zero.'
       : null;
+
+  const parsedDepsNum = dependents.trim() === '' ? 0 : Number(dependents);
+  const depsError =
+    !Number.isFinite(parsedDepsNum) ||
+    !Number.isInteger(parsedDepsNum) ||
+    parsedDepsNum < 0 ||
+    parsedDepsNum > 15
+      ? 'Informe entre 0 e 15 dependentes.'
+      : null;
+
+  // Em desligamentos a partir de 20/dez, a 2ª parcela do 13º normalmente já foi paga (Lei nº 4.749/1965)
+  const isDismissalAfterDec20 = (() => {
+    const m = dismissalDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    return Number(m[2]) === 12 && Number(m[3]) >= 20;
+  })();
+  const showLateDec13thWarning =
+    isDismissalAfterDec20 && !alreadyReceived13th && reason !== 'justa-causa';
 
   const result = useMemo(
     () =>
@@ -118,7 +137,7 @@ export function RescisaoCltPage() {
         fgtsFineBaseBalance: parsedFgtsFineBase ?? undefined,
         hadPriorFgtsWithdrawals,
         fgtsModality,
-        dependents: Math.floor(parseNumber(dependents)),
+        dependents: depsError ? 0 : parsedDepsNum,
         applyIr2026Exemption: applyIr2026,
         alreadyReceivedYearThirteenth: alreadyReceived13th,
       }),
@@ -133,13 +152,14 @@ export function RescisaoCltPage() {
       parsedFgtsFineBase,
       hadPriorFgtsWithdrawals,
       fgtsModality,
-      dependents,
+      parsedDepsNum,
+      depsError,
       applyIr2026,
       alreadyReceived13th,
     ],
   );
 
-  const hasFormBlockingError = Boolean(grossError || !result.isValidDates);
+  const hasFormBlockingError = Boolean(grossError || depsError || !result.isValidDates);
 
   useCalculationTracker(
     'rescisao-clt',
@@ -227,7 +247,7 @@ export function RescisaoCltPage() {
   return (
     <div>
       <ToolHeader
-        category="Tributário & Renda"
+        category="Trabalhista & Renda"
         title="Calculadora de"
         highlight="Rescisão CLT"
         description="Simule todas as verbas rescisórias (saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF, multa do FGTS e seguro-desemprego)."
@@ -385,17 +405,17 @@ export function RescisaoCltPage() {
                     min="0"
                     max="15"
                     value={dependents}
-                    aria-invalid={Number(dependents) < 0 || Number(dependents) > 15}
+                    aria-invalid={Boolean(depsError)}
                     onChange={(e) => setDependents(e.target.value)}
                     className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
-                      Number(dependents) < 0 || Number(dependents) > 15
+                      depsError
                         ? 'border-rose-400 bg-rose-50/40'
                         : 'border-slate-200'
                     }`}
                   />
-                  {(Number(dependents) < 0 || Number(dependents) > 15) && (
+                  {depsError && (
                     <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
-                      Informe entre 0 e 15 dependentes.
+                      {depsError}
                     </p>
                   )}
                 </div>
@@ -499,6 +519,26 @@ export function RescisaoCltPage() {
                   Já recebi o 13º salário deste ano
                 </label>
 
+                {showLateDec13thWarning && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-950"
+                  >
+                    <p>
+                      <strong>Atenção (demissão após 20/dez):</strong> pela Lei nº 4.749/1965, a 2ª
+                      parcela do 13º costuma ser paga até 20/12. Se você já recebeu o 13º deste ano,
+                      marque a opção acima para não somá-lo em duplicidade no TRCT.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setAlreadyReceived13th(true)}
+                      className="mt-1.5 cursor-pointer font-bold text-amber-950 underline hover:text-emerald-800"
+                    >
+                      Marcar 13º como já recebido →
+                    </button>
+                  </div>
+                )}
+
                 <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
                   <input
                     type="checkbox"
@@ -562,15 +602,22 @@ export function RescisaoCltPage() {
                 <div className="py-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
                     <ShieldAlert className="h-3.5 w-3.5" />
-                    {grossError ? 'Aguardando salário bruto' : 'Verifique as datas informadas'}
+                    {grossError
+                      ? 'Aguardando salário bruto'
+                      : depsError
+                        ? 'Corrija os dependentes'
+                        : 'Verifique as datas informadas'}
                   </span>
                   <p className="mt-2.5 text-lg font-bold text-white">
                     {grossError
                       ? 'Informe o último salário bruto para calcular a rescisão'
-                      : 'Corrija as datas de admissão e demissão para ver o cálculo'}
+                      : depsError
+                        ? 'Informe entre 0 e 15 dependentes para calcular o IRRF'
+                        : 'Corrija as datas de admissão e demissão para ver o cálculo'}
                   </p>
                   <p className="mt-1 text-xs text-slate-300">
                     {grossError ??
+                      depsError ??
                       result.dateValidation.admissionError ??
                       result.dateValidation.dismissalError ??
                       'Preencha datas válidas para calcular as verbas rescisórias.'}
@@ -783,7 +830,15 @@ export function RescisaoCltPage() {
 
                 {(result.isFgtsAvailableEstimated || result.isFgtsFineBaseEstimated) && (
                   <p className="text-[11px] leading-relaxed text-slate-500">
-                    <strong>Estimativa automática:</strong> {result.fgtsEstimateBreakdown.priorMonthsCounted} meses anteriores ({formatBRL(result.fgtsEstimateBreakdown.monthlyDeposits)}) + {result.fgtsEstimateBreakdown.priorThirteenthAvos}/12 de 13º anteriores ({formatBRL(result.fgtsEstimateBreakdown.thirteenthDeposits)}) + depósito rescisório ({formatBRL(result.fgtsEstimateBreakdown.rescisoryDeposit)}). Pressupõe salário constante e não inclui rendimentos TR/lucros ou alterações salariais.
+                    <strong>Estimativa automática:</strong>{' '}
+                    {result.fgtsEstimateBreakdown.priorMonthsCounted.toLocaleString('pt-BR', {
+                      maximumFractionDigits: 2,
+                    })}{' '}
+                    meses anteriores ({formatBRL(result.fgtsEstimateBreakdown.monthlyDeposits)}) +{' '}
+                    {result.fgtsEstimateBreakdown.priorThirteenthAvos}/12 de 13º anteriores (
+                    {formatBRL(result.fgtsEstimateBreakdown.thirteenthDeposits)}) + depósito rescisório (
+                    {formatBRL(result.fgtsEstimateBreakdown.rescisoryDeposit)}). Pressupõe salário
+                    constante e não inclui rendimentos TR/lucros ou alterações salariais.
                   </p>
                 )}
               </div>

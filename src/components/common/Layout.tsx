@@ -77,11 +77,12 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
     setMobileQuery('');
   }, [location.pathname]);
 
-  // Atalho global Ctrl/Cmd + K e Esc
+  // Atalho global Ctrl/Cmd + K e Esc (captura global para funcionar mesmo com foco em inputs/selects)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyK' || e.key.toLowerCase() === 'k')) {
         e.preventDefault();
+        e.stopPropagation();
         setMegaOpen(false);
         setSearchOpen((prev) => !prev);
       } else if (e.key === 'Escape') {
@@ -90,8 +91,8 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
         setMobileOpen(false);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
 
   // Clique fora fecha mega-menu e busca

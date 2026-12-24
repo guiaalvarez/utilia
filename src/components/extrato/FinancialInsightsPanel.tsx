@@ -18,6 +18,10 @@ export function FinancialInsightsPanel({
 }: FinancialInsightsPanelProps) {
   const [tab, setTab] = useState<'recorrencias' | 'alertas' | 'mensal'>('recorrencias');
   const alertCount = insights.internalTransferPairs.length + insights.duplicateGroups.length;
+  const confirmedRecurring = insights.recurringItems.filter((item) => item.isConfirmedRecurring);
+  const possibleSingleSubscriptions = insights.recurringItems.filter(
+    (item) => !item.isConfirmedRecurring,
+  );
 
   return (
     <section
@@ -30,7 +34,7 @@ export function FinancialInsightsPanel({
             Organizador Financeiro — Inteligência do Extrato
           </h2>
           <p className="text-xs text-slate-600">
-            Detecção heurística de possíveis recorrências e assinaturas, transferências próprias, duplicados e comparativo mensal.
+            Detecção heurística de recorrências confirmadas (≥ 2x), possíveis assinaturas isoladas, transferências próprias, duplicados e comparativo mensal.
           </p>
         </div>
 
@@ -45,7 +49,9 @@ export function FinancialInsightsPanel({
             }`}
           >
             <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
-            Possíveis recorrências ({insights.recurringItems.length})
+            {confirmedRecurring.length > 0
+              ? `Recorrências (${confirmedRecurring.length})${possibleSingleSubscriptions.length > 0 ? ` + ${possibleSingleSubscriptions.length} possível(is)` : ''}`
+              : `Possíveis assinaturas (${possibleSingleSubscriptions.length})`}
           </button>
           <button
             type="button"
@@ -75,69 +81,110 @@ export function FinancialInsightsPanel({
       </div>
 
       {tab === 'recorrencias' && (
-        <div className="mt-4">
+        <div className="mt-4 space-y-4">
           {insights.estimatedAnnualSubscriptions > 0 && (
-            <div className="mb-3 rounded-xl border border-violet-200 bg-violet-50/60 px-4 py-2.5 text-xs text-violet-950">
-              Assinaturas identificadas somam cerca de{' '}
+            <div className="rounded-xl border border-violet-200 bg-violet-50/60 px-4 py-2.5 text-xs text-violet-950">
+              Assinaturas recorrentes confirmadas (≥ 2 ocorrências) somam cerca de{' '}
               <strong>{formatBRL(insights.estimatedAnnualSubscriptions / 12)}/mês</strong> (
               <strong>{formatBRL(insights.estimatedAnnualSubscriptions)}/ano</strong>).
             </div>
           )}
 
-          {insights.recurringItems.length === 0 ? (
+          {confirmedRecurring.length === 0 && possibleSingleSubscriptions.length === 0 ? (
             <p className="py-4 text-xs text-slate-600">
-              Nenhuma assinatura ou lançamento recorrente identificado neste lote. Importe 2 ou mais meses para detectar padrões recorrentes automaticamente.
+              Nenhuma recorrência ou assinatura identificada neste lote. Importe 2 ou mais meses para detectar padrões recorrentes automaticamente.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] text-left text-xs">
-                <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
-                  <tr>
-                    <th className="px-3 py-2 font-semibold">Descrição / Estabelecimento</th>
-                    <th className="px-3 py-2 font-semibold">Categoria</th>
-                    <th className="px-3 py-2 text-right font-semibold">Ocorrências</th>
-                    <th className="px-3 py-2 text-right font-semibold">Média/mês</th>
-                    <th className="px-3 py-2 text-right font-semibold">Impacto anual</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {insights.recurringItems.slice(0, 12).map((item) => (
-                    <tr key={item.key} className="hover:bg-slate-50/60">
-                      <td className="px-3 py-2 font-medium text-slate-900">
-                        {item.merchant}
-                        {item.isSubscription && item.isConfirmedRecurring && (
-                          <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800">
-                            Assinatura confirmada
-                          </span>
-                        )}
-                        {item.isSubscription && !item.isConfirmedRecurring && (
-                          <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                            Possível assinatura (1x no período)
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-slate-600">{item.category}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-slate-600">
-                        {item.occurrences}x
-                      </td>
-                      <td
-                        className={`whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums ${
-                          item.type === 'Entrada' ? 'text-emerald-700' : 'text-slate-900'
-                        }`}
-                      >
-                        {item.type === 'Entrada' ? '+' : '-'}
-                        {formatBRL(item.avgAmount)}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-600">
-                        {item.isConfirmedRecurring
-                          ? `${formatBRL(item.estimatedAnnual)}/ano`
-                          : 'Importe 2+ meses p/ confirmar'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              {confirmedRecurring.length > 0 && (
+                <div className="overflow-x-auto">
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    Recorrências confirmadas ({confirmedRecurring.length})
+                  </p>
+                  <table className="w-full min-w-[540px] text-left text-xs">
+                    <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2 font-semibold">Descrição / Estabelecimento</th>
+                        <th className="px-3 py-2 font-semibold">Categoria</th>
+                        <th className="px-3 py-2 text-right font-semibold">Ocorrências</th>
+                        <th className="px-3 py-2 text-right font-semibold">Média/ocorrência</th>
+                        <th className="px-3 py-2 text-right font-semibold">Impacto anual est.</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {confirmedRecurring.slice(0, 12).map((item) => (
+                        <tr key={item.key} className="hover:bg-slate-50/60">
+                          <td className="px-3 py-2 font-medium text-slate-900">
+                            {item.merchant}
+                            {item.isSubscription && (
+                              <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800">
+                                Assinatura confirmada
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-slate-600">{item.category}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                            {item.occurrences}x
+                          </td>
+                          <td
+                            className={`whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums ${
+                              item.type === 'Entrada' ? 'text-emerald-700' : 'text-slate-900'
+                            }`}
+                          >
+                            {item.type === 'Entrada' ? '+' : '-'}
+                            {formatBRL(item.avgAmount)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-600">
+                            {formatBRL(item.estimatedAnnual)}/ano
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {possibleSingleSubscriptions.length > 0 && (
+                <div className="overflow-x-auto">
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                    Possíveis assinaturas — ocorrência única no período ({possibleSingleSubscriptions.length})
+                  </p>
+                  <table className="w-full min-w-[540px] text-left text-xs">
+                    <thead className="border-b border-slate-100 bg-amber-50/50 text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2 font-semibold">Descrição / Estabelecimento</th>
+                        <th className="px-3 py-2 font-semibold">Categoria</th>
+                        <th className="px-3 py-2 text-right font-semibold">Ocorrências</th>
+                        <th className="px-3 py-2 text-right font-semibold">Valor observado (1x)</th>
+                        <th className="px-3 py-2 text-right font-semibold">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {possibleSingleSubscriptions.slice(0, 12).map((item) => (
+                        <tr key={item.key} className="hover:bg-slate-50/60">
+                          <td className="px-3 py-2 font-medium text-slate-900">
+                            {item.merchant}
+                            <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                              Possível assinatura (1x)
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-slate-600">{item.category}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                            1x
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-slate-900">
+                            -{formatBRL(item.avgAmount)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right text-slate-600">
+                            Importe 2+ meses p/ confirmar recorrência
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

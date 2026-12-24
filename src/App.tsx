@@ -11,6 +11,9 @@ import {
 } from 'react';
 import { Link, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
+import { AUDIENCE_HUB_LIST } from './data/audiences';
+import { SEO_GUIDES_INDEX } from './data/seoGuidesIndex';
+import { HUB_TOOLS } from './data/tools';
 import { HomePage } from './pages/HomePage';
 
 const CHUNK_RELOAD_KEY = 'utilia_chunk_reload_at';
@@ -204,12 +207,81 @@ function ScrollToTop() {
   return null;
 }
 
-function PageFallback({ onVisibilityChange }: { onVisibilityChange: (visible: boolean) => void }) {
+const STATIC_ROUTE_TITLES: Record<string, string> = {
+  '/': 'Utilia — Reforma Tributária 2027, XML NF-e, Extrato OFX/CSV e Calculadoras CLT/PJ',
+  '/guias': 'Guias Práticos — Rescisão CLT, OFX para Excel, XML NF-e e Reforma 2027 | Utilia',
+  '/metodologia': 'Como Calculamos — Metodologia e Registro de Atualizações | Utilia',
+  '/sobre': 'Sobre a Utilia — Ferramentas Privadas 100% no Navegador | Utilia',
+  '/privacidade': 'Política de Privacidade | Utilia',
+  '/termos': 'Termos de Uso | Utilia',
+  '/contato': 'Contato | Utilia',
+};
+
+function resolveImmediateRouteTitle(pathname: string): string | null {
+  const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
+  if (STATIC_ROUTE_TITLES[cleanPath]) return STATIC_ROUTE_TITLES[cleanPath];
+  const tool = HUB_TOOLS.find((t) => t.path === cleanPath);
+  if (tool) return tool.seoTitle;
+  const hub = AUDIENCE_HUB_LIST.find((h) => h.path === cleanPath);
+  if (hub) return hub.seoTitle;
+  if (cleanPath.startsWith('/guias/')) {
+    const slug = cleanPath.slice('/guias/'.length);
+    const guide = SEO_GUIDES_INDEX.find((g) => g.slug === slug);
+    if (guide) return `${guide.title} | Utilia`;
+  }
+  return null;
+}
+
+function isEditorialPath(pathname: string): boolean {
+  return (
+    pathname === '/guias' ||
+    pathname.startsWith('/guias/') ||
+    pathname === '/metodologia' ||
+    pathname === '/sobre' ||
+    pathname === '/privacidade' ||
+    pathname === '/termos' ||
+    pathname === '/contato'
+  );
+}
+
+function PageFallback({
+  pathname,
+  onVisibilityChange,
+}: {
+  pathname: string;
+  onVisibilityChange: (visible: boolean) => void;
+}) {
   useLayoutEffect(() => {
     onVisibilityChange(true);
     window.scrollTo(0, 0);
     return () => onVisibilityChange(false);
   }, [onVisibilityChange]);
+
+  if (isEditorialPath(pathname)) {
+    return (
+      <div
+        className="mx-auto min-h-[82vh] max-w-4xl animate-pulse space-y-6 py-8"
+        role="status"
+        aria-live="polite"
+        aria-label="Carregando conteúdo editorial"
+      >
+        <div className="space-y-3">
+          <div className="h-4 w-32 rounded-full bg-slate-200" />
+          <div className="h-9 w-5/6 max-w-2xl rounded-xl bg-slate-200" />
+          <div className="h-4 w-2/3 max-w-xl rounded-lg bg-slate-200/80" />
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+          <div className="h-5 w-48 rounded-lg bg-slate-200" />
+          <div className="h-4 w-full rounded bg-slate-100" />
+          <div className="h-4 w-11/12 rounded bg-slate-100" />
+          <div className="h-4 w-5/6 rounded bg-slate-100" />
+          <div className="h-32 w-full rounded-xl bg-slate-100" />
+          <div className="h-4 w-full rounded bg-slate-100" />
+          <div className="h-4 w-4/5 rounded bg-slate-100" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -265,13 +337,26 @@ export default function App() {
   const location = useLocation();
   const [isRouteLoading, setIsRouteLoading] = useState(false);
 
+  // Atualiza o título da aba imediatamente na troca de rota, antes mesmo do chunk lazy terminar de carregar
+  useLayoutEffect(() => {
+    const immediateTitle = resolveImmediateRouteTitle(location.pathname);
+    if (immediateTitle && document.title !== immediateTitle) {
+      document.title = immediateTitle;
+    }
+  }, [location.pathname]);
+
   return (
     <Layout hideFooter={isRouteLoading}>
       <ScrollToTop />
       <RouteErrorBoundary resetKey={location.pathname}>
         <Suspense
           key={location.pathname}
-          fallback={<PageFallback onVisibilityChange={setIsRouteLoading} />}
+          fallback={
+            <PageFallback
+              pathname={location.pathname}
+              onVisibilityChange={setIsRouteLoading}
+            />
+          }
         >
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />

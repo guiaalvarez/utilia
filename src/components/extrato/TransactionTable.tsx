@@ -51,6 +51,7 @@ export function TransactionTable({
   showSourceColumn,
 }: TransactionTableProps) {
   const [page, setPage] = useState(1);
+  const [showRawDescriptions, setShowRawDescriptions] = useState(false);
 
   useEffect(() => {
     setPage(1);
@@ -178,15 +179,26 @@ export function TransactionTable({
         </div>
       </div>
 
-      {/* Dica de edição rápida */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-white px-4 py-2 text-xs text-slate-500">
+      {/* Dica de edição rápida + toggle de texto original */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-2 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5">
           <Tag className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
           Clique na categoria de qualquer linha para ajustar antes de exportar.
         </span>
-        <span className="hidden font-medium text-slate-400 sm:inline">
-          {transactions.length} {transactions.length === 1 ? 'lançamento' : 'lançamentos'}
-        </span>
+        <div className="flex items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-slate-600">
+            <input
+              type="checkbox"
+              checked={showRawDescriptions}
+              onChange={(e) => setShowRawDescriptions(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
+            />
+            Mostrar texto original (IDs do banco)
+          </label>
+          <span className="hidden font-medium text-slate-400 sm:inline">
+            {transactions.length} {transactions.length === 1 ? 'lançamento' : 'lançamentos'}
+          </span>
+        </div>
       </div>
 
       {/* Tabela responsiva */}
@@ -267,14 +279,15 @@ export function TransactionTable({
                         >
                           {tx.description}
                         </span>
-                        {(showSourceColumn || tx.rawDescription !== tx.description) && (
+                        {(showSourceColumn || (showRawDescriptions && tx.rawDescription !== tx.description)) && (
                           <span className="mt-0.5 truncate text-[11px] text-slate-400 max-w-md">
                             {showSourceColumn && (
                               <span className="mr-1.5 font-medium text-slate-500">
-                                {tx.bankName ?? tx.sourceFile} •
+                                {tx.bankName ?? tx.sourceFile}
+                                {showRawDescriptions && tx.rawDescription !== tx.description ? ' •' : ''}
                               </span>
                             )}
-                            {tx.rawDescription !== tx.description && (
+                            {showRawDescriptions && tx.rawDescription !== tx.description && (
                               <span>Original: {tx.rawDescription}</span>
                             )}
                           </span>

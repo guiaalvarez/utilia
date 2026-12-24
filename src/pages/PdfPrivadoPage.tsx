@@ -977,7 +977,7 @@ export function PdfPrivadoPage() {
                 type="button"
                 onClick={handleImagesToPdf}
                 disabled={isBusy || imageFiles.length === 0}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:w-auto sm:py-2.5"
               >
                 <Download className="h-4 w-4" />
                 {isBusy ? 'Gerando PDF...' : `Converter ${imageFiles.length} ${imageFiles.length === 1 ? 'imagem' : 'imagens'} em PDF`}
