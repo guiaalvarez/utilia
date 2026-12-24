@@ -20,11 +20,6 @@ import { calculateVacationSchedule } from '../utils/tributario/feriasSchedule';
 const FERIAS_META = getToolById('ferias-clt');
 const FERIAS_FAQ: FaqEntry[] = FERIAS_META.faq;
 
-function parseNum(v: string): number {
-  const n = Number.parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.'));
-  return Number.isFinite(n) ? Math.max(0, n) : 0;
-}
-
 export function FeriasCltPage() {
   usePageMeta({
     title: FERIAS_META.seoTitle,
@@ -50,10 +45,22 @@ export function FeriasCltPage() {
   );
 
   const parsedGross = parseMoneyInput(grossSalary);
-  const grossError =
-    parsedGross === null || parsedGross <= 0
+  const grossError = grossSalary.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedGross === null || parsedGross <= 0
       ? 'Informe um salário bruto maior que zero.'
       : null;
+
+  const parsedDepsNum = dependents.trim() === '' ? 0 : Number(dependents);
+  const depsError =
+    !Number.isFinite(parsedDepsNum) ||
+    !Number.isInteger(parsedDepsNum) ||
+    parsedDepsNum < 0 ||
+    parsedDepsNum > 15
+      ? 'Informe entre 0 e 15 dependentes.'
+      : null;
+
+  const hasValidationError = Boolean(grossError || depsError);
 
   const result = useMemo(
     () =>
@@ -64,15 +71,15 @@ export function FeriasCltPage() {
         advanceFirstThirteenth: advance13th,
         isDoubleVacation,
         averageExtras: parseMoneyInput(averageExtras) ?? 0,
-        dependents: Math.floor(parseNum(dependents)),
+        dependents: depsError ? 0 : parsedDepsNum,
         applyIr2026Exemption: applyIr2026,
       }),
-    [parsedGross, vacationDays, sellTenDays, advance13th, isDoubleVacation, averageExtras, dependents, applyIr2026],
+    [parsedGross, vacationDays, sellTenDays, advance13th, isDoubleVacation, averageExtras, parsedDepsNum, depsError, applyIr2026],
   );
 
   useCalculationTracker(
     'ferias-clt',
-    !grossError,
+    !hasValidationError,
     `${grossSalary}|${vacationDays}|${sellTenDays}|${advance13th}|${dependents}`,
   );
 
@@ -185,17 +192,17 @@ export function FeriasCltPage() {
                     min="0"
                     max="15"
                     value={dependents}
-                    aria-invalid={Number(dependents) < 0 || Number(dependents) > 15}
+                    aria-invalid={Boolean(depsError)}
                     onChange={(e) => setDependents(e.target.value)}
                     className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
-                      Number(dependents) < 0 || Number(dependents) > 15
+                      depsError
                         ? 'border-rose-400 bg-rose-50/40'
                         : 'border-slate-200'
                     }`}
                   />
-                  {(Number(dependents) < 0 || Number(dependents) > 15) && (
+                  {depsError && (
                     <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
-                      Informe entre 0 e 15 dependentes.
+                      {depsError}
                     </p>
                   )}
                 </div>
@@ -247,6 +254,17 @@ export function FeriasCltPage() {
                   Férias em dobro (fora do prazo concessivo — Art. 137 CLT)
                 </label>
 
+                {sellTenDays && isDoubleVacation && (
+                  <p
+                    role="status"
+                    className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-950"
+                  >
+                    <strong>Atenção à combinação:</strong> a dobra do Art. 137 da CLT incide apenas
+                    sobre os <strong>20 dias efetivamente gozados</strong> fora do prazo concessivo;
+                    os 10 dias de abono pecuniário (Art. 143) são pagos normalmente, sem dobra.
+                  </p>
+                )}
+
                 <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
                   <input
                     type="checkbox"
@@ -263,17 +281,19 @@ export function FeriasCltPage() {
           {/* Resultado */}
           <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
             <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
-              {grossError ? (
+              {hasValidationError ? (
                 <div className="py-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    Aguardando salário bruto
+                    {grossError ? 'Aguardando salário bruto' : 'Corrija o número de dependentes'}
                   </span>
                   <p className="mt-2.5 text-lg font-bold text-white">
-                    Informe seu salário bruto para calcular as férias
+                    {grossError
+                      ? 'Informe seu salário bruto para calcular as férias'
+                      : 'Informe entre 0 e 15 dependentes para calcular o IRRF'}
                   </p>
                   <p className="mt-1 text-xs text-slate-300">
-                    Digite um valor maior que R$ 0,00 no campo ao lado.
+                    {grossError ?? depsError}
                   </p>
                 </div>
               ) : (
@@ -326,7 +346,7 @@ export function FeriasCltPage() {
             </div>
 
             {/* Demonstrativo detalhado */}
-            {!grossError && (
+            {!hasValidationError && (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                 Demonstrativo de Férias

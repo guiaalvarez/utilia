@@ -711,6 +711,17 @@ export function GeradorReciboPage() {
           {/* Pré-visualização ao vivo + Ação PDF */}
           <div className="flex flex-col justify-between space-y-5 lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              {/* Aviso de prévia incompleta */}
+              {!canGenerate && (
+                <div
+                  role="status"
+                  className="border-b border-amber-200 bg-amber-50/90 px-6 py-2.5 text-xs font-medium text-amber-950"
+                >
+                  <strong>Prévia incompleta:</strong> preencha {pendingRequirements.join(', ')} para
+                  liberar o download em PDF.
+                </div>
+              )}
+
               {/* Cabeçalho visual do recibo */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-6 py-4 text-white">
                 <div>
@@ -726,7 +737,7 @@ export function GeradorReciboPage() {
                   </p>
                 </div>
                 <div className="rounded-xl bg-emerald-600 px-4 py-2 text-lg font-bold tracking-tight text-white tabular-nums shadow-xs">
-                  {formatBRL(valor)}
+                  {valor > 0 ? formatBRL(valor) : 'R$ —'}
                 </div>
               </div>
 
@@ -735,17 +746,24 @@ export function GeradorReciboPage() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <p className="flex-1">
                     {documentMode === 'cobranca' ? 'Demonstrativo de cobrança para ' : 'Recebi(emos) de '}
-                    <strong className="font-semibold text-slate-900">
-                      {pagadorNome.trim() || '__________________________'}
+                    <strong className={pagadorNome.trim() ? 'font-semibold text-slate-900' : 'font-normal italic text-slate-400'}>
+                      {pagadorNome.trim() || '[Informe o nome do pagador]'}
                     </strong>
                     {pagadorDoc.trim() && (
                       <span className="text-slate-500"> (CPF/CNPJ: {pagadorDoc.trim()})</span>
                     )}
                     {documentMode === 'cobranca' ? ', no valor de ' : ', a importância de '}
-                    <strong className="font-semibold text-emerald-700">{formatBRL(valor)}</strong> (
-                    <em className="text-slate-800">{extenso}</em>), referente a:{' '}
-                    <strong className="font-medium text-slate-900">
-                      {referente.trim() || 'serviços prestados'}
+                    {valor > 0 ? (
+                      <>
+                        <strong className="font-semibold text-emerald-700">{formatBRL(valor)}</strong> (
+                        <em className="text-slate-800">{extenso}</em>)
+                      </>
+                    ) : (
+                      <span className="italic text-slate-400">[informe um valor maior que R$ 0,00]</span>
+                    )}
+                    , referente a:{' '}
+                    <strong className={referente.trim() ? 'font-medium text-slate-900' : 'font-normal italic text-slate-400'}>
+                      {referente.trim() || '[informe a descrição]'}
                     </strong>
                     .
                   </p>
@@ -805,8 +823,14 @@ export function GeradorReciboPage() {
 
                 <div className="pt-8 text-center">
                   <div className="mx-auto w-64 border-t border-slate-400 pt-2" />
-                  <p className="text-sm font-bold text-slate-900">
-                    {emitenteNome.trim() || 'Assinatura do Emitente'}
+                  <p
+                    className={
+                      emitenteNome.trim()
+                        ? 'text-sm font-bold text-slate-900'
+                        : 'text-sm italic text-slate-400'
+                    }
+                  >
+                    {emitenteNome.trim() || '[Informe o nome do emitente]'}
                   </p>
                   {(emitenteDoc.trim() || emitenteContato.trim()) && (
                     <p className="mt-0.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs text-slate-500">

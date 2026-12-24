@@ -117,14 +117,16 @@ export function GuideArticlePage() {
           </Link>
           <span className="inline-flex items-center gap-1 text-slate-600">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            {guide.readingMinutes} min de leitura
+            <span>{`${guide.readingMinutes} min de leitura`}</span>
           </span>
           <span className="inline-flex items-center gap-1 text-slate-600">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            Publicado em {formatIsoDateBR(guide.publishedAt)}
-            {guide.updatedAt !== guide.publishedAt && (
-              <> • Revisado em {formatIsoDateBR(guide.updatedAt)}</>
-            )}
+            <span>
+              {`Publicado em ${formatIsoDateBR(guide.publishedAt)}`}
+              {guide.updatedAt !== guide.publishedAt
+                ? ` • Revisado em ${formatIsoDateBR(guide.updatedAt)}`
+                : ''}
+            </span>
           </span>
         </div>
 
@@ -349,7 +351,9 @@ export function GuideArticlePage() {
       {/* CTA final temático (sem texto genérico repetido) */}
       <div className="mt-8 rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-2xs">
         <p className="text-base font-bold text-slate-900">{guide.ctaClosingTitle}</p>
-        <p className="mt-1 text-xs text-slate-600 sm:text-sm">{guide.ctaClosingDescription}</p>
+        <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+          <GuideRichText text={guide.ctaClosingDescription} />
+        </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
           <Link
             to={tool.path}

@@ -638,7 +638,7 @@ export function PdfPrivadoPage() {
                 type="button"
                 onClick={handleMerge}
                 disabled={isBusy || mergeFiles.length < 2}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:w-auto sm:py-2.5"
               >
                 <Download className="h-4 w-4" />
                 {isBusy ? 'Gerando PDF...' : `Juntar ${mergeFiles.length} PDFs e Baixar`}
@@ -744,7 +744,8 @@ export function PdfPrivadoPage() {
                 type="button"
                 onClick={handleSplit}
                 disabled={isBusy || (rangePreview !== null && !rangePreview.ok)}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
+                title={rangePreview && !rangePreview.ok ? rangePreview.message : undefined}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:w-auto sm:py-2.5"
               >
                 <Scissors className="h-4 w-4" />
                 {isBusy ? 'Extraindo...' : 'Extrair Páginas e Baixar PDF'}
@@ -873,7 +874,8 @@ export function PdfPrivadoPage() {
                 type="button"
                 onClick={handleRotate}
                 disabled={isBusy || (rotateRangePreview !== null && !rotateRangePreview.ok)}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
+                title={rotateRangePreview && !rotateRangePreview.ok ? rotateRangePreview.message : undefined}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:w-auto sm:py-2.5"
               >
                 <RotateCw className="h-4 w-4" />
                 {isBusy ? 'Rotacionando...' : 'Rotacionar e Baixar PDF'}

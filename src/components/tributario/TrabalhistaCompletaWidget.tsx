@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, Calculator, FileCheck2, Gift, Sun } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Briefcase, Calculator, FileCheck2, Gift, Sun } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatBRL } from '../../utils/extrato/cleaner';
@@ -6,7 +6,7 @@ import { calculateNetSalary } from '../../utils/tributario/calculators';
 import { calculateDecimoTerceiro } from '../../utils/tributario/decimoTerceiro';
 import { calculateFeriasClt } from '../../utils/tributario/ferias';
 import { calculateRescisaoClt } from '../../utils/tributario/rescisao';
-import { CurrencyInput, parseMoneyInput } from '../common/CurrencyInput';
+import { CurrencyInput, MAX_CURRENCY_VALUE, parseMoneyInput } from '../common/CurrencyInput';
 
 export function TrabalhistaCompletaWidget() {
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -16,15 +16,32 @@ export function TrabalhistaCompletaWidget() {
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
 
-  const salary = parseMoneyInput(salaryStr) ?? 0;
-  const deps = Math.max(0, Math.min(15, Math.floor(Number(dependents) || 0)));
-  const valid = salary > 0;
+  const parsedSalary = parseMoneyInput(salaryStr);
+  const salaryError = salaryStr.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedSalary === null || parsedSalary <= 0
+      ? 'Informe um salário bruto maior que R$ 0,00.'
+      : parsedSalary > MAX_CURRENCY_VALUE
+        ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+        : null;
+
+  const parsedDepsNum = dependents.trim() === '' ? 0 : Number(dependents);
+  const depsError =
+    !Number.isFinite(parsedDepsNum) ||
+    !Number.isInteger(parsedDepsNum) ||
+    parsedDepsNum < 0 ||
+    parsedDepsNum > 15
+      ? 'Informe entre 0 e 15 dependentes.'
+      : null;
+
+  const valid = !salaryError && !depsError && parsedSalary !== null;
 
   const integrated = useMemo(() => {
-    if (!valid) return null;
-    const net = calculateNetSalary(salary, deps, 0, applyIr2026);
+    if (!valid || parsedSalary === null) return null;
+    const deps = parsedDepsNum;
+    const net = calculateNetSalary(parsedSalary, deps, 0, applyIr2026);
     const ferias = calculateFeriasClt({
-      grossSalary: salary,
+      grossSalary: parsedSalary,
       vacationDays: 30,
       sellTenDays: false,
       advanceFirstThirteenth: false,
@@ -33,14 +50,14 @@ export function TrabalhistaCompletaWidget() {
       applyIr2026Exemption: applyIr2026,
     });
     const decimo = calculateDecimoTerceiro({
-      grossSalary: salary,
+      grossSalary: parsedSalary,
       monthsWorked: 12,
       averageExtras: 0,
       dependents: deps,
       applyIr2026Exemption: applyIr2026,
     });
     const rescisao = calculateRescisaoClt({
-      grossSalary: salary,
+      grossSalary: parsedSalary,
       admissionDate,
       dismissalDate,
       reason: 'sem-justa-causa',
@@ -51,7 +68,7 @@ export function TrabalhistaCompletaWidget() {
       applyIr2026Exemption: applyIr2026,
     });
     return { net, ferias, decimo, rescisao };
-  }, [valid, salary, deps, applyIr2026, admissionDate, dismissalDate]);
+  }, [valid, parsedSalary, parsedDepsNum, applyIr2026, admissionDate, dismissalDate]);
 
   return (
     <section
@@ -88,7 +105,12 @@ export function TrabalhistaCompletaWidget() {
           <label htmlFor="trab-comp-sal" className="block text-xs font-semibold text-slate-700">
             Salário Bruto Mensal
           </label>
-          <CurrencyInput id="trab-comp-sal" value={salaryStr} onChange={setSalaryStr} />
+          <CurrencyInput
+            id="trab-comp-sal"
+            value={salaryStr}
+            onChange={setSalaryStr}
+            error={salaryError}
+          />
         </div>
         <div>
           <label htmlFor="trab-comp-adm" className="block text-xs font-semibold text-slate-700">
@@ -98,8 +120,13 @@ export function TrabalhistaCompletaWidget() {
             id="trab-comp-adm"
             type="date"
             value={admissionDate}
+            aria-invalid={Boolean(integrated && !integrated.rescisao.isValidDates)}
             onChange={(e) => setAdmissionDate(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+            className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
+              integrated && !integrated.rescisao.isValidDates
+                ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                : 'border-slate-200 focus:border-emerald-500'
+            }`}
           />
         </div>
         <div>
@@ -110,8 +137,13 @@ export function TrabalhistaCompletaWidget() {
             id="trab-comp-dem"
             type="date"
             value={dismissalDate}
+            aria-invalid={Boolean(integrated && !integrated.rescisao.isValidDates)}
             onChange={(e) => setDismissalDate(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+            className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
+              integrated && !integrated.rescisao.isValidDates
+                ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                : 'border-slate-200 focus:border-emerald-500'
+            }`}
           />
         </div>
         <div>
@@ -124,11 +156,37 @@ export function TrabalhistaCompletaWidget() {
             min={0}
             max={15}
             value={dependents}
+            aria-invalid={Boolean(depsError)}
             onChange={(e) => setDependents(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+            className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
+              depsError
+                ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                : 'border-slate-200 focus:border-emerald-500'
+            }`}
           />
+          {depsError && (
+            <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+              {depsError}
+            </p>
+          )}
         </div>
       </div>
+
+      {integrated &&
+        !integrated.rescisao.isValidDates &&
+        (integrated.rescisao.dateValidation.admissionError ||
+          integrated.rescisao.dateValidation.dismissalError) && (
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+            <span>
+              {integrated.rescisao.dateValidation.admissionError ??
+                integrated.rescisao.dateValidation.dismissalError}
+            </span>
+          </div>
+        )}
 
       {integrated ? (
         <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -202,9 +260,17 @@ export function TrabalhistaCompletaWidget() {
                 <span>Rescisão s/ Justa Causa</span>
                 <FileCheck2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-xl font-bold text-emerald-800 tabular-nums">
-                {formatBRL(integrated.rescisao.netRescisao)}
-              </p>
+              {integrated.rescisao.isValidDates ? (
+                <>
+                  <p className="mt-2 text-xl font-bold text-emerald-800 tabular-nums">
+                    {formatBRL(integrated.rescisao.netRescisao)}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm font-bold text-rose-700">
+                  Corrija as datas acima
+                </p>
+              )}
               <p className="mt-1 text-xs text-slate-700">
                 Com saque FGTS + 40%: <strong>{formatBRL(integrated.rescisao.totalWithFgts)}</strong>
               </p>

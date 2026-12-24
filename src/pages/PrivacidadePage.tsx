@@ -1,7 +1,7 @@
 import { CheckCircle2, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LAST_LEGAL_UPDATE, SITE_CONTACT_EMAIL, SITE_NAME } from '../data/siteConfig';
+import { LAST_LEGAL_UPDATE, SITE_CONTACT_EMAIL, SITE_MAINTAINER, SITE_NAME } from '../data/siteConfig';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 export function PrivacidadePage() {
@@ -131,12 +131,23 @@ export function PrivacidadePage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-bold text-slate-900">4. Compartilhamento de dados e LGPD</h2>
+          <h2 className="text-lg font-bold text-slate-900">4. Controlador, compartilhamento de dados e LGPD</h2>
+          <p>
+            O site {SITE_NAME} é mantido por <strong>{SITE_MAINTAINER}</strong>, responsável pelas
+            informações institucionais e pelo atendimento de solicitações relacionadas à Lei Geral de
+            Proteção de Dados (Lei nº 13.709/2018 — LGPD) através do canal{' '}
+            <a
+              href={`mailto:${SITE_CONTACT_EMAIL}`}
+              className="font-semibold text-emerald-700 underline hover:text-emerald-800"
+            >
+              {SITE_CONTACT_EMAIL}
+            </a>
+            .
+          </p>
           <p>
             Como não coletamos cadastro de usuários nem armazenamos documentos em servidor, não
-            vendemos, alugamos ou compartilhamos dados pessoais com terceiros. Em conformidade com a
-            Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD), caso você entre em contato
-            conosco voluntariamente por e-mail, utilizaremos seu endereço exclusivamente para
+            vendemos, alugamos ou compartilhamos dados pessoais com terceiros. Caso você entre em
+            contato conosco voluntariamente por e-mail, utilizaremos seu endereço exclusivamente para
             responder à sua solicitação.
           </p>
         </section>

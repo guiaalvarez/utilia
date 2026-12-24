@@ -78,7 +78,7 @@ const REFERENCE_TABLES: ReferenceTable[] = [
     ],
     lastReview: '24/12/2026',
     details:
-      'O motor tributário (resolveTaxConfig) seleciona automaticamente a tabela exata da competência: Jan–Abr/2025 (desconto simplificado R$ 564,80), Mai–Dez/2025 (desconto simplificado R$ 607,20) ou Jan–Dez/2026 (redutor adicional do Art. 3º-A da Lei nº 9.250/1995, inclusive no 13º). Competências fora das vigências oficiais cadastradas são sinalizadas expressamente como estimativa/indisponibilidade. Em 2026, o comparador CLT × PJ aplica IRRF de 10% sobre lucros/dividendos efetivamente distribuídos pela mesma PJ a um único sócio PF residente quando excederem R$ 50.000,00/mês (Art. 6º-A), com percentual de distribuição configurável.',
+      'O motor tributário seleciona automaticamente a tabela exata da competência: Jan–Abr/2025 (desconto simplificado R$ 564,80), Mai–Dez/2025 (desconto simplificado R$ 607,20) ou Jan–Dez/2026 (redutor adicional do Art. 3º-A da Lei nº 9.250/1995, inclusive no 13º). Competências fora das vigências oficiais cadastradas são sinalizadas expressamente como estimativa/indisponibilidade. Em 2026, o comparador CLT × PJ aplica IRRF de 10% sobre lucros/dividendos efetivamente distribuídos pela mesma PJ a um único sócio PF residente quando excederem R$ 50.000,00/mês (Art. 6º-A), com percentual de distribuição configurável.',
   },
   {
     area: 'Simples Nacional, Fator R, Provisão PJ e Lucro Presumido',
@@ -167,10 +167,10 @@ const CHANGELOG_ENTRIES = [
     date: '24/12/2026',
     title: 'Tabelas tributárias por vigência (2025/2026), motor monetário em centavos, Web Workers e testes em 3 níveis',
     items: [
-      'Tabelas de INSS, IRRF, MEI e Seguro-Desemprego migradas para arquitetura versionada por ano de vigência (TAX_CONFIGS 2025 e 2026), permitindo cálculo histórico automático na Rescisão CLT conforme a data de desligamento.',
-      'Motor de precisão monetária em centavos inteiros (money.ts): INSS progressivo agora soma as faixas em escala inteira exata com truncamento final de 2 casas (padrão eSocial/RFB), atingindo exatamente os tetos oficiais de R$ 988,09 (2026) e R$ 951,63 (2025).',
-      'Processamento em lote de ZIP/XML NF-e e extratos OFX/CSV movido para Web Workers dedicados (CSP worker-src \'self\'), com limites consistentes de quantidade, tamanho, tempo máximo (timeout) e isolamento de arquivos corrompidos.',
-      'Lotes .zip no XML NF-e, filtros CFOP/NCM/CST, 6 abas no Excel, catálogo SEO unificado (seoCatalog.json), regras locais no LimpaExtrato, QR Pix no Recibo, IR/IPCA nos Juros Compostos e suíte automatizada em 3 níveis (unitário, fronteiras, integração .xlsx e regressão).',
+      'Tabelas de INSS, IRRF, MEI e Seguro-Desemprego migradas para arquitetura versionada por competência (2025 e 2026), permitindo cálculo histórico automático na Rescisão CLT conforme a data de desligamento.',
+      'Motor de precisão monetária em centavos inteiros: o INSS progressivo agora soma as faixas em escala inteira exata com truncamento final de 2 casas (padrão eSocial/RFB), atingindo exatamente os tetos oficiais de R$ 988,09 (2026) e R$ 951,63 (2025).',
+      'Processamento em lote de ZIP/XML NF-e e extratos OFX/CSV movido para processamento local em segundo plano no navegador (Web Workers), com limites consistentes de quantidade, tamanho, tempo máximo e isolamento de arquivos corrompidos.',
+      'Lotes .zip no XML NF-e, filtros CFOP/NCM/CST, 6 abas no Excel, catálogo unificado de ferramentas, regras locais no LimpaExtrato, QR Pix no Recibo, IR/IPCA nos Juros Compostos e suíte automatizada em 3 níveis (unitário, fronteiras, integração Excel e regressão).',
       'Gerador de Recibo em PDF ganhou modo Cobrança com QR Code Pix (BR Code oficial do Banco Central), além de salvamento local opcional do emitente e numeração sequencial.',
       'Juros Compostos atualizado com tabela regressiva de IR da renda fixa, desconto de inflação (ganho real) e modo Meta Inversa; CLT vs PJ ganhou gráfico do ponto de equilíbrio.',
       'Rescisão CLT passou a estimar Seguro-Desemprego pela tabela oficial 2026 (MTE/CODEFAT); Férias e 13º ganharam calendários visuais de prazos legais; Home ganhou barra discreta de Favoritos e Recentes salvos no navegador.',
@@ -314,7 +314,7 @@ export function MetodologiaPage() {
           <li>
             <strong>Processamento 100% local:</strong> nenhum arquivo ou valor inserido nas
             ferramentas é enviado para servidores externos — todos os parsers e geradores de
-            planilha (`.xlsx` nativo) e PDF rodam integralmente no seu navegador, sob política de
+            planilha Excel (.xlsx nativo) e PDF rodam integralmente no seu navegador, sob política de
             segurança (CSP) restritiva.
           </li>
           <li>

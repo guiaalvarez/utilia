@@ -33,6 +33,13 @@ export function ContatoPage() {
       : '',
   );
   const [copied, setCopied] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+
+  const trimmedMessage = message.trim();
+  const messageError =
+    trimmedMessage.length < 5
+      ? 'Escreva uma mensagem com pelo menos 5 caracteres antes de abrir seu aplicativo de e-mail.'
+      : null;
 
   useEffect(() => {
     if (assuntoParam === 'revisao-calculo') {
@@ -47,10 +54,10 @@ export function ContatoPage() {
 
   const handleOpenEmail = (e: FormEvent) => {
     e.preventDefault();
+    setSubmitAttempted(true);
+    if (messageError) return;
     const mailtoSubject = encodeURIComponent(`[${SITE_NAME}] ${subject}`);
-    const mailtoBody = encodeURIComponent(
-      message.trim() || 'Olá, equipe da Utilia! Gostaria de falar sobre...',
-    );
+    const mailtoBody = encodeURIComponent(trimmedMessage);
     window.location.href = `mailto:${SITE_CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
   };
 
@@ -148,21 +155,33 @@ export function ContatoPage() {
 
           <div>
             <label htmlFor="contato-mensagem" className="block text-xs font-semibold text-slate-700">
-              Mensagem
+              Mensagem *
             </label>
             <textarea
               id="contato-mensagem"
               rows={5}
               value={message}
+              aria-invalid={Boolean(submitAttempted && messageError)}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Descreva sua sugestão de ferramenta, dúvida ou melhoria..."
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+              className={`mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none ${
+                submitAttempted && messageError
+                  ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                  : 'border-slate-200 focus:border-emerald-500'
+              }`}
             />
+            {submitAttempted && messageError && (
+              <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
+                {messageError}
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700"
+            disabled={Boolean(messageError)}
+            title={messageError ?? undefined}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
           >
             <Send className="h-4 w-4" />
             Abrir no meu aplicativo de e-mail

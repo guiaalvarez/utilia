@@ -209,10 +209,18 @@ export function XmlNfePage() {
     setInvoices(sample);
     setIsSampleData(true);
     trackFileImportSuccess('xml-nfe-excel', sample.length, 'sample');
-    showToast('Exemplo fictício carregado: 2 NF-e com CBS/IBS e 1 alerta de auditoria.');
+    const sampleIssuesCount = analyzeNfeBatch(sample).issues.length;
+    showToast(
+      `Exemplo fictício carregado: ${sample.length} NF-e com CBS/IBS e ${sampleIssuesCount} ${
+        sampleIssuesCount === 1 ? 'alerta de auditoria' : 'alertas de auditoria'
+      }.`,
+    );
   };
 
-  const batchAnalysis = useMemo(() => analyzeNfeBatch(invoices), [invoices]);
+  const batchAnalysis = useMemo(
+    () => analyzeNfeBatch(invoices, { includeCancelledInSummary: includeCancelled }),
+    [invoices, includeCancelled],
+  );
 
   const filteredInvoices = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -424,7 +432,7 @@ export function XmlNfePage() {
             </div>
           )}
 
-          {stats.cancelledCount > 0 && (
+          {(stats.cancelledCount > 0 || batchAnalysis.cancelledCount > 0) && (
             <div
               role="status"
               className={`flex flex-col gap-2 rounded-2xl border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${
@@ -441,14 +449,18 @@ export function XmlNfePage() {
                       : 'bg-rose-200/80 text-rose-950'
                   }`}
                 >
-                  {includeCancelled
-                    ? `Inclui ${stats.cancelledCount} ${stats.cancelledCount === 1 ? 'cancelada' : 'canceladas'}`
-                    : `${stats.excludedCancelledCount} ${stats.excludedCancelledCount === 1 ? 'cancelada excluída' : 'canceladas excluídas'} dos totais`}
+                  {stats.cancelledCount === 0 && batchAnalysis.cancelledCount > 0
+                    ? `${batchAnalysis.cancelledCount} ${batchAnalysis.cancelledCount === 1 ? 'cancelada no lote' : 'canceladas no lote'} (oculta pelo filtro)`
+                    : includeCancelled
+                      ? `Inclui ${stats.cancelledCount} ${stats.cancelledCount === 1 ? 'cancelada' : 'canceladas'}`
+                      : `${stats.excludedCancelledCount} ${stats.excludedCancelledCount === 1 ? 'cancelada excluída' : 'canceladas excluídas'} dos totais`}
                 </span>
                 <span>
-                  {includeCancelled
-                    ? 'Atenção: os totais, resumos e exportações abaixo incluem notas canceladas/denegadas.'
-                    : 'Notas canceladas ou denegadas (SEFAZ) não somam em Valor Total, Tributos, Itens nem exportações.'}
+                  {stats.cancelledCount === 0 && batchAnalysis.cancelledCount > 0
+                    ? 'Nenhuma nota corresponde ao filtro atual; limpe a busca para visualizar o lote completo.'
+                    : includeCancelled
+                      ? 'Atenção: os totais, resumos e exportações abaixo incluem notas canceladas/denegadas.'
+                      : 'Notas canceladas ou denegadas (SEFAZ) não somam em Valor Total, Tributos, Itens nem exportações.'}
                 </span>
               </div>
               <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 font-semibold">
@@ -574,12 +586,17 @@ export function XmlNfePage() {
               <button
                 type="button"
                 disabled={activeInvoices.length === 0}
+                title={
+                  activeInvoices.length === 0
+                    ? 'Nenhuma nota válida corresponde ao filtro atual para exportar'
+                    : undefined
+                }
                 onClick={async () => {
                   await exportNfeToExcel(filteredInvoices, { includeCancelled });
                   trackExportDownload('xml-nfe-excel', 'xlsx');
                   showToast('Planilha Excel de NF-e gerada com sucesso!');
                 }}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:w-auto sm:py-2.5"
               >
                 <FileSpreadsheet className="h-4 w-4" />
                 Baixar Excel (.xlsx)

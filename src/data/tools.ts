@@ -107,9 +107,9 @@ export const RELATED_TOOL_JOURNEYS: Record<ToolId, [ToolId, ToolId, ToolId]> = {
   'xml-nfe-excel': ['reforma-tributaria', 'limpa-extrato', 'gerador-recibo-pdf'],
   'reforma-tributaria': ['xml-nfe-excel', 'clt-vs-pj', 'limpa-extrato'],
   'limpa-extrato': ['xml-nfe-excel', 'juros-compostos', 'gerador-recibo-pdf'],
-  'juros-compostos': ['clt-vs-pj', 'decimo-terceiro', 'limpa-extrato'],
-  'pdf-privado': ['gerador-recibo-pdf', 'limpa-extrato', 'xml-nfe-excel'],
-  'gerador-recibo-pdf': ['pdf-privado', 'clt-vs-pj', 'limpa-extrato'],
+  'juros-compostos': ['clt-vs-pj', 'decimo-terceiro', 'ferias-clt'],
+  'pdf-privado': ['gerador-recibo-pdf', 'xml-nfe-excel', 'limpa-extrato'],
+  'gerador-recibo-pdf': ['pdf-privado', 'limpa-extrato', 'clt-vs-pj'],
 };
 
 export function getRelatedToolsFor(toolId: ToolId | string): HubTool[] {

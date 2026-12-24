@@ -1,9 +1,16 @@
-import { ArrowRight, FileText, Receipt, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, FileText, Receipt, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatBRL, formatPercentBR } from '../../utils/extrato/cleaner';
 import { calculateJurosCompostos } from '../../utils/tributario/jurosCompostos';
-import { CurrencyInput, parseMoneyInput } from '../common/CurrencyInput';
+import { CurrencyInput, MAX_CURRENCY_VALUE, parseMoneyInput } from '../common/CurrencyInput';
+
+function sanitizeSignedDecimal(raw: string): string {
+  const trimmed = raw.trimStart();
+  const hasLeadingMinus = trimmed.startsWith('-');
+  const cleaned = raw.replace(/[^\d.,]/g, '');
+  return hasLeadingMinus ? `-${cleaned}` : cleaned;
+}
 
 export function DiaADiaResumoWidget() {
   const [monthlyStr, setMonthlyStr] = useState('1000,00');
@@ -11,24 +18,52 @@ export function DiaADiaResumoWidget() {
   const [yearsStr, setYearsStr] = useState('10');
   const [applyIr, setApplyIr] = useState(true);
 
-  const monthly = parseMoneyInput(monthlyStr) ?? 0;
-  const rate = Math.min(50, Math.max(0, Number.parseFloat(rateStr.replace(',', '.')) || 0));
-  const years = Math.min(50, Math.max(1, Math.round(Number(yearsStr) || 10)));
+  const parsedMonthly = parseMoneyInput(monthlyStr);
+  const monthlyError = monthlyStr.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedMonthly === null || parsedMonthly <= 0
+      ? 'Informe um aporte mensal maior que R$ 0,00.'
+      : parsedMonthly > MAX_CURRENCY_VALUE
+        ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+        : null;
 
-  const projection = useMemo(
-    () =>
-      calculateJurosCompostos({
-        initialAmount: 0,
-        monthlyContribution: monthly,
-        interestRate: rate,
-        ratePeriod: 'anual',
-        duration: years,
-        durationUnit: 'anos',
-        applyFixedIncomeIr: applyIr,
-        annualInflationRate: 0,
-      }),
-    [monthly, rate, years, applyIr],
-  );
+  const parsedRateRaw = rateStr.trim().replace(',', '.');
+  const parsedRate = parsedRateRaw === '' ? null : Number.parseFloat(parsedRateRaw);
+  const rateError =
+    parsedRate === null || !Number.isFinite(parsedRate)
+      ? 'Informe uma taxa anual válida.'
+      : parsedRate < 0
+        ? 'Taxa negativa não é permitida (use de 0% a 50% a.a.).'
+        : parsedRate > 50
+          ? 'Informe uma taxa anual até 50% a.a.'
+          : null;
+
+  const parsedYearsRaw = yearsStr.trim();
+  const parsedYears = parsedYearsRaw === '' ? null : Number(parsedYearsRaw);
+  const yearsError =
+    parsedYears === null || !Number.isFinite(parsedYears) || !Number.isInteger(parsedYears)
+      ? 'Informe um prazo inteiro em anos.'
+      : parsedYears < 1 || parsedYears > 50
+        ? 'Informe um prazo entre 1 e 50 anos.'
+        : null;
+
+  const isValid = !monthlyError && !rateError && !yearsError;
+
+  const projection = useMemo(() => {
+    if (!isValid || parsedMonthly === null || parsedRate === null || parsedYears === null) {
+      return null;
+    }
+    return calculateJurosCompostos({
+      initialAmount: 0,
+      monthlyContribution: parsedMonthly,
+      interestRate: parsedRate,
+      ratePeriod: 'anual',
+      duration: parsedYears,
+      durationUnit: 'anos',
+      applyFixedIncomeIr: applyIr,
+      annualInflationRate: 0,
+    });
+  }, [isValid, parsedMonthly, parsedRate, parsedYears, applyIr]);
 
   return (
     <section
@@ -56,7 +91,7 @@ export function DiaADiaResumoWidget() {
             onChange={(e) => setApplyIr(e.target.checked)}
             className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
           />
-          Descontar IR ({formatPercentBR(projection.irRatePercent, 1)})
+          Descontar IR{projection ? ` (${formatPercentBR(projection.irRatePercent, 1)})` : ''}
         </label>
       </div>
 
@@ -65,7 +100,12 @@ export function DiaADiaResumoWidget() {
           <label htmlFor="hub-dia-monthly" className="block text-xs font-semibold text-slate-700">
             Aporte mensal
           </label>
-          <CurrencyInput id="hub-dia-monthly" value={monthlyStr} onChange={setMonthlyStr} />
+          <CurrencyInput
+            id="hub-dia-monthly"
+            value={monthlyStr}
+            onChange={setMonthlyStr}
+            error={monthlyError}
+          />
         </div>
         <div>
           <label htmlFor="hub-dia-rate" className="block text-xs font-semibold text-slate-700">
@@ -76,9 +116,19 @@ export function DiaADiaResumoWidget() {
             type="text"
             inputMode="decimal"
             value={rateStr}
-            onChange={(e) => setRateStr(e.target.value.replace(/[^\d.,]/g, ''))}
-            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-emerald-500 focus:outline-none"
+            aria-invalid={Boolean(rateError)}
+            onChange={(e) => setRateStr(sanitizeSignedDecimal(e.target.value))}
+            className={`mt-1.5 w-full rounded-xl border bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
+              rateError
+                ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                : 'border-slate-200 focus:border-emerald-500'
+            }`}
           />
+          {rateError && (
+            <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+              {rateError}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor="hub-dia-years" className="block text-xs font-semibold text-slate-700">
@@ -90,45 +140,70 @@ export function DiaADiaResumoWidget() {
             min="1"
             max="50"
             value={yearsStr}
+            aria-invalid={Boolean(yearsError)}
             onChange={(e) => setYearsStr(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-emerald-500 focus:outline-none"
+            className={`mt-1.5 w-full rounded-xl border bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
+              yearsError
+                ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                : 'border-slate-200 focus:border-emerald-500'
+            }`}
           />
+          {yearsError && (
+            <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+              {yearsError}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-          <span className="text-[11px] font-bold uppercase text-emerald-900">
-            {applyIr ? 'Patrimônio Líquido (após IR)' : 'Patrimônio Bruto'}
-          </span>
-          <p className="mt-1 text-xl font-bold text-emerald-950 tabular-nums">
-            {formatBRL(applyIr ? projection.netFinalAmount : projection.finalAmount)}
-          </p>
-          <p className="mt-0.5 text-xs text-emerald-900">
-            Total aportado: {formatBRL(projection.totalInvested)}
-          </p>
+      {!projection ? (
+        <div
+          role="alert"
+          className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-950"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <div>
+            <p className="font-bold">Resultado suspenso — corrija os campos destacados</p>
+            <p className="mt-0.5 text-amber-900">
+              Informe um aporte maior que R$ 0,00, taxa anual entre 0% e 50% e prazo entre 1 e 50 anos para calcular a projeção atualizada.
+            </p>
+          </div>
         </div>
+      ) : (
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+            <span className="text-[11px] font-bold uppercase text-emerald-900">
+              {applyIr ? 'Patrimônio Líquido (após IR)' : 'Patrimônio Bruto'}
+            </span>
+            <p className="mt-1 text-xl font-bold text-emerald-950 tabular-nums">
+              {formatBRL(applyIr ? projection.netFinalAmount : projection.finalAmount)}
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-900">
+              Total aportado: {formatBRL(projection.totalInvested)}
+            </p>
+          </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-          <span className="text-[11px] font-bold uppercase text-slate-600">
-            {applyIr ? 'Juros Líquidos' : 'Juros Brutos'}
-          </span>
-          <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
-            +{formatBRL(applyIr ? projection.netTotalInterest : projection.totalInterest)}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-600">
-            {applyIr ? `IR retido no resgate: ${formatBRL(projection.irAmount)}` : 'Sem desconto de IR'}
-          </p>
-        </div>
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <span className="text-[11px] font-bold uppercase text-slate-600">
+              {applyIr ? 'Juros Líquidos' : 'Juros Brutos'}
+            </span>
+            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+              +{formatBRL(applyIr ? projection.netTotalInterest : projection.totalInterest)}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              {applyIr ? `IR retido no resgate: ${formatBRL(projection.irAmount)}` : 'Sem desconto de IR'}
+            </p>
+          </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-          <span className="text-[11px] font-bold uppercase text-slate-600">Renda Mensal Estimada</span>
-          <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
-            {formatBRL(projection.estimatedMonthlyPassiveIncome)}/mês
-          </p>
-          <p className="mt-0.5 text-xs text-slate-600">Mantendo a mesma taxa ao final</p>
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <span className="text-[11px] font-bold uppercase text-slate-600">Renda Mensal Estimada</span>
+            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+              {formatBRL(projection.estimatedMonthlyPassiveIncome)}/mês
+            </p>
+            <p className="mt-0.5 text-xs text-slate-600">Mantendo a mesma taxa ao final</p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
         <Link

@@ -7,21 +7,22 @@ interface GuideRichTextProps {
 }
 
 const TOKEN_REGEX =
-  /(\[[^\]]+\]\((?:https?:\/\/[^)\s]+|\/[^)\s]*)\)|\*\*[^*]+\*\*|`[^`]+`)/g;
+  /(\[[^\]]+\]\((?:https?:\/\/[^)\s]+|\/[^)\s]*)\)|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
 
 /**
- * Remove marcações leves de links/negrito/código para contagem real de palavras e JSON-LD.
+ * Remove marcações leves de links/negrito/itálico/código para contagem real de palavras e JSON-LD.
  */
 export function stripGuideMarkup(text: string): string {
   return text
     .replace(/\[([^\]]+)\]\((?:https?:\/\/[^)\s]+|\/[^)\s]*)\)/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1');
 }
 
 /**
  * Renderiza links oficiais inline (externos), links contextuais internos (React Router),
- * negrito (com suporte a links aninhados dentro de **...**) e trechos de código de forma segura.
+ * negrito, itálico e trechos de código de forma segura.
  */
 export function GuideRichText({ text }: GuideRichTextProps) {
   const parts = text.split(TOKEN_REGEX);
@@ -67,6 +68,16 @@ export function GuideRichText({ text }: GuideRichTextProps) {
             <strong key={idx} className="font-semibold text-slate-900">
               <GuideRichText text={boldMatch[1]} />
             </strong>
+          );
+        }
+
+        // Italic: *text*
+        const italicMatch = part.match(/^\*([^*\n]+)\*$/);
+        if (italicMatch) {
+          return (
+            <em key={idx} className="italic text-slate-800">
+              <GuideRichText text={italicMatch[1]} />
+            </em>
           );
         }
 

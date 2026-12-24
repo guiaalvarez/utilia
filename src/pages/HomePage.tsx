@@ -413,10 +413,9 @@ export function HomePage() {
               const Icon = getToolIcon(tool.id);
               const isFav = favoriteIds.includes(tool.id);
               return (
-                <Link
+                <article
                   key={tool.id}
-                  to={tool.path}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md"
+                  className="group relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
@@ -434,18 +433,14 @@ export function HomePage() {
                         )}
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleToggleFavorite(tool.id);
-                          }}
+                          onClick={() => handleToggleFavorite(tool.id)}
                           aria-label={
                             isFav
-                              ? `Remover ${tool.shortName} dos favoritos`
-                              : `Favoritar ${tool.shortName}`
+                              ? `Remover ${tool.name} dos favoritos`
+                              : `Favoritar ${tool.name}`
                           }
                           aria-pressed={isFav}
-                          className="ml-0.5 cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-500"
+                          className="relative z-10 ml-0.5 cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-500"
                         >
                           <Star
                             className={`h-3.5 w-3.5 ${
@@ -458,7 +453,12 @@ export function HomePage() {
                     </div>
 
                     <h2 className="mt-3.5 text-base font-bold text-slate-900 transition-colors group-hover:text-emerald-700">
-                      {tool.name}
+                      <Link
+                        to={tool.path}
+                        className="after:absolute after:inset-0 focus:outline-none"
+                      >
+                        {tool.name}
+                      </Link>
                     </h2>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                       {tool.description}
@@ -471,7 +471,7 @@ export function HomePage() {
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>
-                </Link>
+                </article>
               );
             })}
           </div>

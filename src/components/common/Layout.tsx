@@ -292,7 +292,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
                 <span>
                   {activeTool
-                    ? `Ferramentas • ${activeTool.shortName}`
+                    ? `Ferramentas • ${activeTool.name}`
                     : activeHub
                       ? `Ferramentas • ${activeHub.id === 'empresas' ? 'Empresas' : activeHub.id === 'trabalhadores' ? 'Trabalhadores' : 'Dia a Dia'}`
                       : 'Ferramentas (10)'}

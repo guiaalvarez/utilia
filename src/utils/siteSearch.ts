@@ -81,8 +81,9 @@ export function searchSiteNavigation(query: string): SiteSearchItem[] {
     }
 
     if (score > 0) {
+      // Ferramentas têm prioridade natural sobre guias quando há correspondência direta ou por sinônimo
       scored.push({
-        score,
+        score: score + 100,
         item: {
           id: `tool:${tool.id}`,
           type: 'Ferramenta',

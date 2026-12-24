@@ -256,14 +256,15 @@ export function ReformaTributariaPage() {
     setPurchaseCreditProfile('padrao');
     setCbsRefStr('10,5');
     setIbsRefStr('16,0');
+    // Mantém faturamento e compras sincronizados entre as duas abas para evitar surpresas ao trocar de modo
+    setMonthlyRevenue(preset.revenue);
+    setCreditablePurchases(preset.purchases);
+    setSimplesRevenue(preset.revenue);
+    setSimplesPurchases(preset.purchases);
     if (preset.mode === 'transicao') {
-      setMonthlyRevenue(preset.revenue);
-      setCreditablePurchases(preset.purchases);
       if (preset.regime) setCurrentRegime(preset.regime);
       if (preset.subRate) setSubnationalRateStr(preset.subRate);
     } else {
-      setSimplesRevenue(preset.revenue);
-      setSimplesPurchases(preset.purchases);
       if (preset.anexo) setSimplesAnexo(preset.anexo);
       if (preset.clientType) setClientType(preset.clientType);
       if (preset.pricingMode) setPricingMode(preset.pricingMode);
@@ -1028,6 +1029,11 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-300">
+                      <strong className="text-white">Reconciliação de alíquotas e base:</strong> a CBS de referência de{' '}
+                      <strong className="text-white">{formatPercentBR(transitionInput.cbsRefRate, 1)}</strong>{' '}
+                      recua 0,1 p.p. para <strong className="text-white">{formatPercentBR(transition.cbs2027Rate, 2)}</strong> em mar/2027–2028 para acomodar o IBS inicial de{' '}
+                      <strong className="text-white">{formatPercentBR(transition.ibs2027Rate, 2)}</strong>; já a referência{' '}
+                      <em>&ldquo;por fora&rdquo;</em> (Art. 12 §2º LC 214/2025) aplica o IVA sobre o preço líquido sem tributos legados.{' '}
                       <strong className="text-white">Marco legal 2027:</strong> conforme o{' '}
                       <a
                         href="https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria"

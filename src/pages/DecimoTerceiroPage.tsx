@@ -19,11 +19,6 @@ import { calculateDecimoTerceiro } from '../utils/tributario/decimoTerceiro';
 const DECIMO_META = getToolById('decimo-terceiro');
 const DECIMO_FAQ: FaqEntry[] = DECIMO_META.faq;
 
-function parseNum(v: string): number {
-  const n = Number.parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.'));
-  return Number.isFinite(n) ? Math.max(0, n) : 0;
-}
-
 export function DecimoTerceiroPage() {
   usePageMeta({
     title: DECIMO_META.seoTitle,
@@ -39,10 +34,22 @@ export function DecimoTerceiroPage() {
   const [copied, setCopied] = useState(false);
 
   const parsedGross = parseMoneyInput(grossSalary);
-  const grossError =
-    parsedGross === null || parsedGross <= 0
+  const grossError = grossSalary.includes('-')
+    ? 'Valores negativos não são permitidos.'
+    : parsedGross === null || parsedGross <= 0
       ? 'Informe um salário bruto maior que zero.'
       : null;
+
+  const parsedDepsNum = dependents.trim() === '' ? 0 : Number(dependents);
+  const depsError =
+    !Number.isFinite(parsedDepsNum) ||
+    !Number.isInteger(parsedDepsNum) ||
+    parsedDepsNum < 0 ||
+    parsedDepsNum > 15
+      ? 'Informe entre 0 e 15 dependentes.'
+      : null;
+
+  const hasValidationError = Boolean(grossError || depsError);
 
   const result = useMemo(
     () =>
@@ -50,15 +57,15 @@ export function DecimoTerceiroPage() {
         grossSalary: parsedGross ?? 0,
         monthsWorked: Number(monthsWorked) || 12,
         averageExtras: parseMoneyInput(averageExtras) ?? 0,
-        dependents: Math.floor(parseNum(dependents)),
+        dependents: depsError ? 0 : parsedDepsNum,
         applyIr2026Exemption: applyIr2026,
       }),
-    [parsedGross, monthsWorked, averageExtras, dependents, applyIr2026],
+    [parsedGross, monthsWorked, averageExtras, parsedDepsNum, depsError, applyIr2026],
   );
 
   useCalculationTracker(
     'decimo-terceiro',
-    !grossError,
+    !hasValidationError,
     `${grossSalary}|${monthsWorked}|${averageExtras}|${dependents}`,
   );
 
@@ -162,17 +169,17 @@ export function DecimoTerceiroPage() {
                     min="0"
                     max="15"
                     value={dependents}
-                    aria-invalid={Number(dependents) < 0 || Number(dependents) > 15}
+                    aria-invalid={Boolean(depsError)}
                     onChange={(e) => setDependents(e.target.value)}
                     className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-slate-900 focus:outline-none ${
-                      Number(dependents) < 0 || Number(dependents) > 15
+                      depsError
                         ? 'border-rose-400 bg-rose-50/40'
                         : 'border-slate-200'
                     }`}
                   />
-                  {(Number(dependents) < 0 || Number(dependents) > 15) && (
+                  {depsError && (
                     <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
-                      Informe entre 0 e 15 dependentes.
+                      {depsError}
                     </p>
                   )}
                 </div>
@@ -204,17 +211,19 @@ export function DecimoTerceiroPage() {
           {/* Resultado */}
           <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
             <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
-              {grossError ? (
+              {hasValidationError ? (
                 <div className="py-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    Aguardando salário bruto
+                    {grossError ? 'Aguardando salário bruto' : 'Corrija o número de dependentes'}
                   </span>
                   <p className="mt-2.5 text-lg font-bold text-white">
-                    Informe seu salário bruto para calcular o 13º salário
+                    {grossError
+                      ? 'Informe seu salário bruto para calcular o 13º salário'
+                      : 'Informe entre 0 e 15 dependentes para calcular o IRRF'}
                   </p>
                   <p className="mt-1 text-xs text-slate-300">
-                    Digite um valor maior que R$ 0,00 no campo ao lado.
+                    {grossError ?? depsError}
                   </p>
                 </div>
               ) : (
@@ -281,7 +290,7 @@ export function DecimoTerceiroPage() {
             </div>
 
             {/* Tabela de descontos */}
-            {!grossError && (
+            {!hasValidationError && (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                 Detalhamento de Proventos e Descontos
@@ -356,7 +365,7 @@ export function DecimoTerceiroPage() {
                 01/fev até 30 de novembro
               </span>
               <p className="mt-1 text-sm font-bold text-slate-900">
-                1ª Parcela {!grossError ? `(${formatBRL(result.firstInstallment)})` : ''}
+                1ª Parcela {!hasValidationError ? `(${formatBRL(result.firstInstallment)})` : ''}
               </p>
               <p className="mt-1 text-xs text-slate-700">
                 50% do 13º bruto sem descontos de INSS ou IRRF. Se 30/nov cair em fim de semana, antecipa para o dia útil anterior.
@@ -367,7 +376,7 @@ export function DecimoTerceiroPage() {
                 Até 20 de dezembro
               </span>
               <p className="mt-1 text-sm font-bold text-emerald-700">
-                2ª Parcela {!grossError ? `(${formatBRL(result.secondInstallment)})` : ''}
+                2ª Parcela {!hasValidationError ? `(${formatBRL(result.secondInstallment)})` : ''}
               </p>
               <p className="mt-1 text-xs text-slate-600">
                 Saldo restante com desconto integral do INSS e do IRRF (tributação exclusiva na fonte).

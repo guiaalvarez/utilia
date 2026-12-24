@@ -1,8 +1,12 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { stripGuideMarkup } from '../../components/guides/GuideRichText';
 import { SEO_GUIDES } from '../../data/seoGuides';
 import { SEO_GUIDES_INDEX } from '../../data/seoGuidesIndex';
 import { sanitizeAnalyticsPayload } from '../analytics';
+import { analyzeNfeBatch } from '../nfe/nfeAnalyzer';
+import { getSampleNfeInvoices } from '../nfe/sampleNfe';
+import { searchSiteNavigation } from '../siteSearch';
 import { calculateNetSalary, calculateProgressiveInss, compareCltVsPj } from '../tributario/calculators';
 import { calculateDecimoTerceiro } from '../tributario/decimoTerceiro';
 import { calculateFeriasClt } from '../tributario/ferias';
@@ -606,5 +610,42 @@ describe('Segunda Rodada — Cobertura Estendida de Fronteiras, Modalidades e Li
     expect(leaked.category).toBeUndefined();
     expect(leaked.message).toBeUndefined();
     expect(leaked.stack).toBeUndefined();
+  });
+
+  it('ranks primary tools above guides for intent queries like demissao and nota', () => {
+    const demissao = searchSiteNavigation('demissao');
+    expect(demissao.length).toBeGreaterThan(0);
+    expect(demissao[0].type).toBe('Ferramenta');
+    expect(demissao[0].path).toBe('/ferramentas/rescisao-clt');
+
+    const nota = searchSiteNavigation('nota');
+    expect(nota.length).toBeGreaterThan(0);
+    expect(nota[0].type).toBe('Ferramenta');
+    expect(nota[0].path).toBe('/ferramentas/xml-nfe-excel');
+  });
+
+  it('strips italic, bold, code and link markdown cleanly across all 12 guides summaries and CTAs', () => {
+    expect(stripGuideMarkup('**OFX** (*Open Financial Exchange*) em `.xlsx`')).toBe(
+      'OFX (Open Financial Exchange) em .xlsx',
+    );
+    for (const g of SEO_GUIDES) {
+      const cleanSummary = stripGuideMarkup(g.summary);
+      expect(cleanSummary, `raw markup left in summary of ${g.slug}`).not.toMatch(/\*|`|\[[^\]]+\]\(/);
+      const cleanCta = stripGuideMarkup(g.ctaClosingDescription);
+      expect(cleanCta, `raw markup left in CTA of ${g.slug}`).not.toMatch(/\*|`|\[[^\]]+\]\(/);
+    }
+  });
+
+  it('excludes cancelled-note CFOP/NCM filter values from active XML batch analysis by default', () => {
+    const sample = getSampleNfeInvoices();
+    const defaultAnalysis = analyzeNfeBatch(sample, { includeCancelledInSummary: false });
+    expect(defaultAnalysis.cancelledCount).toBe(1);
+    expect(defaultAnalysis.issues.length).toBe(1);
+    // NF #48210 (Autorizada) tem CFOP 5102; NF #12904 (Cancelada) tem CFOP 6102
+    expect(defaultAnalysis.distinctCfops).toEqual(['5102']);
+    expect(defaultAnalysis.distinctNcms).toEqual(['84716052', '85285200']);
+
+    const withCancelled = analyzeNfeBatch(sample, { includeCancelledInSummary: true });
+    expect(withCancelled.distinctCfops).toEqual(['5102', '6102']);
   });
 });

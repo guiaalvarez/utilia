@@ -136,6 +136,7 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
     for (const guide of SEO_GUIDES) {
       const texts = [
         guide.summary,
+        guide.ctaClosingDescription,
         ...guide.sections.flatMap((s) => [
           ...s.paragraphs,
           ...(s.bullets ?? []),
@@ -149,9 +150,11 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
         const html = renderToStaticMarkup(
           createElement(MemoryRouter, null, createElement(GuideRichText, { text })),
         );
-        // Nenhum markdown cru ([...](...), ** ou ##) pode escapar para o leitor
+        // Nenhum markdown cru ([...](...), **, *itálico*, `código` ou ##) pode escapar para o leitor
         expect(html, `Raw link in ${guide.slug}: ${text}`).not.toMatch(/\[[^\]]+\]\((?:https?:\/\/|\/)/);
         expect(html, `Raw bold in ${guide.slug}: ${text}`).not.toContain('**');
+        expect(html, `Raw italic in ${guide.slug}: ${text}`).not.toMatch(/(?:^|[^*])\*[^*\n]+\*(?:[^*]|$)/);
+        expect(html, `Raw backtick in ${guide.slug}: ${text}`).not.toContain('`');
         expect(html, `Raw heading in ${guide.slug}: ${text}`).not.toMatch(/(?:^|\s)##\s/);
       }
     }

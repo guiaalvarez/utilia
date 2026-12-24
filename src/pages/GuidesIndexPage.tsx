@@ -240,11 +240,11 @@ export function GuidesIndexPage() {
                     <div className="flex items-center gap-3 text-slate-600">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3" aria-hidden="true" />
-                        {guide.readingMinutes} min
+                        <span>{`${guide.readingMinutes} min`}</span>
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="h-3 w-3" aria-hidden="true" />
-                        {formatIsoDateBR(guide.updatedAt)}
+                        <span>{formatIsoDateBR(guide.updatedAt)}</span>
                       </span>
                     </div>
                   </div>

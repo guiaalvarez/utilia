@@ -186,14 +186,18 @@ export function analyzeNfeBatch(
     }
 
     // 5. Itens: coletar CFOP, NCM, CST e checar cadastro fiscal
+    const includeInFilterSets = includeCancelledInSummary || !isCancelledOrDeniedNfe(inv);
     let missingNcmCount = 0;
     let missingCfopCount = 0;
     for (const it of inv.itens) {
-      if (it.cfop && it.cfop !== '—') cfopSet.add(it.cfop);
-      else missingCfopCount++;
+      if (it.cfop && it.cfop !== '—') {
+        if (includeInFilterSets) cfopSet.add(it.cfop);
+      } else {
+        missingCfopCount++;
+      }
 
       if (it.ncm && it.ncm !== '—') {
-        ncmSet.add(it.ncm);
+        if (includeInFilterSets) ncmSet.add(it.ncm);
         if (it.ncm.replace(/\D/g, '').length < 8 && it.ncm !== '00') {
           missingNcmCount++;
         }
@@ -201,7 +205,7 @@ export function analyzeNfeBatch(
         missingNcmCount++;
       }
 
-      if (it.cst && it.cst !== '—') cstSet.add(it.cst);
+      if (it.cst && it.cst !== '—' && includeInFilterSets) cstSet.add(it.cst);
     }
 
     if (missingNcmCount > 0 || missingCfopCount > 0) {
