@@ -1309,13 +1309,13 @@
       "reviewer": "Utilia",
       "publishedAt": "2026-12-14",
       "updatedAt": "2026-12-24",
-      "revisionNote": "Entregue tabela conferida por faixa salarial (R$ 5 mil, R$ 10 mil e R$ 20 mil) × Anexo III (Fator R) e Anexo V, corrigida a definição legal do Fator R (12 meses com encargos), detalhados benefícios CLT e explicada a progressividade do Simples.",
-      "summary": "Não existe um multiplicador único: em 2026, por causa da isenção de IRRF até R$ 5.000 ([Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm)) e dos custos fixos de manter CNPJ, empatar uma CLT de **R$ 5.000** exige faturar **1,70x a 1,87x** no PJ; já nas faixas de **R$ 10.000 a R$ 20.000**, o ponto de equilíbrio cai para **1,25x a 1,42x** (dependendo do [Fator R](/ferramentas/clt-vs-pj) e do Anexo do Simples).",
+      "revisionNote": "Entregue tabela conferida por faixa salarial (R$ 5 mil, R$ 10 mil e R$ 20 mil) × Anexo III (Fator R) e Anexo V incluindo FGTS de 8% sobre salários, 13º e 1/3 de férias gozadas, corrigida a definição legal do Fator R (12 meses com encargos), detalhados benefícios CLT e explicada a progressividade do Simples.",
+      "summary": "Não existe um multiplicador único: em 2026, por causa da isenção de IRRF até R$ 5.000 ([Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm)), do FGTS sobre salários/13º/férias e dos custos fixos de manter CNPJ, empatar uma CLT de **R$ 5.000** exige faturar **1,71x a 1,88x** no PJ; já nas faixas de **R$ 10.000 a R$ 20.000**, o ponto de equilíbrio cai para **1,26x a 1,43x** (dependendo do [Fator R](/ferramentas/clt-vs-pj) e do Anexo do Simples).",
       "sections": [
         {
           "heading": "Tabela comparativa conferida: R$ 5 mil, R$ 10 mil e R$ 20 mil (CLT × PJ em 2026)",
           "paragraphs": [
-            "**Premissas explícitas:** CLT com **R$ 1.000/mês em benefícios** (VR/VA/saúde), 0 dependentes, **FGTS (8%) incluído**, tabelas INSS 2026 ([Portaria MPS/MF nº 13/2026](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal)) e IRRF 2026 ([Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm)). PJ faturando **11 meses/ano** (1 mês de descanso sem nota), pagando **R$ 250/mês de contabilidade** e **R$ 500/mês de plano de saúde** nos 12 meses. No Simples Nacional, o **ISS já está embutido** na alíquota unificada do DAS ([LC nº 123/2006](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm))."
+            "**Premissas explícitas:** CLT com **R$ 1.000/mês em benefícios** (VR/VA/saúde), 0 dependentes, **FGTS (8%) incluído sobre 12 salários, 13º e 1/3 de férias gozadas** ([Art. 15 da Lei nº 8.036/1990](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm)), tabelas INSS 2026 ([Portaria MPS/MF nº 13/2026](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal)) e IRRF 2026 ([Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm)). PJ faturando **11 meses/ano** (1 mês de descanso sem nota), pagando **R$ 250/mês de contabilidade** e **R$ 500/mês de plano de saúde** nos 12 meses. No Simples Nacional, o **ISS já está embutido** na alíquota unificada do DAS ([LC nº 123/2006](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm))."
           ],
           "table": {
             "headers": [
@@ -1328,56 +1328,56 @@
             ],
             "rows": [
               [
-                "R$ 5.000 (equiv. R$ 6.340,18)",
+                "R$ 5.000 (equiv. R$ 6.384,63)",
                 "Fator R — Anexo III",
-                "**R$ 8.510/mês**",
-                "**1,70x**",
-                "6,00% (R$ 510,60)",
-                "INSS R$ 262,11 • IRRF R$ 0"
+                "**R$ 8.560/mês**",
+                "**1,71x**",
+                "6,00% (R$ 513,60)",
+                "INSS R$ 263,65 • IRRF R$ 0"
               ],
               [
-                "R$ 5.000 (equiv. R$ 6.340,18)",
+                "R$ 5.000 (equiv. R$ 6.384,63)",
                 "Anexo V",
-                "**R$ 9.360/mês**",
-                "**1,87x**",
-                "15,50% (R$ 1.450,80)",
+                "**R$ 9.420/mês**",
+                "**1,88x**",
+                "15,50% (R$ 1.460,10)",
                 "INSS R$ 178,31 • IRRF R$ 0"
               ],
               [
-                "R$ 10.000 (equiv. R$ 10.063,95)",
+                "R$ 10.000 (equiv. R$ 10.152,84)",
                 "Fator R — Anexo III",
-                "**R$ 12.980/mês**",
-                "**1,30x**",
-                "6,00% (R$ 778,80)",
-                "INSS R$ 399,78 • IRRF R$ 0"
+                "**R$ 13.080/mês**",
+                "**1,31x**",
+                "6,00% (R$ 784,80)",
+                "INSS R$ 402,86 • IRRF R$ 0"
               ],
               [
-                "R$ 10.000 (equiv. R$ 10.063,95)",
+                "R$ 10.000 (equiv. R$ 10.152,84)",
                 "Anexo V",
-                "**R$ 14.170/mês**",
-                "**1,42x**",
-                "15,50% (R$ 2.196,35)",
+                "**R$ 14.290/mês**",
+                "**1,43x**",
+                "15,50% (R$ 2.214,95)",
                 "INSS R$ 178,31 • IRRF R$ 0"
               ],
               [
-                "R$ 20.000 (equiv. R$ 18.919,50)",
+                "R$ 20.000 (equiv. R$ 19.097,28)",
                 "Fator R — Anexo III",
-                "**R$ 24.910/mês**",
-                "**1,25x**",
-                "**7,78%** (R$ 1.939,01)",
-                "INSS R$ 767,23 • IRRF R$ 748,39"
+                "**R$ 25.170/mês**",
+                "**1,26x**",
+                "**7,82%** (R$ 1.968,13)",
+                "INSS R$ 775,24 • IRRF R$ 775,90"
               ],
               [
-                "R$ 20.000 (equiv. R$ 18.919,50)",
+                "R$ 20.000 (equiv. R$ 19.097,28)",
                 "Anexo V",
-                "**R$ 25.890/mês**",
-                "**1,29x**",
-                "**16,42%** (R$ 4.251,11)",
+                "**R$ 26.120/mês**",
+                "**1,31x**",
+                "**16,43%** (R$ 4.292,51)",
                 "INSS R$ 178,31 • IRRF R$ 0"
               ]
             ]
           },
-          "callout": "**Por que a alíquota do Simples subiu na faixa de R$ 20 mil?** No Simples Nacional ([Art. 18 da LC nº 123/2006](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm)), 6,0% (Anexo III) e 15,5% (Anexo V) são apenas as **alíquotas iniciais** para receita bruta acumulada em 12 meses (RBT12) até R$ 180 mil. Acima disso, aplica-se a fórmula progressiva `(RBT12 × Aliq - PD) ÷ RBT12`: faturando R$ 24.910/mês por 11 meses (RBT12 = R$ 274.010), a alíquota efetiva do Anexo III passa para **7,78%**, e no Anexo V para **16,42%**."
+          "callout": "**Por que a alíquota do Simples subiu na faixa de R$ 20 mil?** No Simples Nacional ([Art. 18 da LC nº 123/2006](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm)), 6,0% (Anexo III) e 15,5% (Anexo V) são apenas as **alíquotas iniciais** para receita bruta acumulada em 12 meses (RBT12) até R$ 180 mil. Acima disso, aplica-se a fórmula progressiva `(RBT12 × Aliq - PD) ÷ RBT12`: faturando R$ 25.170/mês por 11 meses (RBT12 = R$ 276.870), a alíquota efetiva do Anexo III passa para **7,82%**, e no Anexo V para **16,43%**."
         },
         {
           "heading": "Fator R, IRRF 2026, MEI e tratamento real dos benefícios CLT",

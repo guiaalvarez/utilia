@@ -12,6 +12,8 @@ export type PurchaseCreditProfile = 'padrao' | 'mesma-aliquota';
 
 export type SimplesAnexoReforma = 'anexo1' | 'anexo3' | 'anexo5';
 
+export type SimplesTablePeriod = '2026' | '2027-2028';
+
 export type SimplesPricingMode = 'manter-margem' | 'mesmo-preco';
 
 export type TaxBaseMode = 'receita-informada' | 'base-liquida-por-fora';
@@ -122,6 +124,10 @@ export interface ReformaTransitionResult {
   ibs2027Monthly: number;
   subnational2027Monthly: number;
   creditSurplus2027: number;
+  /** Crédito potencial total das compras em 2027 (antes do limite de débitos) */
+  creditPotential2027: number;
+  /** Crédito efetivamente aproveitável em 2027 (abatido dos débitos de CBS/IBS) */
+  creditUsable2027: number;
   effectiveRate2027: number;
   diff2027Monthly: number;
   tax2033Monthly: number;
@@ -129,6 +135,11 @@ export interface ReformaTransitionResult {
   tax2033PorForaMonthly: number;
   cbs2033Monthly: number;
   ibs2033Monthly: number;
+  /** Crédito potencial total das compras em 2033 (antes do limite de débitos) */
+  creditPotential2033: number;
+  /** Crédito efetivamente aproveitável em 2033 (abatido dos débitos de CBS/IBS — igual a `creditsUsed2033`) */
+  creditUsable2033: number;
+  /** Saldo credor excedente não ressarcido automaticamente no mês (NÃO deve ser tratado como caixa imediato) */
   creditSurplus2033: number;
   effectiveRate2033: number;
   diff2033Monthly: number;
@@ -148,37 +159,74 @@ export interface SimplesHibridoInput {
   sectorReduction: SectorReduction;
   purchaseCreditProfile?: PurchaseCreditProfile;
   pricingMode?: SimplesPricingMode;
+  /** Período de vigência da repartição interna do DAS ('2026' LC 123/06 vs '2027-2028' transição CGSN nº 196/2026) */
+  simplesPeriod?: SimplesTablePeriod;
+  /** Alíquota externa de ICMS/ISS (%) recolhida fora do DAS quando RBT12 > R$ 3.600.000,00 (sublimite) */
+  externalSubnationalRate?: number;
   cbsRefRate: number;
   ibsRefRate: number;
 }
 
 export interface SimplesHibridoResult {
   monthlyRevenue: number;
+  rbt12: number;
+  clientType: 'b2b' | 'b2c';
+  simplesPeriod: SimplesTablePeriod;
+  simplesTableStatus: 'official-2026' | 'provisional-transition-2027-2028';
+  simplesTableLegalNote: string;
   dasEffectiveRate: number;
-  /** Percentual de tributos de consumo dentro do DAS na faixa de RBT12 (LC nº 123/2006) */
+  /** Percentual de tributos de consumo dentro do DAS na faixa de RBT12 */
   dasConsumptionSharePercent: number;
-  /** Indica se RBT12 > R$ 3,6M (6ª faixa: ICMS/ISS recolhidos fora do DAS pelo sublimite estadual/municipal) */
+  /** Indica se RBT12 > R$ 3,6M (6ª faixa: ICMS/ISS e IBS recolhidos fora do DAS pelo sublimite estadual/municipal) */
   sublimitExceeded: boolean;
+  /** Indica se RBT12 > R$ 4,32M (excesso > 20% do sublimite: efeito já no mês seguinte — Art. 20 §1º-A LC 123/2006) */
+  sublimitImmediateEffect: boolean;
+  /** True quando sublimite foi ultrapassado e o usuário não informou alíquota externa de ICMS/ISS */
+  requiresExternalSubnationalRate: boolean;
+  externalSubnationalRateApplied: number;
+  sublimitWarning: string | null;
   pricingMode: SimplesPricingMode;
   // Cenário 1: Por Dentro (DAS tradicional)
   porDentroDasTotal: number;
+  /** ICMS/ISS (ou IBS) recolhido FORA do DAS quando RBT12 ultrapassa o sublimite de R$ 3,6M */
+  porDentroExternalSubnationalTax: number;
+  /** Carga tributária total no Simples Por Dentro (DAS + ICMS/ISS externo quando houver sublimite) */
+  porDentroTotalTax: number;
+  /** Crédito transferido ao cliente B2B (estritamente 0 quando clientType === 'b2c') */
   porDentroClientCredit: number;
+  /** Custo líquido efetivo para cliente B2B (no B2C, igual ao preço final pago pelo consumidor) */
   porDentroNetPriceForB2B: number;
+  porDentroFinalPriceForCustomer: number;
+  porDentroEffectiveBurdenPercent: number;
+  porDentroCompanyMarginPercent: number;
   porDentroCompanyNet: number;
   // Cenário 2: Híbrido (CBS/IBS por fora — visão plena CBS+IBS)
   hibridoInvoicePrice: number;
+  hibridoFinalPriceForCustomer: number;
   hibridoDasResidual: number;
   hibridoIvaDebit: number;
+  /** Crédito potencial total sobre compras no Híbrido */
+  hibridoCreditPotential: number;
+  /** Crédito efetivamente aproveitado no mês contra débitos de CBS/IBS */
+  hibridoCreditUsable: number;
+  /** Alias retrocompatível para `hibridoCreditPotential` */
   hibridoIvaCredit: number;
   hibridoIvaPayable: number;
+  /** Saldo credor excedente não ressarcido imediatamente no caixa mensal */
   hibridoCreditSurplus: number;
   hibridoTotalCompanyTax: number;
+  hibridoEffectiveBurdenPercent: number;
+  hibridoCompanyMarginPercent: number;
+  /** Crédito integral transferido ao cliente B2B (estritamente 0 quando clientType === 'b2c') */
   hibridoClientCredit: number;
   hibridoNetPriceForB2B: number;
   hibridoCompanyNet: number;
   // Comparação
   recommended: 'POR_DENTRO' | 'HIBRIDO' | 'EMPATE';
+  /** Economia líquida para cliente B2B (estritamente 0 no modo B2C) */
   b2bClientSavingsWithHibrido: number;
+  /** Diferença no preço final pago pelo consumidor B2C (positivo = mais caro no Híbrido; negativo = mais barato) */
+  b2cFinalPriceDiffWithHibrido: number;
   companyNetDiffWithHibrido: number;
   summaryReason: string;
 }
@@ -404,8 +452,13 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
   );
   const tax2033PorForaMonthly = sumCurrency(porForaCbs2033, porForaIbs2033);
 
+  const fullDebit2027 = mulCurrency(ivaBaseRevenue, cbs2027Eff + ibs2027Eff);
+  const fullCredit2027 = mulCurrency(purchases, cbs2027CreditRate + ibs2027CreditRate);
+  const creditUsable2027 = roundCurrency(Math.min(fullDebit2027, fullCredit2027));
+
   const fullDebit2033 = mulCurrency(ivaBaseRevenue, cbs2033Eff + ibs2033Eff);
   const fullCredit2033 = mulCurrency(purchases, cbs2033CreditRate + ibs2033CreditRate);
+  const creditUsable2033 = roundCurrency(Math.min(fullDebit2033, fullCredit2033));
 
   const rateClassification: ReformaRateClassification = {
     legalTest2026: '0,9% CBS + 0,1% IBS (alíquotas legais de teste dispensadas — Art. 346 LC nº 214/2025)',
@@ -442,6 +495,8 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
     cbs2027Monthly: y2027.cbsTax,
     ibs2027Monthly: y2027.ibsTax,
     subnational2027Monthly: y2027.subnationalTax,
+    creditPotential2027: fullCredit2027,
+    creditUsable2027,
     creditSurplus2027: y2027.creditSurplus,
     effectiveRate2027: y2027.effectiveRate,
     diff2027Monthly: y2027.diffVsCurrent,
@@ -449,32 +504,35 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
     tax2033PorForaMonthly,
     cbs2033Monthly: y2033.cbsTax,
     ibs2033Monthly: y2033.ibsTax,
+    creditPotential2033: fullCredit2033,
+    creditUsable2033,
     creditSurplus2033: y2033.creditSurplus,
     effectiveRate2033: y2033.effectiveRate,
     diff2033Monthly: y2033.diffVsCurrent,
     diff2033Annual: mulCurrency(y2033.diffVsCurrent, 12),
     splitPayment2027: sumCurrency(y2027.cbsTax, y2027.ibsTax),
     splitPayment2033: sumCurrency(y2033.cbsTax, y2033.ibsTax),
-    creditsUsed2033: roundCurrency(Math.min(fullDebit2033, fullCredit2033)),
+    creditsUsed2033: creditUsable2033,
     rateClassification,
     timeline,
   };
 }
 
+interface SimplesBracketRow {
+  limit: number;
+  rate: number;
+  deduction: number;
+  consumptionShare: number;
+}
+
 /**
- * Tabelas oficiais do Simples Nacional (LC nº 123/2006) com percentuais exatos de repartição
- * dos tributos sobre o consumo (PIS + COFINS + ICMS no Anexo I; PIS + COFINS + ISS nos Anexos III e V).
- *
- * Atenção à 6ª faixa (RBT12 > R$ 3.600.000,00 — Art. 19 da LC nº 123/2006):
- * ICMS e ISS são recolhidos FORA do DAS; permanecem dentro do DAS apenas PIS e COFINS:
- * - Anexo I Faixa 6: PIS 6,13% + COFINS 28,27% = 34,40%
- * - Anexo III Faixa 6: PIS 3,47% + COFINS 16,03% = 19,50%
- * - Anexo V Faixa 6: PIS 3,56% + COFINS 16,44% = 20,00%
+ * Tabelas versionadas temporalmente do Simples Nacional:
+ * - '2026': LC nº 123/2006 (PIS + COFINS + ICMS/ISS dentro do DAS; 6ª faixa apenas PIS + COFINS).
+ * - '2027-2028': Transição sob LC nº 214/2025, LC nº 227/2026 e Resolução CGSN nº 196/2026
+ *   (PIS/COFINS substituídos por CBS + parcela inicial de IBS na repartição interna do DAS;
+ *   alíquotas nominais e faixas preservadas enquanto regulamentação operacional detalhada se consolida).
  */
-const SIMPLES_BRACKETS: Record<
-  SimplesAnexoReforma,
-  Array<{ limit: number; rate: number; deduction: number; consumptionShare: number }>
-> = {
+const SIMPLES_BRACKETS_2026: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
   anexo1: [
     { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495 }, // 2,76 + 12,74 + 34,00
     { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495 }, // 2,76 + 12,74 + 34,00
@@ -501,9 +559,35 @@ const SIMPLES_BRACKETS: Record<
   ],
 };
 
-function calcDasEffective(rbt12: number, anexo: SimplesAnexoReforma): { rate: number; consumptionShare: number } {
+export const SIMPLES_BRACKETS_BY_PERIOD: Record<
+  SimplesTablePeriod,
+  {
+    status: 'official-2026' | 'provisional-transition-2027-2028';
+    legalNote: string;
+    tables: Record<SimplesAnexoReforma, SimplesBracketRow[]>;
+  }
+> = {
+  '2026': {
+    status: 'official-2026',
+    legalNote:
+      'Repartição oficial vigente em 2026 (LC nº 123/2006: PIS + COFINS + ICMS/ISS dentro do DAS; 6ª faixa recolhe ICMS/ISS fora do DAS).',
+    tables: SIMPLES_BRACKETS_2026,
+  },
+  '2027-2028': {
+    status: 'provisional-transition-2027-2028',
+    legalNote:
+      'Vigência de transição 2027–2028 (LC nº 214/2025, LC nº 227/2026 e Resolução CGSN nº 196/2026): PIS e COFINS cedem lugar à CBS + parcela inicial de IBS na repartição interna do DAS; percentuais detalhados por faixa exibidos como base estimada de transição sujeita à consolidação operacional do CGSN.',
+    tables: SIMPLES_BRACKETS_2026,
+  },
+};
+
+function calcDasEffective(
+  rbt12: number,
+  anexo: SimplesAnexoReforma,
+  period: SimplesTablePeriod = '2026',
+): { rate: number; consumptionShare: number } {
   if (rbt12 <= 0) return { rate: 0, consumptionShare: 0.45 };
-  const table = SIMPLES_BRACKETS[anexo];
+  const table = SIMPLES_BRACKETS_BY_PERIOD[period].tables[anexo];
   const bracket = table.find((b) => rbt12 <= b.limit) ?? table[table.length - 1];
   const eff = (rbt12 * bracket.rate - bracket.deduction) / rbt12;
   return { rate: Math.max(0, eff), consumptionShare: bracket.consumptionShare };
@@ -514,10 +598,14 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const purchases = roundCurrency(Math.max(0, input.creditablePurchases));
   const pricingMode: SimplesPricingMode = input.pricingMode ?? 'manter-margem';
   const purchaseProfile: PurchaseCreditProfile = input.purchaseCreditProfile ?? 'padrao';
+  const simplesPeriod: SimplesTablePeriod = input.simplesPeriod ?? '2026';
+  const periodMeta = SIMPLES_BRACKETS_BY_PERIOD[simplesPeriod];
+
   const rbt12 = mulCurrency(revenue, 12);
   const sublimitExceeded = rbt12 > 3_600_000;
+  const sublimitImmediateEffect = rbt12 > 4_320_000;
 
-  const { rate: dasRate, consumptionShare } = calcDasEffective(rbt12, input.anexo);
+  const { rate: dasRate, consumptionShare } = calcDasEffective(rbt12, input.anexo, simplesPeriod);
   const { multiplier } = getReductionMultiplier(input.sectorReduction);
   const creditMultiplier = purchaseProfile === 'mesma-aliquota' ? multiplier : 1;
 
@@ -527,32 +615,73 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const combinedEff = combinedRef * multiplier;
   const combinedCreditRate = combinedRef * creditMultiplier;
 
-  // Cenário 1: Simples Tradicional (Por Dentro do DAS)
+  // Sublimite (RBT12 > R$ 3.600.000,00 — Art. 19 e Art. 20 §1º-A da LC nº 123/2006):
+  // ICMS/ISS (e IBS na transição) passam a ser recolhidos FORA do DAS pelo regime regular.
+  const hasExternalRate =
+    typeof input.externalSubnationalRate === 'number' &&
+    Number.isFinite(input.externalSubnationalRate) &&
+    input.externalSubnationalRate >= 0;
+  const externalSubnationalRateApplied =
+    sublimitExceeded && hasExternalRate
+      ? Math.min(100, Math.max(0, input.externalSubnationalRate!))
+      : 0;
+  const requiresExternalSubnationalRate = sublimitExceeded && !hasExternalRate;
+
+  const subnationalTaxName = input.anexo === 'anexo1' ? 'ICMS' : 'ISS';
+  const sublimitWarning = sublimitExceeded
+    ? requiresExternalSubnationalRate
+      ? `Sublimite ultrapassado (RBT12 de R$ ${rbt12.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} > R$ 3.600.000,00): ${subnationalTaxName} (e IBS na transição) saem do DAS e são recolhidos por fora.${
+          sublimitImmediateEffect
+            ? ' Como excede R$ 4,32 milhões (> 20%), o efeito começa já no mês seguinte.'
+            : ' Efeito a partir do ano-calendário seguinte (excesso ≤ 20%).'
+        } Informe a alíquota externa de ${subnationalTaxName} para tornar a comparação conclusiva.`
+      : `Sublimite ultrapassado (RBT12 > R$ 3,6 milhões): ${subnationalTaxName} externo (${externalSubnationalRateApplied
+          .toFixed(1)
+          .replace('.', ',')}%) computado fora do DAS.${
+          sublimitImmediateEffect
+            ? ' Excesso > 20% (> R$ 4,32M): recolhimento externo no mês seguinte.'
+            : ' Excesso ≤ 20%: recolhimento externo no ano seguinte.'
+        }`
+    : null;
+
+  // Cenário 1: Simples Tradicional (Por Dentro do DAS + ICMS/ISS externo se sublimite ultrapassado)
   const porDentroDasTotal = mulCurrency(revenue, dasRate);
-  const porDentroClientCredit = mulCurrency(porDentroDasTotal, consumptionShare);
+  const porDentroExternalSubnationalTax = sublimitExceeded
+    ? mulCurrency(revenue, externalSubnationalRateApplied / 100)
+    : 0;
+  const porDentroTotalTax = sumCurrency(porDentroDasTotal, porDentroExternalSubnationalTax);
+
+  // Cliente B2C (consumidor final PF) NÃO aproveita crédito tributário em nenhum regime
+  const porDentroClientCredit =
+    input.clientType === 'b2b'
+      ? sumCurrency(
+          mulCurrency(porDentroDasTotal, consumptionShare),
+          porDentroExternalSubnationalTax,
+        )
+      : 0;
   const porDentroNetPriceForB2B = subCurrency(revenue, porDentroClientCredit);
-  const porDentroCompanyNet = subCurrency(revenue, porDentroDasTotal);
+  const porDentroCompanyNet = Math.max(0, subCurrency(revenue, porDentroTotalTax));
 
   // Cenário 2: Simples Híbrido (CBS/IBS por fora no regime regular)
   const residualDasRate = dasRate * (1 - consumptionShare);
-  const hibridoIvaCredit = mulCurrency(purchases, combinedCreditRate);
+  const hibridoCreditPotential = mulCurrency(purchases, combinedCreditRate);
 
   let hibridoInvoicePrice = revenue;
   let hibridoDasResidual = 0;
   let hibridoIvaDebit = 0;
+  let hibridoCreditUsable = 0;
   let hibridoIvaPayable = 0;
   let hibridoCreditSurplus = 0;
 
   if (pricingMode === 'manter-margem') {
-    // Caso 1 (débito >= crédito): P_base * (1 - residualDasRate) + hibridoIvaCredit = porDentroCompanyNet
+    // Caso 1 (débito >= crédito): P_base * (1 - residualDasRate) + hibridoCreditPotential = porDentroCompanyNet
     const denom = Math.max(0.1, 1 - residualDasRate);
-    let baseWithoutIva = Math.max(0, (porDentroCompanyNet - hibridoIvaCredit) / denom);
+    let baseWithoutIva = Math.max(0, (porDentroCompanyNet - hibridoCreditPotential) / denom);
     const tentativeDebit = baseWithoutIva * combinedEff;
 
-    // Caso 2 (crédito excedente / alíquota zero): hibridoIvaPayable = 0 no mês;
-    // para preservar exatamente porDentroCompanyNet no caixa mensal sem contar ressarcimento imediato:
-    // P_base * (1 - residualDasRate) + P_base * combinedEff = porDentroCompanyNet
-    if (hibridoIvaCredit > tentativeDebit) {
+    // Caso 2 (crédito excedente / alíquota zero): saldo credor NÃO é tratado como caixa imediato no mês;
+    // preserva exatamente porDentroCompanyNet sem assumir ressarcimento instantâneo:
+    if (hibridoCreditPotential > tentativeDebit) {
       const surplusDenom = Math.max(0.1, 1 - residualDasRate + combinedEff);
       baseWithoutIva = Math.max(0, porDentroCompanyNet / surplusDenom);
     }
@@ -560,23 +689,28 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
     hibridoDasResidual = mulCurrency(baseWithoutIva, residualDasRate);
     hibridoIvaDebit = mulCurrency(baseWithoutIva, combinedEff);
     hibridoInvoicePrice = sumCurrency(roundCurrency(baseWithoutIva), hibridoIvaDebit);
-    hibridoIvaPayable = Math.max(0, subCurrency(hibridoIvaDebit, hibridoIvaCredit));
-    hibridoCreditSurplus = Math.max(0, subCurrency(hibridoIvaCredit, hibridoIvaDebit));
+    hibridoCreditUsable = roundCurrency(Math.min(hibridoIvaDebit, hibridoCreditPotential));
+    hibridoIvaPayable = Math.max(0, subCurrency(hibridoIvaDebit, hibridoCreditUsable));
+    hibridoCreditSurplus = Math.max(0, subCurrency(hibridoCreditPotential, hibridoIvaDebit));
   } else {
     // Mesmo preço bruto na nota (empresa absorve a diferença de carga)
     hibridoInvoicePrice = revenue;
     hibridoDasResidual = mulCurrency(revenue, residualDasRate);
     hibridoIvaDebit = mulCurrency(revenue, combinedEff);
-    hibridoIvaPayable = Math.max(0, subCurrency(hibridoIvaDebit, hibridoIvaCredit));
-    hibridoCreditSurplus = Math.max(0, subCurrency(hibridoIvaCredit, hibridoIvaDebit));
+    hibridoCreditUsable = roundCurrency(Math.min(hibridoIvaDebit, hibridoCreditPotential));
+    hibridoIvaPayable = Math.max(0, subCurrency(hibridoIvaDebit, hibridoCreditUsable));
+    hibridoCreditSurplus = Math.max(0, subCurrency(hibridoCreditPotential, hibridoIvaDebit));
   }
 
   const hibridoTotalCompanyTax = sumCurrency(hibridoDasResidual, hibridoIvaPayable);
-  const hibridoClientCredit = hibridoIvaDebit; // Cliente B2B recupera 100% do CBS/IBS destacado
+  // Estritamente 0 para B2C (consumidor final não gera/usa crédito de CBS/IBS)
+  const hibridoClientCredit = input.clientType === 'b2b' ? hibridoIvaDebit : 0;
   const hibridoNetPriceForB2B = subCurrency(hibridoInvoicePrice, hibridoClientCredit);
-  const hibridoCompanyNet = subCurrency(hibridoInvoicePrice, hibridoTotalCompanyTax);
+  const hibridoCompanyNet = Math.max(0, subCurrency(hibridoInvoicePrice, hibridoTotalCompanyTax));
 
-  const b2bClientSavingsWithHibrido = subCurrency(porDentroNetPriceForB2B, hibridoNetPriceForB2B);
+  const b2bClientSavingsWithHibrido =
+    input.clientType === 'b2b' ? subCurrency(porDentroNetPriceForB2B, hibridoNetPriceForB2B) : 0;
+  const b2cFinalPriceDiffWithHibrido = subCurrency(hibridoInvoicePrice, revenue);
   const companyNetDiffWithHibrido = subCurrency(hibridoCompanyNet, porDentroCompanyNet);
 
   let recommended: 'POR_DENTRO' | 'HIBRIDO' | 'EMPATE' = 'POR_DENTRO';
@@ -586,11 +720,11 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
     if (hibridoInvoicePrice < revenue - 50 || companyNetDiffWithHibrido > 50) {
       recommended = 'HIBRIDO';
       summaryReason =
-        'Mesmo vendendo para consumidor final (B2C), seu volume de compras com crédito reduz o custo tributário total no Simples Híbrido.';
+        'Mesmo vendendo para consumidor final (B2C), seu volume de compras com crédito reduz o preço final ou aumenta a margem líquida da empresa no Simples Híbrido.';
     } else {
       recommended = 'POR_DENTRO';
       summaryReason =
-        'Como seus clientes são pessoas físicas (B2C) e não aproveitam crédito de CBS/IBS, manter o Simples tradicional (por dentro do DAS) resulta em menor preço final e menor carga.';
+        'Como seus clientes são pessoas físicas (B2C) e não aproveitam crédito de CBS/IBS, manter o Simples tradicional (por dentro do DAS) entrega menor preço final ao consumidor e menor carga tributária.';
     }
   } else {
     // B2B: compara custo líquido para o cliente e preservação de margem da empresa
@@ -626,26 +760,46 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
 
   return {
     monthlyRevenue: revenue,
+    rbt12,
+    clientType: input.clientType,
+    simplesPeriod,
+    simplesTableStatus: periodMeta.status,
+    simplesTableLegalNote: periodMeta.legalNote,
     dasEffectiveRate: roundCurrency(dasRate * 100),
     dasConsumptionSharePercent: roundCurrency(consumptionShare * 100),
     sublimitExceeded,
+    sublimitImmediateEffect,
+    requiresExternalSubnationalRate,
+    externalSubnationalRateApplied,
+    sublimitWarning,
     pricingMode,
     porDentroDasTotal,
+    porDentroExternalSubnationalTax,
+    porDentroTotalTax,
     porDentroClientCredit,
     porDentroNetPriceForB2B,
+    porDentroFinalPriceForCustomer: revenue,
+    porDentroEffectiveBurdenPercent: percentOf(porDentroTotalTax, revenue),
+    porDentroCompanyMarginPercent: percentOf(porDentroCompanyNet, revenue),
     porDentroCompanyNet,
     hibridoInvoicePrice,
+    hibridoFinalPriceForCustomer: hibridoInvoicePrice,
     hibridoDasResidual,
     hibridoIvaDebit,
-    hibridoIvaCredit,
+    hibridoCreditPotential,
+    hibridoCreditUsable,
+    hibridoIvaCredit: hibridoCreditPotential,
     hibridoIvaPayable,
     hibridoCreditSurplus,
     hibridoTotalCompanyTax,
+    hibridoEffectiveBurdenPercent: percentOf(hibridoTotalCompanyTax, hibridoInvoicePrice),
+    hibridoCompanyMarginPercent: percentOf(hibridoCompanyNet, hibridoInvoicePrice),
     hibridoClientCredit,
     hibridoNetPriceForB2B,
     hibridoCompanyNet,
     recommended,
     b2bClientSavingsWithHibrido,
+    b2cFinalPriceDiffWithHibrido,
     companyNetDiffWithHibrido,
     summaryReason,
   };

@@ -8,6 +8,7 @@ import {
   validateFileBatch,
   withProcessingTimeout,
 } from '../../processingLimits';
+import { readGeneratedXlsx } from '../../xlsxWriter';
 import { buildNfeExcelWorkbook } from '../nfeExporter';
 import { parseNfeXml } from '../nfeParser';
 import { prepareNfeXmlBatchInWorker } from '../nfeWorkerClient';
@@ -16,13 +17,14 @@ import { getSampleNfeInvoices, SAMPLE_NFE_XML_1, SAMPLE_NFE_XML_2 } from '../sam
 describe('Integração XML NF-e → Workbook Excel (6 abas) — Nível 3', () => {
   it('generates and reads back an .xlsx workbook with all 6 sheets and consistent totals', async () => {
     const invoices = getSampleNfeInvoices();
-    const { XLSX, wb } = await buildNfeExcelWorkbook(invoices);
+    const { buffer } = await buildNfeExcelWorkbook(invoices);
 
-    // Serializa para buffer .xlsx real e reabre com SheetJS (teste ponta a ponta)
-    const binary = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-    const parsedWb = XLSX.read(binary, { type: 'buffer' });
+    // Verifica assinatura ZIP PK\x03\x04 e reabre o arquivo .xlsx gerado ponta a ponta
+    expect(buffer[0]).toBe(0x50);
+    expect(buffer[1]).toBe(0x4b);
+    const parsedWb = readGeneratedXlsx(buffer);
 
-    expect(parsedWb.SheetNames).toEqual([
+    expect(parsedWb.sheetNames).toEqual([
       'Notas Fiscais',
       'Itens das Notas',
       'Por Fornecedor',
@@ -31,22 +33,12 @@ describe('Integração XML NF-e → Workbook Excel (6 abas) — Nível 3', () =>
       'Auditoria Fiscal',
     ]);
 
-    const notas = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-      parsedWb.Sheets['Notas Fiscais'],
-    );
-    const itens = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-      parsedWb.Sheets['Itens das Notas'],
-    );
-    const fornecedores = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-      parsedWb.Sheets['Por Fornecedor'],
-    );
-    const cfops = XLSX.utils.sheet_to_json<Record<string, unknown>>(parsedWb.Sheets['Por CFOP']);
-    const mensal = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-      parsedWb.Sheets['Resumo Mensal'],
-    );
-    const auditoria = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-      parsedWb.Sheets['Auditoria Fiscal'],
-    );
+    const notas = parsedWb.sheets['Notas Fiscais'];
+    const itens = parsedWb.sheets['Itens das Notas'];
+    const fornecedores = parsedWb.sheets['Por Fornecedor'];
+    const cfops = parsedWb.sheets['Por CFOP'];
+    const mensal = parsedWb.sheets['Resumo Mensal'];
+    const auditoria = parsedWb.sheets['Auditoria Fiscal'];
 
     // Por padrão, a NF #12904 (Cancelada cStat 101) é excluída dos totais e abas, mas mantida na Auditoria Fiscal
     expect(notas).toHaveLength(1);
@@ -66,8 +58,9 @@ describe('Integração XML NF-e → Workbook Excel (6 abas) — Nível 3', () =>
     expect(totalMensal).toBeCloseTo(totalNotas, 2);
 
     // Quando includeCancelled = true é solicitado explicitamente, ambas entram no workbook
-    const { wb: wbAll } = await buildNfeExcelWorkbook(invoices, { includeCancelled: true });
-    const notasAll = XLSX.utils.sheet_to_json<Record<string, unknown>>(wbAll.Sheets['Notas Fiscais']);
+    const { buffer: bufAll } = await buildNfeExcelWorkbook(invoices, { includeCancelled: true });
+    const parsedAll = readGeneratedXlsx(bufAll);
+    const notasAll = parsedAll.sheets['Notas Fiscais'];
     expect(notasAll).toHaveLength(2);
     const totalAll = notasAll.reduce((acc, r) => acc + Number(r['Valor Total NF'] ?? 0), 0);
     expect(totalAll).toBeCloseTo(4335 + 1179.2, 2);

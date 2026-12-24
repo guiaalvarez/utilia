@@ -19,7 +19,7 @@ import { AdSlot } from '../components/common/AdSlot';
 import { getToolIcon } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
 import { AUDIENCE_HUB_LIST } from '../data/audiences';
-import { SEO_GUIDES } from '../data/seoGuides';
+import { SEO_GUIDES_INDEX } from '../data/seoGuidesIndex';
 import { ADSENSE_ENABLED } from '../data/siteConfig';
 import { HOME_FAQ_ITEMS, HUB_TOOLS, TOOL_CATEGORIES, ToolCategory } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -498,13 +498,13 @@ export function HomePage() {
             to="/guias"
             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
           >
-            Ver todos os {SEO_GUIDES.length} guias
+            Ver todos os {SEO_GUIDES_INDEX.length} guias
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {SEO_GUIDES.slice(0, 6).map((guide) => (
+          {SEO_GUIDES_INDEX.slice(0, 6).map((guide) => (
             <Link
               key={guide.slug}
               to={`/guias/${guide.slug}`}

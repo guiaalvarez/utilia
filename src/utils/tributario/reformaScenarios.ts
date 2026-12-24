@@ -1,5 +1,10 @@
 import { formatBRL, formatPercentBR } from '../extrato/cleaner';
 import {
+  buildXlsxBuffer,
+  downloadXlsxBuffer,
+  objectsToXlsxSheet,
+} from '../xlsxWriter';
+import {
   calculateReformaTransition,
   calculateSimplesHibrido,
   CURRENT_REGIME_SHORT,
@@ -221,9 +226,6 @@ export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSen
 export async function exportMultiScenariosToExcel(
   scenarios: SavedReformaScenario[],
 ): Promise<void> {
-  const XLSX = await import('xlsx');
-  const wb = XLSX.utils.book_new();
-
   const rows = scenarios.map((s) => ({
     'Cliente / Cenário': s.clientName,
     CNAE: s.cnaeCode || '—',
@@ -239,37 +241,23 @@ export async function exportMultiScenariosToExcel(
     'Salvo em': s.savedAt,
   }));
 
-  const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = [
-    { wch: 28 },
-    { wch: 11 },
-    { wch: 26 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 16 },
-    { wch: 16 },
-    { wch: 16 },
-    { wch: 16 },
-    { wch: 18 },
-    { wch: 12 },
-  ];
-  if (rows.length > 0) {
-    ws['!autofilter'] = { ref: `A1:L${rows.length + 1}` };
-    for (let r = 2; r <= rows.length + 1; r++) {
-      for (const col of ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']) {
-        const ref = `${col}${r}`;
-        if (ws[ref]) {
-          ws[ref].t = 'n';
-          ws[ref].z = 'R$ #,##0.00;[Red]-R$ #,##0.00';
-        }
-      }
-    }
-  }
+  const sheet = objectsToXlsxSheet('Comparativo Clientes', rows, {
+    columns: [28, 11, 26, 18, 18, 18, 16, 16, 16, 16, 18, 12],
+    columnFormats: {
+      'Faturamento / mês': 'currency',
+      'Compras c/ Crédito': 'currency',
+      'Carga Atual (2026)': 'currency',
+      'Virada 2027': 'currency',
+      'Diferença 2027': 'currency',
+      'Pleno 2033 (est.)': 'currency',
+      'Diferença 2033': 'currency',
+      'Split Payment 2027': 'currency',
+    },
+  });
 
-  XLSX.utils.book_append_sheet(wb, ws, 'Comparativo Clientes');
+  const buffer = buildXlsxBuffer([sheet]);
   const d = new Date().toISOString().slice(0, 10);
-  XLSX.writeFile(wb, `Utilia_Reforma_Comparativo_Clientes_${d}.xlsx`);
+  downloadXlsxBuffer(buffer, `Utilia_Reforma_Comparativo_Clientes_${d}.xlsx`);
 }
 
 export async function exportMultiScenariosToPdf(

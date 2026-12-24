@@ -11,20 +11,11 @@ import {
 } from 'react';
 import { Link, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
-import { AudienceHubPage } from './pages/AudienceHubPage';
-import { ContatoPage } from './pages/ContatoPage';
-import { GuideArticlePage } from './pages/GuideArticlePage';
-import { GuidesIndexPage } from './pages/GuidesIndexPage';
 import { HomePage } from './pages/HomePage';
-import { MetodologiaPage } from './pages/MetodologiaPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { PrivacidadePage } from './pages/PrivacidadePage';
-import { SobrePage } from './pages/SobrePage';
-import { TermosPage } from './pages/TermosPage';
 
 const CHUNK_RELOAD_KEY = 'utilia_chunk_reload_at';
 
-function lazyWithRetry<T extends ComponentType<unknown>>(
+function lazyWithRetry<T extends ComponentType<any>>(
   importer: () => Promise<{ default: T }>,
 ) {
   return lazy(async () => {
@@ -48,6 +39,34 @@ function lazyWithRetry<T extends ComponentType<unknown>>(
     }
   });
 }
+
+const AudienceHubPage = lazyWithRetry(() =>
+  import('./pages/AudienceHubPage').then((m) => ({ default: m.AudienceHubPage })),
+);
+const GuidesIndexPage = lazyWithRetry(() =>
+  import('./pages/GuidesIndexPage').then((m) => ({ default: m.GuidesIndexPage })),
+);
+const GuideArticlePage = lazyWithRetry(() =>
+  import('./pages/GuideArticlePage').then((m) => ({ default: m.GuideArticlePage })),
+);
+const MetodologiaPage = lazyWithRetry(() =>
+  import('./pages/MetodologiaPage').then((m) => ({ default: m.MetodologiaPage })),
+);
+const SobrePage = lazyWithRetry(() =>
+  import('./pages/SobrePage').then((m) => ({ default: m.SobrePage })),
+);
+const PrivacidadePage = lazyWithRetry(() =>
+  import('./pages/PrivacidadePage').then((m) => ({ default: m.PrivacidadePage })),
+);
+const TermosPage = lazyWithRetry(() =>
+  import('./pages/TermosPage').then((m) => ({ default: m.TermosPage })),
+);
+const ContatoPage = lazyWithRetry(() =>
+  import('./pages/ContatoPage').then((m) => ({ default: m.ContatoPage })),
+);
+const NotFoundPage = lazyWithRetry(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
 
 const LimpaExtratoPage = lazyWithRetry(() =>
   import('./pages/LimpaExtratoPage').then((m) => ({ default: m.LimpaExtratoPage })),

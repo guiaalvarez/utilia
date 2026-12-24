@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ToolId } from '../data/tools';
-import { trackCalculationComplete } from '../utils/analytics';
+import { AnalyticsCalculationMode, trackCalculationComplete } from '../utils/analytics';
 
 /**
  * Dispara `calculation_complete` de forma anônima (sem enviar nenhum valor numérico)
@@ -11,7 +11,7 @@ export function useCalculationTracker(
   tool: ToolId,
   isValid: boolean,
   changeSignature: string,
-  mode?: string,
+  mode?: AnalyticsCalculationMode,
 ) {
   const initialSigRef = useRef<string | null>(null);
   const lastTrackedSigRef = useRef<string | null>(null);

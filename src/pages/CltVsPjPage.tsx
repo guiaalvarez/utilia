@@ -83,6 +83,7 @@ export function CltVsPjPage() {
   const [pjPrivatePension, setPjPrivatePension] = useState('300,00');
   const [pjOtherCosts, setPjOtherCosts] = useState('100,00');
   const [pjProvision13thVac, setPjProvision13thVac] = useState(true);
+  const [pjProfitDistStr, setPjProfitDistStr] = useState('100');
   const [pjBilledMonths, setPjBilledMonths] = useState<number>(11);
   const [applyIr2026, setApplyIr2026] = useState(true);
 
@@ -123,6 +124,7 @@ export function CltVsPjPage() {
       pjPrivatePension: parseMoneyInput(pjPrivatePension) ?? 0,
       pjOtherCosts: parseMoneyInput(pjOtherCosts) ?? 0,
       pjIncludeVacation13thProvision: pjProvision13thVac,
+      pjProfitDistributionPercent: Math.min(100, Math.max(0, parseNumericInput(pjProfitDistStr))),
       pjBilledMonthsPerYear: pjBilledMonths,
       applyIr2026Exemption: applyIr2026,
     }),
@@ -138,6 +140,7 @@ export function CltVsPjPage() {
       pjPrivatePension,
       pjOtherCosts,
       pjProvision13thVac,
+      pjProfitDistStr,
       pjBilledMonths,
       applyIr2026,
     ],
@@ -503,9 +506,31 @@ export function CltVsPjPage() {
                     </span>
                   </div>
                   {includeFgts && (
-                    <div className="flex justify-between text-slate-600">
-                      <span>FGTS mensal (8%)</span>
-                      <span className="tabular-nums">+{formatBRL(comparison.clt.monthlyFgts)}</span>
+                    <div className="space-y-1 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-[11px] text-slate-600">
+                      <div className="flex justify-between font-medium text-slate-800">
+                        <span>FGTS anualizado / mês (salários + 13º + 1/3 férias)</span>
+                        <span className="tabular-nums text-emerald-700">
+                          +{formatBRL(comparison.clt.wealthMonthlyEquivalent)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>• FGTS mensal (8% × 12 salários)</span>
+                        <span className="tabular-nums">
+                          {formatBRL(comparison.clt.monthlyFgts)}/mês ({formatBRL(comparison.clt.annualFgtsOnSalaries)}/ano)
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>• FGTS sobre 13º salário (8%)</span>
+                        <span className="tabular-nums">
+                          {formatBRL(comparison.clt.annualFgtsOnThirteenth)}/ano
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>• FGTS sobre 1/3 de férias gozadas (8%)</span>
+                        <span className="tabular-nums">
+                          {formatBRL(comparison.clt.annualFgtsOnVacationThird)}/ano
+                        </span>
+                      </div>
                     </div>
                   )}
                   <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-slate-900">
@@ -617,15 +642,44 @@ export function CltVsPjPage() {
                   </div>
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                <label className="flex cursor-pointer items-start gap-2 text-xs font-medium text-slate-700">
                   <input
                     type="checkbox"
                     checked={pjProvision13thVac}
                     onChange={(e) => setPjProvision13thVac(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600"
                   />
-                  Destacar provisão mensal de férias + 13º no PJ
+                  <span>
+                    Separar reserva financeira de 13º + 1/3 férias (11,11% = (1+1/3)/12)
+                    <span className="block text-[11px] font-normal text-slate-500">
+                      Reserva patrimonial pessoal — não é tributo e não reduz o total líquido anual PJ.
+                    </span>
+                  </span>
                 </label>
+
+                {pjRegime !== 'mei' && (
+                  <div>
+                    <label
+                      htmlFor="pj-profit-dist"
+                      className="block text-xs font-semibold text-slate-700"
+                    >
+                      Distribuição mensal de lucros à PF (%)
+                    </label>
+                    <input
+                      id="pj-profit-dist"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="5"
+                      value={pjProfitDistStr}
+                      onChange={(e) => setPjProfitDistStr(e.target.value)}
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-emerald-500 focus:outline-none"
+                    />
+                    <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                      Padrão 100%. Em 2026 (Lei nº 15.270/2025), o IRRF de 10% incide se o lucro efetivamente distribuído à PF ultrapassar R$ 50 mil/mês; o restante permanece retido no caixa PJ.
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label htmlFor="pj-billed-months" className="block text-xs font-semibold text-slate-700">
@@ -673,9 +727,21 @@ export function CltVsPjPage() {
                   )}
                   {comparison.pj.dividendIrrfApplied && (
                     <div className="flex justify-between text-amber-800 font-medium">
-                      <span>IRRF 10% s/ lucros &gt; R$ 50 mil/mês (Lei 15.270/25)</span>
+                      <span>
+                        IRRF 10% s/ lucros distribuídos ({formatBRL(comparison.pj.distributedProfitMonthly)} &gt; R$ 50 mil/mês — Lei 15.270/25)
+                      </span>
                       <span className="tabular-nums text-rose-700">
                         -{formatBRL(comparison.pj.dividendIrrf)}
+                      </span>
+                    </div>
+                  )}
+                  {comparison.pj.retainedProfitMonthly > 0 && (
+                    <div className="flex justify-between text-sky-800">
+                      <span>
+                        Lucro retido na conta PJ ({formatPercentBR(100 - comparison.pj.profitDistributionPercent, 0)} não distribuído no mês)
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {formatBRL(comparison.pj.retainedProfitMonthly)}/mês
                       </span>
                     </div>
                   )}
@@ -754,10 +820,10 @@ export function CltVsPjPage() {
                   <tbody className="divide-y divide-slate-100">
                     <tr>
                       <td className="px-5 py-2.5 font-medium text-slate-800">
-                        Remuneração líquida livre
+                        Remuneração líquida livre (caixa mensal)
                         {pjProvision13thVac && comparison.pj.vacation13thProvisionMonthly > 0 && (
                           <span className="block text-[11px] font-normal text-slate-500">
-                            PJ já descontando reserva de {formatBRL(comparison.pj.vacation13thProvisionMonthly)}/mês p/ férias e 13º
+                            PJ após separar reserva financeira (não tributo) de {formatBRL(comparison.pj.vacation13thProvisionMonthly)}/mês (11,11% para férias + 13º)
                           </span>
                         )}
                       </td>

@@ -55,19 +55,46 @@ export function PrivacidadePage() {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-bold text-slate-900">2. Dados de navegação e métricas (Analytics)</h2>
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-slate-900">2. Dados de navegação e eventos anônimos de uso (Analytics)</h2>
           <p>
-            Para compreender quais páginas e ferramentas são mais úteis e melhorar continuamente o
-            desempenho do site, utilizamos o <strong>Vercel Web Analytics</strong>. Essa solução
-            coleta apenas métricas agregadas e anônimas de acesso (como páginas visitadas, tipo de
-            dispositivo, país aproximado e eventos genéricos de uso como abertura de ferramenta,
-            conclusão de cálculo, tipo de exportação e categoria de erro), sem utilizar cookies
-            persistentes de rastreamento individual e sem identificar pessoalmente o visitante.
+            Para compreender quais páginas e ferramentas entregam mais valor e corrigir gargalos
+            técnicos, utilizamos o <strong>Vercel Web Analytics</strong> (sem cookies persistentes
+            de rastreamento individual). Além das métricas agregadas de acesso de página (URL
+            visitada, tipo de dispositivo e país aproximado), registramos exatamente <strong>5
+            eventos categóricos anônimos</strong> de uso das ferramentas, restritos por lista fixa
+            de valores permitidos (<em>allowlist</em>):
           </p>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <li>
+              <code>tool_open</code> — identifica qual ferramenta foi aberta (ID da ferramenta);
+            </li>
+            <li>
+              <code>calculation_complete</code> — registra conclusão de simulação após interação e o
+              modo selecionado (ex.: <code>transicao</code>, <code>clt-pj</code>,{' '}
+              <code>sem-justa-causa</code>);
+            </li>
+            <li>
+              <code>file_import_success</code> — registra apenas o tipo genérico do arquivo (ex.:{' '}
+              <code>ofx</code>, <code>xml</code>, <code>zip</code>, <code>pdf</code>) e a faixa de
+              quantidade (<code>1</code>, <code>2-5</code>, <code>6-20</code>, <code>21+</code>);
+            </li>
+            <li>
+              <code>export_download</code> — registra apenas o formato exportado (<code>xlsx</code>,{' '}
+              <code>csv</code>, <code>pdf</code> ou <code>copy_summary</code>);
+            </li>
+            <li>
+              <code>tool_error</code> — registra apenas a categoria técnica do erro (ex.:{' '}
+              <code>validation</code>, <code>limit</code>, <code>timeout</code>,{' '}
+              <code>corrupt_file</code>).
+            </li>
+          </ul>
           <p>
             Esses eventos <strong>nunca incluem</strong> salários, valores financeiros, CPF/CNPJ,
-            nomes de arquivos ou qualquer conteúdo dos documentos manipulados no navegador.
+            nomes ou conteúdo de arquivos, descrições de extrato, chaves de NF-e ou textos livres
+            digitados pelo usuário. Os dados agregados são tratados pela infraestrutura da{' '}
+            <strong>Vercel Inc.</strong> conforme a política de retenção estatística do serviço, sem
+            vinculação a identidade pessoal.
           </p>
         </section>
 

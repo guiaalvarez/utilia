@@ -3,8 +3,9 @@ import { mulCurrency, roundCurrency, subCurrency, sumCurrency } from './money';
 import {
   DEFAULT_TAX_YEAR,
   getTaxYearConfig,
-  resolveTaxYearConfig,
+  resolveTaxConfig,
   TAX_CONFIG_2026,
+  TaxConfigResolutionStatus,
 } from './taxConfigs';
 
 export type RescisaoReason =
@@ -17,6 +18,19 @@ export type RescisaoReason =
 
 export type NoticeType = 'indenizado' | 'trabalhado' | 'nao-cumprido';
 
+export type FgtsModality = 'saque-rescisao' | 'saque-aniversario';
+
+export interface RescisaoDateValidation {
+  valid: boolean;
+  admissionError: string | null;
+  dismissalError: string | null;
+  datesInverted: boolean;
+  isDismissalFuture: boolean;
+  futureWarning: string | null;
+  admission: Date | null;
+  dismissal: Date | null;
+}
+
 export interface RescisaoInput {
   grossSalary: number;
   admissionDate: string; // YYYY-MM-DD
@@ -26,12 +40,23 @@ export interface RescisaoInput {
   expiredVacationsCount: 0 | 1 | 2;
   /** Opcional: férias vencidas com período concessivo expirado (pagamento em dobro — Art. 137 CLT) */
   expiredVacationsDoubleCount?: 0 | 1 | 2;
+  /** Campo legado/compatibilidade: quando `fgtsAvailableBalance` não é informado, atua como saldo atual */
   fgtsBalance: number;
+  /** Saldo atualmente disponível na conta vinculada do FGTS (pode ser menor que a base da multa se houve saques) */
+  fgtsAvailableBalance?: number;
+  /** Base histórica de depósitos para fins rescisórios ("Saldo para Fins Rescisórios" do extrato Caixa) */
+  fgtsFineBaseBalance?: number;
+  /** Indica se o trabalhador já realizou saques anteriores (Saque-Aniversário, moradia etc.) */
+  hadPriorFgtsWithdrawals?: boolean;
+  /** Modalidade de saque do FGTS (padrão: 'saque-rescisao') */
+  fgtsModality?: FgtsModality;
   dependents: number;
   applyIr2026Exemption: boolean;
   alreadyReceivedYearThirteenth?: boolean;
-  /** Opcional: força ano da tabela INSS/IRRF. Quando omitido, usa automaticamente o ano da data de desligamento. */
-  taxYear?: number;
+  /** Opcional: força ano/competência da tabela INSS/IRRF. Quando omitido, usa a data de desligamento. */
+  taxYear?: number | string | Date;
+  /** Opcional (útil em testes determinísticos): data atual de referência (YYYY-MM-DD) para detectar datas futuras */
+  referenceTodayIso?: string;
 }
 
 export interface RescisaoLineItem {
@@ -41,8 +66,22 @@ export interface RescisaoLineItem {
   kind: 'provento' | 'desconto';
 }
 
+export interface FgtsEstimateBreakdown {
+  monthlyDeposits: number;
+  thirteenthDeposits: number;
+  rescisoryDeposit: number;
+  priorMonthsCounted: number;
+  priorThirteenthAvos: number;
+}
+
 export interface RescisaoResult {
+  isValidDates: boolean;
+  dateValidation: RescisaoDateValidation;
   appliedTaxYear: number;
+  appliedCompetenceId: string;
+  appliedPeriodLabel: string;
+  taxConfigStatus: TaxConfigResolutionStatus;
+  taxUnavailableReason: string | null;
   requestedTaxYear: number;
   taxYearFallback: boolean;
   datesInverted: boolean;
@@ -59,10 +98,25 @@ export interface RescisaoResult {
   totalProventos: number;
   totalDescontos: number;
   netRescisao: number;
+  fgtsModality: FgtsModality;
+  /** Saldo disponível na conta vinculada + depósito rescisório de 8% */
+  fgtsAvailableBalance: number;
+  /** Base histórica de cálculo da multa rescisória ("fins rescisórios") + depósito rescisório de 8% */
+  fgtsFineBaseBalance: number;
+  /** Depósito de 8% sobre saldo de salário, 13º proporcional e aviso prévio indenizado (Súmula 305 TST) */
+  fgtsRescisaoDeposit: number;
+  /** Alias retrocompatível para `fgtsFineBaseBalance` */
   fgtsEstimatedBalance: number;
+  isFgtsAvailableEstimated: boolean;
+  isFgtsFineBaseEstimated: boolean;
+  fgtsFineBaseWarning: string | null;
+  fgtsEstimateBreakdown: FgtsEstimateBreakdown;
   fgtsPenaltyRate: number;
   fgtsPenaltyAmount: number;
+  /** Valor efetivamente liberado para saque observando motivo e modalidade (Saque-Rescisão vs Saque-Aniversário) */
   fgtsWithdrawable: number;
+  /** Valor do FGTS que permanece retido na conta vinculada (ex.: saldo principal no Saque-Aniversário ou 20% no acordo) */
+  fgtsRetainedBalance: number;
   totalWithFgts: number;
   hasUnemploymentInsurance: boolean;
 }
@@ -76,11 +130,93 @@ export const RESCISAO_REASON_LABELS: Record<RescisaoReason, string> = {
   'termino-experiencia': 'Término de contrato de experiência no prazo',
 };
 
-function parseIsoDateUTC(iso: string): Date | null {
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+/**
+ * Faz parsing estrito de uma data ISO (YYYY-MM-DD) em UTC.
+ * Rejeita strings vazias, formatos inválidos e datas inexistentes que o Date do JS
+ * normalizaria silenciosamente (como 2026-02-31 ou 2025-02-29).
+ */
+export function parseStrictIsoDateUTC(iso: string): Date | null {
+  if (typeof iso !== 'string') return null;
+  const trimmed = iso.trim();
+  const m = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  return Number.isNaN(d.getTime()) ? null : d;
+
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (
+    Number.isNaN(d.getTime()) ||
+    d.getUTCFullYear() !== year ||
+    d.getUTCMonth() !== month - 1 ||
+    d.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return d;
+}
+
+/**
+ * Valida rigorosamente admissão e desligamento, sem jamais recorrer a datas padrão silenciosas.
+ */
+export function validateRescisaoDates(
+  admissionDate: string,
+  dismissalDate: string,
+  referenceTodayIso?: string,
+): RescisaoDateValidation {
+  let admissionError: string | null = null;
+  let dismissalError: string | null = null;
+
+  const trimmedAdm = typeof admissionDate === 'string' ? admissionDate.trim() : '';
+  const trimmedDis = typeof dismissalDate === 'string' ? dismissalDate.trim() : '';
+
+  const admission = trimmedAdm ? parseStrictIsoDateUTC(trimmedAdm) : null;
+  const dismissal = trimmedDis ? parseStrictIsoDateUTC(trimmedDis) : null;
+
+  if (!trimmedAdm) {
+    admissionError = 'Informe a data de admissão.';
+  } else if (!admission) {
+    admissionError = 'Data de admissão inválida ou inexistente no calendário.';
+  }
+
+  if (!trimmedDis) {
+    dismissalError = 'Informe a data de demissão.';
+  } else if (!dismissal) {
+    dismissalError = 'Data de demissão inválida ou inexistente no calendário.';
+  }
+
+  let datesInverted = false;
+  if (admission && dismissal && dismissal < admission) {
+    datesInverted = true;
+    dismissalError = 'A data de demissão deve ser igual ou posterior à data de admissão.';
+  }
+
+  const todayDate = referenceTodayIso
+    ? parseStrictIsoDateUTC(referenceTodayIso)
+    : (() => {
+        const now = new Date();
+        return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      })();
+
+  const isDismissalFuture = Boolean(dismissal && todayDate && dismissal > todayDate);
+  const futureWarning = isDismissalFuture
+    ? 'A data de demissão é futura: o resultado tem caráter projetivo e pode mudar caso haja alteração de salário ou atualização das tabelas oficiais.'
+    : null;
+
+  const valid = Boolean(admission && dismissal && !admissionError && !dismissalError && !datesInverted);
+
+  return {
+    valid,
+    admissionError,
+    dismissalError,
+    datesInverted,
+    isDismissalFuture,
+    futureWarning,
+    admission,
+    dismissal,
+  };
 }
 
 function addDaysUTC(date: Date, days: number): Date {
@@ -319,8 +455,13 @@ function formatBrUTC(d: Date): string {
  * último dia do mês atual vs 1º dia do mês seguinte vs dia 15 do mês seguinte (regra dos 15 dias da CLT).
  */
 export function compareRescisaoDates(input: RescisaoInput): RescisaoDateComparisonItem[] {
-  const baseDate = parseIsoDateUTC(input.dismissalDate);
-  if (!baseDate || input.grossSalary <= 0) return [];
+  const validation = validateRescisaoDates(
+    input.admissionDate,
+    input.dismissalDate,
+    input.referenceTodayIso,
+  );
+  if (!validation.valid || !validation.dismissal || input.grossSalary <= 0) return [];
+  const baseDate = validation.dismissal;
 
   const currentResult = calculateRescisaoClt(input);
   const year = baseDate.getUTCFullYear();
@@ -374,12 +515,69 @@ export function compareRescisaoDates(input: RescisaoInput): RescisaoDateComparis
 
 export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   const salary = roundCurrency(Math.max(0, input.grossSalary));
-  const admission = parseIsoDateUTC(input.admissionDate) ?? new Date(Date.UTC(2024, 0, 10));
-  const dismissalRaw = parseIsoDateUTC(input.dismissalDate) ?? new Date(Date.UTC(2026, 11, 22));
-  const datesInverted = dismissalRaw < admission;
-  const dismissal = datesInverted ? admission : dismissalRaw;
+  const fgtsModality: FgtsModality = input.fgtsModality ?? 'saque-rescisao';
+  const dateValidation = validateRescisaoDates(
+    input.admissionDate,
+    input.dismissalDate,
+    input.referenceTodayIso,
+  );
 
-  const resolvedTax = resolveTaxYearConfig(input.taxYear ?? dismissal);
+  // Jamais usa datas padrão silenciosas quando admissão ou demissão estiverem vazias, inexistentes ou invertidas
+  if (!dateValidation.valid || !dateValidation.admission || !dateValidation.dismissal) {
+    const fallbackTax = resolveTaxConfig(input.taxYear ?? DEFAULT_TAX_YEAR);
+    return {
+      isValidDates: false,
+      dateValidation,
+      appliedTaxYear: fallbackTax.config.year,
+      appliedCompetenceId: fallbackTax.competenceId,
+      appliedPeriodLabel: fallbackTax.effectivePeriodLabel,
+      taxConfigStatus: fallbackTax.status,
+      taxUnavailableReason: fallbackTax.unavailableReason,
+      requestedTaxYear: fallbackTax.requestedYear,
+      taxYearFallback: fallbackTax.isFallback,
+      datesInverted: dateValidation.datesInverted,
+      tenureImplausible: false,
+      workedDaysInMonth: 0,
+      fullYearsWorked: 0,
+      totalMonthsApprox: 0,
+      noticeDays: 0,
+      thirteenthMonths: 0,
+      proportionalVacationMonths: 0,
+      projectedCompletedVacationPeriods: 0,
+      items: [],
+      totalProventos: 0,
+      totalDescontos: 0,
+      netRescisao: 0,
+      fgtsModality,
+      fgtsAvailableBalance: 0,
+      fgtsFineBaseBalance: 0,
+      fgtsRescisaoDeposit: 0,
+      fgtsEstimatedBalance: 0,
+      isFgtsAvailableEstimated: false,
+      isFgtsFineBaseEstimated: false,
+      fgtsFineBaseWarning: null,
+      fgtsEstimateBreakdown: {
+        monthlyDeposits: 0,
+        thirteenthDeposits: 0,
+        rescisoryDeposit: 0,
+        priorMonthsCounted: 0,
+        priorThirteenthAvos: 0,
+      },
+      fgtsPenaltyRate: 0,
+      fgtsPenaltyAmount: 0,
+      fgtsWithdrawable: 0,
+      fgtsRetainedBalance: 0,
+      totalWithFgts: 0,
+      hasUnemploymentInsurance: false,
+    };
+  }
+
+  const admission = dateValidation.admission;
+  const dismissal = dateValidation.dismissal;
+  const datesInverted = false;
+
+  const taxReference = input.taxYear ?? dismissal;
+  const resolvedTax = resolveTaxConfig(taxReference);
   const taxYear = resolvedTax.config.year;
 
   const fullYearsWorked = calcFullYears(admission, dismissal);
@@ -565,18 +763,18 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     });
   }
 
-  // --- DESCONTOS (aplicando a tabela vigente no ano da data de desligamento) ---
+  // --- DESCONTOS (aplicando a tabela vigente na competência exata da data de desligamento) ---
   const salaryTaxes = calculateNetSalary(
     salaryBalance,
     input.dependents,
     0,
     input.applyIr2026Exemption,
-    taxYear,
+    taxReference,
   );
   if (salaryTaxes.inss > 0) {
     items.push({
       label: 'INSS sobre saldo de salário',
-      detail: `Tabela ${taxYear} (${salaryTaxes.inssEffectiveRate.toFixed(2).replace('.', ',')}% efetiva)`,
+      detail: `Tabela ${resolvedTax.effectivePeriodLabel} (${salaryTaxes.inssEffectiveRate.toFixed(2).replace('.', ',')}% efetiva)`,
       amount: salaryTaxes.inss,
       kind: 'desconto',
     });
@@ -584,7 +782,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   if (salaryTaxes.irrf > 0) {
     items.push({
       label: 'IRRF sobre saldo de salário',
-      detail: `Tabela ${taxYear} • Dedução ${salaryTaxes.irrfDeductionMethod}`,
+      detail: `Tabela ${resolvedTax.effectivePeriodLabel} • Dedução ${salaryTaxes.irrfDeductionMethod}`,
       amount: salaryTaxes.irrf,
       kind: 'desconto',
     });
@@ -601,26 +799,26 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
         input.dependents,
         0,
         input.applyIr2026Exemption,
-        taxYear,
+        taxReference,
       );
       thirteenthInssTotal = sumCurrency(
         thirteenthInssTotal,
-        calculateProgressiveInss(thirteenthDismissalYearAmount, taxYear).total,
+        calculateProgressiveInss(thirteenthDismissalYearAmount, taxReference).total,
       );
       thirteenthIrrfTotal = sumCurrency(thirteenthIrrfTotal, t1.irrf);
     }
     if (thirteenthNextYearAmount > 0) {
-      const nextYearTax = resolveTaxYearConfig(projectedYear).config.year;
+      const nextYearTaxRef = input.taxYear ?? projectedEnd;
       const t2 = calculateNetSalary(
         thirteenthNextYearAmount,
         input.dependents,
         0,
         input.applyIr2026Exemption,
-        nextYearTax,
+        nextYearTaxRef,
       );
       thirteenthInssTotal = sumCurrency(
         thirteenthInssTotal,
-        calculateProgressiveInss(thirteenthNextYearAmount, nextYearTax).total,
+        calculateProgressiveInss(thirteenthNextYearAmount, nextYearTaxRef).total,
       );
       thirteenthIrrfTotal = sumCurrency(thirteenthIrrfTotal, t2.irrf);
     }
@@ -628,7 +826,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     if (thirteenthInssTotal > 0) {
       items.push({
         label: 'INSS sobre 13º proporcional',
-        detail: `Tributação exclusiva (tabela ${taxYear})`,
+        detail: `Tributação exclusiva (${resolvedTax.effectivePeriodLabel})`,
         amount: thirteenthInssTotal,
         kind: 'desconto',
       });
@@ -636,7 +834,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     if (thirteenthIrrfTotal > 0) {
       items.push({
         label: 'IRRF sobre 13º proporcional',
-        detail: `Tributação exclusiva na fonte (tabela ${taxYear})`,
+        detail: `Tributação exclusiva na fonte (${resolvedTax.effectivePeriodLabel})`,
         amount: thirteenthIrrfTotal,
         kind: 'desconto',
       });
@@ -661,42 +859,155 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   );
   const netRescisao = Math.max(0, subCurrency(totalProventos, totalDescontos));
 
-  // --- FGTS ---
-  // Inclui depósito de 8% sobre saldo + 13º + aviso indenizado na base da multa (Súmula 305 TST)
+  // --- FGTS: Separação rigorosa entre saldo disponível, base histórica para multa e valor sacável ---
+  // Depósito rescisório de 8% sobre saldo de salário + 13º proporcional + aviso indenizado (Súmula 305 TST)
   const fgtsRescisaoDeposit = mulCurrency(
     sumCurrency(salaryBalance, thirteenthAmount, noticeAmount),
     0.08,
   );
-  const estimatedExistingFgts =
-    input.fgtsBalance > 0
-      ? roundCurrency(input.fgtsBalance)
-      : mulCurrency(mulCurrency(salary, 0.08), totalMonthsApprox);
-  const fgtsTotalBase = sumCurrency(estimatedExistingFgts, fgtsRescisaoDeposit);
 
-  let fgtsPenaltyRate = 0;
-  let fgtsWithdrawable = 0;
+  // Estimativa histórica de FGTS acumulado antes do mês da rescisão (para quando não há extrato real da Caixa):
+  // - Depósitos mensais de 8% sobre meses anteriores (considerando fração proporcional do mês de admissão)
+  // - Depósitos de 8% sobre 13º salário dos anos anteriores (+ ano da demissão se já recebido fora da rescisão)
+  // Premissa explícita: salário constante (não reconstrói aumentos, horas extras, TR nem saques anteriores).
+  let priorMonthsCounted = 0;
+  const admYear = admission.getUTCFullYear();
+  const admMonth = admission.getUTCMonth();
+  const disYear = dismissal.getUTCFullYear();
+  const disMonth = dismissal.getUTCMonth();
+  const calendarMonthDiff = (disYear - admYear) * 12 + (disMonth - admMonth);
 
-  if (isEmployerTerminationWithFullRights) {
-    fgtsPenaltyRate = 40;
-    fgtsWithdrawable = sumCurrency(fgtsTotalBase, mulCurrency(fgtsTotalBase, 0.4));
-  } else if (input.reason === 'acordo-mutuo') {
-    fgtsPenaltyRate = 20;
-    // No acordo mútuo, saca 80% do saldo total + multa de 20% (Art. 484-A §1º CLT)
-    fgtsWithdrawable = mulCurrency(
-      sumCurrency(fgtsTotalBase, mulCurrency(fgtsTotalBase, 0.2)),
-      0.8,
-    );
-  } else if (input.reason === 'termino-experiencia') {
-    fgtsPenaltyRate = 0;
-    fgtsWithdrawable = fgtsTotalBase;
+  if (calendarMonthDiff > 0) {
+    const daysInAdmMonth = new Date(Date.UTC(admYear, admMonth + 1, 0)).getUTCDate();
+    const admMonthFraction = (daysInAdmMonth - admission.getUTCDate() + 1) / daysInAdmMonth;
+    priorMonthsCounted = roundCurrency(Math.max(0, calendarMonthDiff - 1 + admMonthFraction));
   }
 
-  const fgtsPenaltyAmount = mulCurrency(fgtsTotalBase, fgtsPenaltyRate / 100);
+  let priorThirteenthAvos = 0;
+  for (let y = admYear; y < disYear; y++) {
+    priorThirteenthAvos += calcAvosInYear(y, admission, dismissal);
+  }
+  if (input.alreadyReceivedYearThirteenth) {
+    priorThirteenthAvos += calcAvosInYear(disYear, admission, dismissal);
+  }
+
+  const estimatedMonthlyDeposits = mulCurrency(mulCurrency(salary, 0.08), priorMonthsCounted);
+  const estimatedThirteenthDeposits =
+    priorThirteenthAvos > 0
+      ? mulCurrency(roundCurrency((salary / 12) * priorThirteenthAvos), 0.08)
+      : 0;
+  const estimatedHistoricalExisting = sumCurrency(
+    estimatedMonthlyDeposits,
+    estimatedThirteenthDeposits,
+  );
+
+  const hasExplicitAvailable =
+    input.fgtsAvailableBalance !== undefined && input.fgtsAvailableBalance !== null;
+  const hasExplicitFineBase =
+    input.fgtsFineBaseBalance !== undefined &&
+    input.fgtsFineBaseBalance !== null &&
+    input.fgtsFineBaseBalance > 0;
+  const legacyBalance = roundCurrency(Math.max(0, input.fgtsBalance ?? 0));
+
+  const isFgtsAvailableEstimated = hasExplicitAvailable ? false : legacyBalance <= 0;
+  const availableExisting = isFgtsAvailableEstimated
+    ? estimatedHistoricalExisting
+    : hasExplicitAvailable
+      ? roundCurrency(Math.max(0, input.fgtsAvailableBalance!))
+      : legacyBalance;
+
+  let fineBaseExisting = 0;
+  let isFgtsFineBaseEstimated = false;
+  let fgtsFineBaseWarning: string | null = null;
+
+  if (hasExplicitFineBase) {
+    fineBaseExisting = roundCurrency(input.fgtsFineBaseBalance!);
+    isFgtsFineBaseEstimated = false;
+  } else if (input.hadPriorFgtsWithdrawals) {
+    // Regra crítica: havendo saques anteriores, jamais assumir o saldo disponível como base da multa!
+    fineBaseExisting = Math.max(availableExisting, estimatedHistoricalExisting);
+    isFgtsFineBaseEstimated = true;
+    fgtsFineBaseWarning =
+      'Como houve saques anteriores do FGTS, o saldo disponível atual não representa a base legal da multa de 40%. Informe o "Saldo para Fins Rescisórios" do extrato da Caixa; enquanto não informado, aplicamos a estimativa histórica de depósitos.';
+  } else if (!isFgtsAvailableEstimated && availableExisting === 0) {
+    // Usuário informou saldo disponível R$ 0,00 sem informar base histórica
+    fineBaseExisting = estimatedHistoricalExisting;
+    isFgtsFineBaseEstimated = true;
+    fgtsFineBaseWarning =
+      'Saldo disponível informado como R$ 0,00. Para a multa rescisória, a Caixa considera todos os depósitos realizados no contrato (mesmo já sacados). Informe o "Saldo para Fins Rescisórios" para maior precisão.';
+  } else if (!isFgtsAvailableEstimated) {
+    fineBaseExisting = availableExisting;
+    isFgtsFineBaseEstimated = false;
+    if (fgtsModality === 'saque-aniversario') {
+      fgtsFineBaseWarning =
+        'No Saque-Aniversário, retiradas anuais reduzem o saldo disponível mas não reduzem a base da multa rescisória. Se já realizou saques, informe separadamente o "Saldo para Fins Rescisórios" do extrato da Caixa.';
+    }
+  } else {
+    fineBaseExisting = estimatedHistoricalExisting;
+    isFgtsFineBaseEstimated = true;
+  }
+
+  const fgtsAvailableBalance = sumCurrency(availableExisting, fgtsRescisaoDeposit);
+  const fgtsFineBaseBalance = sumCurrency(fineBaseExisting, fgtsRescisaoDeposit);
+
+  let fgtsPenaltyRate = 0;
+  if (isEmployerTerminationWithFullRights) {
+    fgtsPenaltyRate = 40;
+  } else if (input.reason === 'acordo-mutuo') {
+    fgtsPenaltyRate = 20;
+  }
+
+  // Multa calculada EXCLUSIVAMENTE sobre a base histórica para fins rescisórios (Lei nº 8.036/1990, Art. 18 §1º)
+  const fgtsPenaltyAmount = mulCurrency(fgtsFineBaseBalance, fgtsPenaltyRate / 100);
+
+  let fgtsWithdrawable = 0;
+  let fgtsRetainedBalance = 0;
+
+  if (fgtsModality === 'saque-rescisao') {
+    if (isEmployerTerminationWithFullRights) {
+      fgtsWithdrawable = sumCurrency(fgtsAvailableBalance, fgtsPenaltyAmount);
+      fgtsRetainedBalance = 0;
+    } else if (input.reason === 'acordo-mutuo') {
+      // Art. 484-A §1º CLT: saca até 80% do valor disponível + multa de 20%
+      const totalAccountWithPenalty = sumCurrency(fgtsAvailableBalance, fgtsPenaltyAmount);
+      fgtsWithdrawable = mulCurrency(totalAccountWithPenalty, 0.8);
+      fgtsRetainedBalance = subCurrency(totalAccountWithPenalty, fgtsWithdrawable);
+    } else if (input.reason === 'termino-experiencia') {
+      fgtsWithdrawable = fgtsAvailableBalance;
+      fgtsRetainedBalance = 0;
+    } else {
+      fgtsWithdrawable = 0;
+      fgtsRetainedBalance = fgtsAvailableBalance;
+    }
+  } else {
+    // Modalidade Saque-Aniversário (Lei nº 13.932/2019, Art. 20-A §1º da Lei nº 8.036/1990):
+    // O saldo principal NÃO é liberado automaticamente na rescisão; apenas a multa rescisória é liberada.
+    if (isEmployerTerminationWithFullRights) {
+      fgtsWithdrawable = fgtsPenaltyAmount;
+      fgtsRetainedBalance = fgtsAvailableBalance;
+    } else if (input.reason === 'acordo-mutuo') {
+      fgtsWithdrawable = mulCurrency(fgtsPenaltyAmount, 0.8);
+      fgtsRetainedBalance = sumCurrency(
+        fgtsAvailableBalance,
+        subCurrency(fgtsPenaltyAmount, fgtsWithdrawable),
+      );
+    } else {
+      fgtsWithdrawable = 0;
+      fgtsRetainedBalance = fgtsAvailableBalance;
+    }
+  }
+
   const totalWithFgts = sumCurrency(netRescisao, fgtsWithdrawable);
   const hasUnemploymentInsurance = isEmployerTerminationWithFullRights;
 
   return {
+    isValidDates: true,
+    dateValidation,
     appliedTaxYear: taxYear,
+    appliedCompetenceId: resolvedTax.competenceId,
+    appliedPeriodLabel: resolvedTax.effectivePeriodLabel,
+    taxConfigStatus: resolvedTax.status,
+    taxUnavailableReason: resolvedTax.unavailableReason,
     requestedTaxYear: resolvedTax.requestedYear,
     taxYearFallback: resolvedTax.isFallback,
     datesInverted,
@@ -712,10 +1023,25 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     totalProventos,
     totalDescontos,
     netRescisao,
-    fgtsEstimatedBalance: fgtsTotalBase,
+    fgtsModality,
+    fgtsAvailableBalance,
+    fgtsFineBaseBalance,
+    fgtsRescisaoDeposit,
+    fgtsEstimatedBalance: fgtsFineBaseBalance,
+    isFgtsAvailableEstimated,
+    isFgtsFineBaseEstimated,
+    fgtsFineBaseWarning,
+    fgtsEstimateBreakdown: {
+      monthlyDeposits: estimatedMonthlyDeposits,
+      thirteenthDeposits: estimatedThirteenthDeposits,
+      rescisoryDeposit: fgtsRescisaoDeposit,
+      priorMonthsCounted,
+      priorThirteenthAvos,
+    },
     fgtsPenaltyRate,
     fgtsPenaltyAmount,
     fgtsWithdrawable,
+    fgtsRetainedBalance,
     totalWithFgts,
     hasUnemploymentInsurance,
   };

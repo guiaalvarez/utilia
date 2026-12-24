@@ -1,4 +1,10 @@
 import { escapeCsvTextCell } from '../csvSafe';
+import {
+  buildXlsxBuffer,
+  downloadXlsxBuffer,
+  objectsToXlsxSheet,
+  XlsxSheetSpec,
+} from '../xlsxWriter';
 import { analyzeNfeBatch, filterValidNfeInvoices } from './nfeAnalyzer';
 import { NfeInvoice } from './nfeParser';
 
@@ -170,11 +176,9 @@ function buildFilename(ext: 'xlsx' | 'csv'): string {
 export async function buildNfeExcelWorkbook(
   invoices: NfeInvoice[],
   options?: { includeCancelled?: boolean },
-) {
+): Promise<{ buffer: Uint8Array; sheetNames: string[] }> {
   const includeCancelled = options?.includeCancelled ?? false;
   const activeInvoices = filterValidNfeInvoices(invoices, includeCancelled);
-  const XLSX = await import('xlsx');
-  const wb = XLSX.utils.book_new();
 
   // Aba 1: Notas Fiscais (exclui canceladas/denegadas por padrão)
   const notaRows = activeInvoices.map((n) => ({
@@ -203,47 +207,21 @@ export async function buildNfeExcelWorkbook(
     'Chave de Acesso': n.chaveAcesso,
   }));
 
-  const wsNotas = XLSX.utils.json_to_sheet(notaRows);
-  wsNotas['!cols'] = [
-    { wch: 12 },
-    { wch: 10 },
-    { wch: 7 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 32 },
-    { wch: 19 },
-    { wch: 8 },
-    { wch: 28 },
-    { wch: 19 },
-    { wch: 24 },
-    { wch: 15 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 16 },
-    { wch: 10 },
-    { wch: 46 },
-  ];
-
-  if (notaRows.length > 0) {
-    wsNotas['!autofilter'] = { ref: `A1:W${notaRows.length + 1}` };
-    const moneyCols = ['L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U'];
-    for (let r = 2; r <= notaRows.length + 1; r++) {
-      for (const col of moneyCols) {
-        const ref = `${col}${r}`;
-        if (wsNotas[ref]) {
-          wsNotas[ref].t = 'n';
-          wsNotas[ref].z = 'R$ #,##0.00';
-        }
-      }
-    }
-  }
-  XLSX.utils.book_append_sheet(wb, wsNotas, 'Notas Fiscais');
+  const sheetNotas = objectsToXlsxSheet('Notas Fiscais', notaRows, {
+    columns: [12, 10, 7, 12, 12, 32, 19, 8, 28, 19, 24, 15, 12, 12, 12, 12, 12, 12, 14, 14, 16, 10, 46],
+    columnFormats: {
+      'Valor Produtos': 'currency_positive',
+      Desconto: 'currency_positive',
+      Frete: 'currency_positive',
+      ICMS: 'currency_positive',
+      IPI: 'currency_positive',
+      PIS: 'currency_positive',
+      COFINS: 'currency_positive',
+      'CBS (Reforma)': 'currency_positive',
+      'IBS (Reforma)': 'currency_positive',
+      'Valor Total NF': 'currency_positive',
+    },
+  });
 
   // Aba 2: Itens Detalhados
   const allItems = activeInvoices.flatMap((n) => n.itens);
@@ -267,40 +245,16 @@ export async function buildNfeExcelWorkbook(
     'Chave de Acesso': it.nfeChave,
   }));
 
-  const wsItens = XLSX.utils.json_to_sheet(itemRows);
-  wsItens['!cols'] = [
-    { wch: 13 },
-    { wch: 10 },
-    { wch: 28 },
-    { wch: 6 },
-    { wch: 14 },
-    { wch: 42 },
-    { wch: 11 },
-    { wch: 8 },
-    { wch: 10 },
-    { wch: 8 },
-    { wch: 12 },
-    { wch: 15 },
-    { wch: 12 },
-    { wch: 15 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 46 },
-  ];
-
-  if (itemRows.length > 0) {
-    wsItens['!autofilter'] = { ref: `A1:Q${itemRows.length + 1}` };
-    for (let r = 2; r <= itemRows.length + 1; r++) {
-      for (const col of ['L', 'M', 'N', 'O', 'P']) {
-        const ref = `${col}${r}`;
-        if (wsItens[ref]) {
-          wsItens[ref].t = 'n';
-          wsItens[ref].z = 'R$ #,##0.00';
-        }
-      }
-    }
-  }
-  XLSX.utils.book_append_sheet(wb, wsItens, 'Itens das Notas');
+  const sheetItens = objectsToXlsxSheet('Itens das Notas', itemRows, {
+    columns: [13, 10, 28, 6, 14, 42, 11, 8, 10, 8, 12, 15, 12, 15, 12, 12, 46],
+    columnFormats: {
+      'Valor Unitário': 'currency_positive',
+      Desconto: 'currency_positive',
+      'Valor Total': 'currency_positive',
+      'CBS Item': 'currency_positive',
+      'IBS Item': 'currency_positive',
+    },
+  });
 
   // Aba 3: Resumo por Fornecedor / Emitente
   const supplierSummary = aggregateNfeBySupplier(activeInvoices, includeCancelled);
@@ -317,32 +271,16 @@ export async function buildNfeExcelWorkbook(
     'Total NF': s.valorTotal,
   }));
 
-  const wsSuppliers = XLSX.utils.json_to_sheet(supplierRows);
-  wsSuppliers['!cols'] = [
-    { wch: 34 },
-    { wch: 19 },
-    { wch: 6 },
-    { wch: 11 },
-    { wch: 11 },
-    { wch: 16 },
-    { wch: 17 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 16 },
-  ];
-  if (supplierRows.length > 0) {
-    wsSuppliers['!autofilter'] = { ref: `A1:J${supplierRows.length + 1}` };
-    for (let r = 2; r <= supplierRows.length + 1; r++) {
-      for (const col of ['F', 'G', 'H', 'I', 'J']) {
-        const ref = `${col}${r}`;
-        if (wsSuppliers[ref]) {
-          wsSuppliers[ref].t = 'n';
-          wsSuppliers[ref].z = 'R$ #,##0.00';
-        }
-      }
-    }
-  }
-  XLSX.utils.book_append_sheet(wb, wsSuppliers, 'Por Fornecedor');
+  const sheetSuppliers = objectsToXlsxSheet('Por Fornecedor', supplierRows, {
+    columns: [34, 19, 6, 11, 11, 16, 17, 14, 14, 16],
+    columnFormats: {
+      'Valor Produtos': 'currency_positive',
+      'Tributos Legados': 'currency_positive',
+      'CBS (Reforma)': 'currency_positive',
+      'IBS (Reforma)': 'currency_positive',
+      'Total NF': 'currency_positive',
+    },
+  });
 
   // Aba 4: Resumo por CFOP
   const cfopSummary = aggregateNfeByCfop(activeInvoices, includeCancelled);
@@ -358,33 +296,18 @@ export async function buildNfeExcelWorkbook(
     'IBS (Reforma)': c.valorIbs,
   }));
 
-  const wsCfop = XLSX.utils.json_to_sheet(cfopRows);
-  wsCfop['!cols'] = [
-    { wch: 9 },
-    { wch: 44 },
-    { wch: 11 },
-    { wch: 11 },
-    { wch: 16 },
-    { wch: 14 },
-    { wch: 16 },
-    { wch: 14 },
-    { wch: 14 },
-  ];
-  if (cfopRows.length > 0) {
-    wsCfop['!autofilter'] = { ref: `A1:I${cfopRows.length + 1}` };
-    for (let r = 2; r <= cfopRows.length + 1; r++) {
-      for (const col of ['E', 'F', 'G', 'H', 'I']) {
-        const ref = `${col}${r}`;
-        if (wsCfop[ref]) {
-          wsCfop[ref].t = 'n';
-          wsCfop[ref].z = 'R$ #,##0.00';
-        }
-      }
-    }
-  }
-  XLSX.utils.book_append_sheet(wb, wsCfop, 'Por CFOP');
+  const sheetCfop = objectsToXlsxSheet('Por CFOP', cfopRows, {
+    columns: [9, 44, 11, 11, 16, 14, 16, 14, 14],
+    columnFormats: {
+      'Valor Bruto': 'currency_positive',
+      Descontos: 'currency_positive',
+      'Valor Líquido': 'currency_positive',
+      'CBS (Reforma)': 'currency_positive',
+      'IBS (Reforma)': 'currency_positive',
+    },
+  });
 
-  // Aba 5: Consolidação Mensal + Aba 6: Auditoria Fiscal (audita o lote completo, consolida apenas válidas por padrão)
+  // Aba 5: Consolidação Mensal + Aba 6: Auditoria Fiscal
   const analysis = analyzeNfeBatch(invoices, { includeCancelledInSummary: includeCancelled });
   const monthlyRows = analysis.monthlySummary.map((m) => ({
     Mês: m.label,
@@ -396,29 +319,17 @@ export async function buildNfeExcelWorkbook(
     'IBS (Reforma)': m.valorIbs,
     'Total NF': m.valorTotal,
   }));
-  const wsMonthly = XLSX.utils.json_to_sheet(monthlyRows);
-  wsMonthly['!cols'] = [
-    { wch: 12 },
-    { wch: 11 },
-    { wch: 11 },
-    { wch: 16 },
-    { wch: 17 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 16 },
-  ];
-  if (monthlyRows.length > 0) {
-    for (let r = 2; r <= monthlyRows.length + 1; r++) {
-      for (const col of ['D', 'E', 'F', 'G', 'H']) {
-        const ref = `${col}${r}`;
-        if (wsMonthly[ref]) {
-          wsMonthly[ref].t = 'n';
-          wsMonthly[ref].z = 'R$ #,##0.00';
-        }
-      }
-    }
-  }
-  XLSX.utils.book_append_sheet(wb, wsMonthly, 'Resumo Mensal');
+  const sheetMonthly = objectsToXlsxSheet('Resumo Mensal', monthlyRows, {
+    columns: [12, 11, 11, 16, 17, 14, 14, 16],
+    columnFormats: {
+      'Valor Produtos': 'currency_positive',
+      'Tributos Legados': 'currency_positive',
+      'CBS (Reforma)': 'currency_positive',
+      'IBS (Reforma)': 'currency_positive',
+      'Total NF': 'currency_positive',
+    },
+    autoFilter: false,
+  });
 
   const auditRows =
     analysis.issues.length > 0
@@ -438,19 +349,29 @@ export async function buildNfeExcelWorkbook(
             Detalhe: 'Nenhuma inconsistência detectada nas notas analisadas.',
           },
         ];
-  const wsAudit = XLSX.utils.json_to_sheet(auditRows);
-  wsAudit['!cols'] = [{ wch: 12 }, { wch: 24 }, { wch: 12 }, { wch: 30 }, { wch: 64 }];
-  XLSX.utils.book_append_sheet(wb, wsAudit, 'Auditoria Fiscal');
+  const sheetAudit = objectsToXlsxSheet('Auditoria Fiscal', auditRows, {
+    columns: [12, 24, 12, 30, 64],
+    autoFilter: false,
+  });
 
-  return { XLSX, wb };
+  const sheets: XlsxSheetSpec[] = [
+    sheetNotas,
+    sheetItens,
+    sheetSuppliers,
+    sheetCfop,
+    sheetMonthly,
+    sheetAudit,
+  ];
+  const buffer = buildXlsxBuffer(sheets);
+  return { buffer, sheetNames: sheets.map((s) => s.name) };
 }
 
 export async function exportNfeToExcel(
   invoices: NfeInvoice[],
   options?: { includeCancelled?: boolean },
 ): Promise<void> {
-  const { XLSX, wb } = await buildNfeExcelWorkbook(invoices, options);
-  XLSX.writeFile(wb, buildFilename('xlsx'));
+  const { buffer } = await buildNfeExcelWorkbook(invoices, options);
+  downloadXlsxBuffer(buffer, buildFilename('xlsx'));
 }
 
 export function exportNfeToCsv(

@@ -162,13 +162,18 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
     expect(getGuidesByToolId('reforma-tributaria').length).toBeGreaterThanOrEqual(1);
     expect(getGuidesByToolId('clt-vs-pj').length).toBeGreaterThanOrEqual(1);
 
-    // PDF Privado não deve empurrar guias desconexos de XML/OFX/CLT-PJ
+    // Ferramentas sem guias temáticos fortes (PDF Privado e Juros Compostos) não devem empurrar guias desconexos
     expect(getRelatedGuidesForTool('pdf-privado', 3)).toHaveLength(0);
+    expect(getRelatedGuidesForTool('juros-compostos', 3)).toHaveLength(0);
 
-    for (const tool of HUB_TOOLS.filter((t) => t.id !== 'pdf-privado')) {
+    // Demais ferramentas exibem somente guias tematicamente relevantes (1 a 3 itens únicos, sem preenchimento forçado)
+    for (const tool of HUB_TOOLS.filter(
+      (t) => t.id !== 'pdf-privado' && t.id !== 'juros-compostos',
+    )) {
       const relGuides = getRelatedGuidesForTool(tool.id, 3);
-      expect(relGuides).toHaveLength(3);
-      expect(new Set(relGuides.map((g) => g.slug)).size).toBe(3);
+      expect(relGuides.length).toBeGreaterThanOrEqual(1);
+      expect(relGuides.length).toBeLessThanOrEqual(3);
+      expect(new Set(relGuides.map((g) => g.slug)).size).toBe(relGuides.length);
     }
 
     for (const guide of SEO_GUIDES) {
@@ -233,8 +238,8 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
       applyIr2026Exemption: true,
     });
     const cltGuide = JSON.stringify(getGuideBySlug('clt-ou-pj-quanto-pedir-para-compensar'));
-    expect(be10kFatorR).toBe(12980);
-    expect(cltGuide).toContain('12.980/mês');
+    expect(be10kFatorR).toBe(13080);
+    expect(cltGuide).toContain('13.080/mês');
   });
 
   it('computes guide readingMinutes from real word count and keeps varied publication/update dates', () => {

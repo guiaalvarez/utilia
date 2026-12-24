@@ -1,5 +1,11 @@
 ﻿import { CategoryName, Transaction } from '../../types/transaction';
 import { escapeCsvTextCell } from '../csvSafe';
+import {
+  buildXlsxBuffer,
+  downloadXlsxBuffer,
+  objectsToXlsxSheet,
+  XlsxSheetSpec,
+} from '../xlsxWriter';
 
 function buildExportFilename(ext: 'xlsx' | 'csv'): string {
   const now = new Date();
@@ -12,13 +18,9 @@ function buildExportFilename(ext: 'xlsx' | 'csv'): string {
 /**
  * Exports transactions into a formatted Excel (.xlsx) workbook with:
  * - Sheet 1 ("Extrato Limpo"): standardized columns, currency number formatting, autofilter and column widths.
- * - Sheet 2 ("Resumo por Categoria"): financial totals and category breakdown.
+ * - Sheet 2 ("Resumo"): financial totals and category breakdown.
  */
 export async function exportToExcel(transactions: Transaction[]): Promise<void> {
-  const XLSX = await import('xlsx');
-  const wb = XLSX.utils.book_new();
-
-  // Sheet 1: Extrato Limpo
   const rows = transactions.map((t) => ({
     Data: t.date,
     Descrição: t.description,
@@ -28,35 +30,12 @@ export async function exportToExcel(transactions: Transaction[]): Promise<void> 
     Origem: t.bankName ? `${t.bankName} (${t.sourceFile})` : t.sourceFile,
   }));
 
-  const ws = XLSX.utils.json_to_sheet(rows);
+  const extratoSheet = objectsToXlsxSheet('Extrato Limpo', rows, {
+    columns: [13, 46, 16, 11, 22, 28],
+    columnFormats: { Valor: 'currency' },
+    autoFilter: rows.length > 0,
+  });
 
-  // Set column widths for clean readability in Excel
-  ws['!cols'] = [
-    { wch: 13 }, // Data
-    { wch: 46 }, // Descrição
-    { wch: 16 }, // Valor
-    { wch: 11 }, // Tipo
-    { wch: 22 }, // Categoria
-    { wch: 28 }, // Origem
-  ];
-
-  // Enable Excel AutoFilter over the full range
-  if (rows.length > 0) {
-    ws['!autofilter'] = { ref: `A1:F${rows.length + 1}` };
-  }
-
-  // Apply BRL currency number format to column C (Valor)
-  for (let i = 0; i < rows.length; i++) {
-    const cellRef = `C${i + 2}`;
-    if (ws[cellRef]) {
-      ws[cellRef].t = 'n';
-      ws[cellRef].z = 'R$ #,##0.00;[Red]-R$ #,##0.00';
-    }
-  }
-
-  XLSX.utils.book_append_sheet(wb, ws, 'Extrato Limpo');
-
-  // Sheet 2: Resumo Financeiro e Categorias
   const totalEntradas = transactions
     .filter((t) => t.type === 'Entrada')
     .reduce((acc, t) => acc + t.amount, 0);
@@ -74,40 +53,36 @@ export async function exportToExcel(transactions: Transaction[]): Promise<void> 
     });
   }
 
-  const summaryRows: Array<(string | number)[]> = [
-    ['Resumo Financeiro', 'Valor'],
-    ['Total de Entradas', Math.round(totalEntradas * 100) / 100],
-    ['Total de Saídas', Math.round(totalSaidas * 100) / 100],
-    ['Saldo do Período', Math.round(saldo * 100) / 100],
-    ['Total de Lançamentos', transactions.length],
-    [],
-    ['Categoria', 'Qtd. Lançamentos', 'Total'],
-    ...Array.from(byCategory.entries())
-      .sort((a, b) => a[1].total - b[1].total)
-      .map(([cat, stats]) => [cat, stats.count, stats.total]),
-  ];
+  const summarySheet: XlsxSheetSpec = {
+    name: 'Resumo',
+    columns: [26, 18, 18],
+    rows: [
+      [
+        { value: 'Resumo Financeiro', bold: true },
+        { value: 'Valor', bold: true },
+      ],
+      ['Total de Entradas', { value: Math.round(totalEntradas * 100) / 100, format: 'currency' }],
+      ['Total de Saídas', { value: Math.round(totalSaidas * 100) / 100, format: 'currency' }],
+      ['Saldo do Período', { value: Math.round(saldo * 100) / 100, format: 'currency' }],
+      ['Total de Lançamentos', transactions.length],
+      [],
+      [
+        { value: 'Categoria', bold: true },
+        { value: 'Qtd. Lançamentos', bold: true },
+        { value: 'Total', bold: true },
+      ],
+      ...Array.from(byCategory.entries())
+        .sort((a, b) => a[1].total - b[1].total)
+        .map(([cat, stats]) => [
+          cat,
+          stats.count,
+          { value: stats.total, format: 'currency' as const },
+        ]),
+    ],
+  };
 
-  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!cols'] = [{ wch: 26 }, { wch: 18 }, { wch: 18 }];
-
-  // Format currency cells on summary sheet
-  ['B2', 'B3', 'B4'].forEach((ref) => {
-    if (wsSummary[ref]) {
-      wsSummary[ref].t = 'n';
-      wsSummary[ref].z = 'R$ #,##0.00;[Red]-R$ #,##0.00';
-    }
-  });
-  for (let r = 8; r <= summaryRows.length; r++) {
-    const ref = `C${r}`;
-    if (wsSummary[ref]) {
-      wsSummary[ref].t = 'n';
-      wsSummary[ref].z = 'R$ #,##0.00;[Red]-R$ #,##0.00';
-    }
-  }
-
-  XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumo');
-
-  XLSX.writeFile(wb, buildExportFilename('xlsx'));
+  const buffer = buildXlsxBuffer([extratoSheet, summarySheet]);
+  downloadXlsxBuffer(buffer, buildExportFilename('xlsx'));
 }
 
 /**

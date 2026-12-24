@@ -28,6 +28,7 @@ import {
   calculateRescisaoClt,
   calculateSeguroDesemprego2026,
   compareRescisaoDates,
+  FgtsModality,
   NoticeType,
   RESCISAO_REASON_LABELS,
   RescisaoReason,
@@ -84,7 +85,10 @@ export function RescisaoCltPage() {
   const [reason, setReason] = useState<RescisaoReason>('sem-justa-causa');
   const [noticeType, setNoticeType] = useState<NoticeType>('indenizado');
   const [expiredVacations, setExpiredVacations] = useState<0 | 1 | 2>(0);
-  const [fgtsBalance, setFgtsBalance] = useState('');
+  const [fgtsModality, setFgtsModality] = useState<FgtsModality>('saque-rescisao');
+  const [fgtsAvailable, setFgtsAvailable] = useState('');
+  const [fgtsFineBase, setFgtsFineBase] = useState('');
+  const [hadPriorFgtsWithdrawals, setHadPriorFgtsWithdrawals] = useState(false);
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
   const [alreadyReceived13th, setAlreadyReceived13th] = useState(false);
@@ -93,6 +97,8 @@ export function RescisaoCltPage() {
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   const parsedGross = parseMoneyInput(grossSalary);
+  const parsedFgtsAvailable = fgtsAvailable.trim() !== '' ? parseMoneyInput(fgtsAvailable) : undefined;
+  const parsedFgtsFineBase = fgtsFineBase.trim() !== '' ? parseMoneyInput(fgtsFineBase) : undefined;
   const grossError =
     parsedGross === null || parsedGross <= 0
       ? 'Informe o último salário bruto maior que zero.'
@@ -107,7 +113,11 @@ export function RescisaoCltPage() {
         reason,
         noticeType,
         expiredVacationsCount: expiredVacations,
-        fgtsBalance: parseMoneyInput(fgtsBalance) ?? 0,
+        fgtsBalance: parsedFgtsAvailable ?? 0,
+        fgtsAvailableBalance: parsedFgtsAvailable ?? undefined,
+        fgtsFineBaseBalance: parsedFgtsFineBase ?? undefined,
+        hadPriorFgtsWithdrawals,
+        fgtsModality,
         dependents: Math.floor(parseNumber(dependents)),
         applyIr2026Exemption: applyIr2026,
         alreadyReceivedYearThirteenth: alreadyReceived13th,
@@ -119,22 +129,27 @@ export function RescisaoCltPage() {
       reason,
       noticeType,
       expiredVacations,
-      fgtsBalance,
+      parsedFgtsAvailable,
+      parsedFgtsFineBase,
+      hadPriorFgtsWithdrawals,
+      fgtsModality,
       dependents,
       applyIr2026,
       alreadyReceived13th,
     ],
   );
 
+  const hasFormBlockingError = Boolean(grossError || !result.isValidDates);
+
   useCalculationTracker(
     'rescisao-clt',
-    !grossError && !result.datesInverted,
-    `${grossSalary}|${admissionDate}|${dismissalDate}|${reason}|${noticeType}|${expiredVacations}`,
+    !hasFormBlockingError,
+    `${grossSalary}|${admissionDate}|${dismissalDate}|${reason}|${noticeType}|${expiredVacations}|${fgtsModality}`,
     reason,
   );
 
   const seguroEstimate = useMemo(() => {
-    if (!result.hasUnemploymentInsurance || grossError) return null;
+    if (!result.hasUnemploymentInsurance || hasFormBlockingError) return null;
     const avg = parseMoneyInput(avgSalaryLast3) ?? (parsedGross ?? 0);
     return calculateSeguroDesemprego2026({
       averageSalaryLast3Months: avg > 0 ? avg : parsedGross ?? 0,
@@ -146,14 +161,14 @@ export function RescisaoCltPage() {
     result.hasUnemploymentInsurance,
     result.totalMonthsApprox,
     result.appliedTaxYear,
-    grossError,
+    hasFormBlockingError,
     avgSalaryLast3,
     parsedGross,
     unemploymentReq,
   ]);
 
   const dateComparison = useMemo(() => {
-    if (grossError || result.datesInverted) return [];
+    if (hasFormBlockingError) return [];
     return compareRescisaoDates({
       grossSalary: parsedGross ?? 0,
       admissionDate,
@@ -161,21 +176,27 @@ export function RescisaoCltPage() {
       reason,
       noticeType,
       expiredVacationsCount: expiredVacations,
-      fgtsBalance: parseMoneyInput(fgtsBalance) ?? 0,
+      fgtsBalance: parsedFgtsAvailable ?? 0,
+      fgtsAvailableBalance: parsedFgtsAvailable ?? undefined,
+      fgtsFineBaseBalance: parsedFgtsFineBase ?? undefined,
+      hadPriorFgtsWithdrawals,
+      fgtsModality,
       dependents: Math.floor(parseNumber(dependents)),
       applyIr2026Exemption: applyIr2026,
       alreadyReceivedYearThirteenth: alreadyReceived13th,
     });
   }, [
-    grossError,
-    result.datesInverted,
+    hasFormBlockingError,
     parsedGross,
     admissionDate,
     dismissalDate,
     reason,
     noticeType,
     expiredVacations,
-    fgtsBalance,
+    parsedFgtsAvailable,
+    parsedFgtsFineBase,
+    hadPriorFgtsWithdrawals,
+    fgtsModality,
     dependents,
     applyIr2026,
     alreadyReceived13th,
@@ -249,9 +270,19 @@ export function RescisaoCltPage() {
                     id="resc-admission"
                     type="date"
                     value={admissionDate}
+                    aria-invalid={Boolean(result.dateValidation.admissionError)}
                     onChange={(e) => setAdmissionDate(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none ${
+                      result.dateValidation.admissionError
+                        ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                        : 'border-slate-200 focus:border-emerald-500'
+                    }`}
                   />
+                  {result.dateValidation.admissionError && (
+                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                      {result.dateValidation.admissionError}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="resc-dismissal" className="block text-xs font-semibold text-slate-700">
@@ -261,9 +292,19 @@ export function RescisaoCltPage() {
                     id="resc-dismissal"
                     type="date"
                     value={dismissalDate}
+                    aria-invalid={Boolean(result.dateValidation.dismissalError)}
                     onChange={(e) => setDismissalDate(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none ${
+                      result.dateValidation.dismissalError
+                        ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500'
+                        : 'border-slate-200 focus:border-emerald-500'
+                    }`}
                   />
+                  {result.dateValidation.dismissalError && (
+                    <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                      {result.dateValidation.dismissalError}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -360,16 +401,58 @@ export function RescisaoCltPage() {
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="resc-fgts" className="block text-xs font-semibold text-slate-700">
-                  Saldo atual do FGTS (opcional)
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <div>
+                  <label htmlFor="resc-fgts-modality" className="block text-xs font-semibold text-slate-700">
+                    Modalidade de Saque do FGTS
+                  </label>
+                  <select
+                    id="resc-fgts-modality"
+                    value={fgtsModality}
+                    onChange={(e) => setFgtsModality(e.target.value as FgtsModality)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                  >
+                    <option value="saque-rescisao">Saque-Rescisão (padrão — libera saldo + multa)</option>
+                    <option value="saque-aniversario">Saque-Aniversário (retém saldo, libera só a multa)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="resc-fgts" className="block text-xs font-semibold text-slate-700">
+                    Saldo disponível atual no FGTS (opcional)
+                  </label>
+                  <CurrencyInput
+                    id="resc-fgts"
+                    value={fgtsAvailable}
+                    onChange={setFgtsAvailable}
+                    placeholder="Vazio = estimativa automática (8%/mês + 13º)"
+                  />
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={hadPriorFgtsWithdrawals}
+                    onChange={(e) => setHadPriorFgtsWithdrawals(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Já fiz saques anteriores neste contrato (moradia, Saque-Aniversário etc.)
                 </label>
-                <CurrencyInput
-                  id="resc-fgts"
-                  value={fgtsBalance}
-                  onChange={setFgtsBalance}
-                  placeholder="Vazio = estimativa automática (8%/mês)"
-                />
+
+                <div>
+                  <label htmlFor="resc-fgts-fine-base" className="block text-xs font-semibold text-slate-700">
+                    Base da multa — “Saldo para Fins Rescisórios” Caixa (opcional)
+                  </label>
+                  <CurrencyInput
+                    id="resc-fgts-fine-base"
+                    value={fgtsFineBase}
+                    onChange={setFgtsFineBase}
+                    placeholder="Use se difere do saldo disponível após saques"
+                  />
+                  <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                    No extrato do app FGTS, a multa de 40%/20% incide sobre todos os depósitos do contrato (mesmo os já sacados).
+                  </p>
+                </div>
               </div>
 
               {reason === 'sem-justa-causa' && (
@@ -431,30 +514,25 @@ export function RescisaoCltPage() {
 
           {/* Resultado */}
           <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
-            {(result.appliedTaxYear !== 2026 || result.taxYearFallback) && (
+            {result.isValidDates && (result.appliedCompetenceId !== '2026-01..2026-12' || result.taxYearFallback) && (
               <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs font-medium text-sky-900">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                 <span>
-                  {result.taxYearFallback
-                    ? `Tabela oficial de ${result.requestedTaxYear} ainda não cadastrada: aplicando automaticamente as faixas oficiais de ${result.appliedTaxYear}.`
-                    : `Cálculo histórico: aplicando automaticamente as tabelas oficiais de INSS, IRRF e Seguro-Desemprego vigentes em ${result.appliedTaxYear} (conforme a data de desligamento).`}
+                  {result.taxYearFallback && result.taxUnavailableReason
+                    ? result.taxUnavailableReason
+                    : `Cálculo histórico por competência: aplicando automaticamente as tabelas oficiais de INSS, IRRF e Seguro-Desemprego vigentes em ${result.appliedPeriodLabel} (conforme a data de desligamento).`}
                 </span>
               </div>
             )}
 
-            {result.datesInverted && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"
-              >
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                <span>
-                  A data de demissão está anterior à data de admissão. Ajuste as datas ao lado para
-                  um cálculo preciso.
-                </span>
+            {result.isValidDates && result.dateValidation.futureWarning && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <span>{result.dateValidation.futureWarning}</span>
               </div>
             )}
-            {result.tenureImplausible && (
+
+            {result.isValidDates && result.tenureImplausible && (
               <div
                 role="alert"
                 className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"
@@ -470,7 +548,7 @@ export function RescisaoCltPage() {
             {/* Banner de Totais */}
             <StickyResultBar
               targetRef={resultCardRef}
-              enabled={!grossError}
+              enabled={!hasFormBlockingError}
               primaryLabel="Líquido da rescisão"
               primaryValue={formatBRL(result.netRescisao)}
               secondaryLabel="Total com FGTS"
@@ -480,17 +558,22 @@ export function RescisaoCltPage() {
               ref={resultCardRef}
               className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
             >
-              {grossError ? (
+              {hasFormBlockingError ? (
                 <div className="py-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
                     <ShieldAlert className="h-3.5 w-3.5" />
-                    Aguardando salário bruto
+                    {grossError ? 'Aguardando salário bruto' : 'Verifique as datas informadas'}
                   </span>
                   <p className="mt-2.5 text-lg font-bold text-white">
-                    Informe o último salário bruto para calcular a rescisão
+                    {grossError
+                      ? 'Informe o último salário bruto para calcular a rescisão'
+                      : 'Corrija as datas de admissão e demissão para ver o cálculo'}
                   </p>
                   <p className="mt-1 text-xs text-slate-300">
-                    Digite um valor maior que R$ 0,00 no campo ao lado para ver as verbas do TRCT e o saque do FGTS.
+                    {grossError ??
+                      result.dateValidation.admissionError ??
+                      result.dateValidation.dismissalError ??
+                      'Preencha datas válidas para calcular as verbas rescisórias.'}
                   </p>
                 </div>
               ) : (
@@ -574,7 +657,7 @@ export function RescisaoCltPage() {
             </div>
 
             {/* Demonstrativo TRCT */}
-            {!grossError && (
+            {!hasFormBlockingError && (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-5 py-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -621,35 +704,88 @@ export function RescisaoCltPage() {
             </div>
             )}
 
-            {/* Bloco FGTS detalhado */}
-            {!grossError && result.fgtsWithdrawable > 0 && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs text-xs space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Estimativa de FGTS ({fgtsBalance ? 'saldo informado' : 'saldo estimado a 8%/mês'})
-                </h3>
-                <div className="flex justify-between text-slate-600">
-                  <span>Base FGTS acumulada + depósito da rescisão</span>
-                  <span className="font-semibold text-slate-900 tabular-nums">
-                    {formatBRL(result.fgtsEstimatedBalance)}
-                  </span>
+            {/* Bloco FGTS detalhado (separação rigorosa: saldo disponível × base da multa × multa × sacável) */}
+            {!hasFormBlockingError && (result.fgtsAvailableBalance > 0 || result.fgtsPenaltyAmount > 0) && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs text-xs space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Detalhamento do FGTS •{' '}
+                    {fgtsModality === 'saque-aniversario' ? 'Saque-Aniversário' : 'Saque-Rescisão'}
+                  </h3>
+                  {(result.isFgtsAvailableEstimated || result.isFgtsFineBaseEstimated) && (
+                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                      Estimativa (sem extrato Caixa)
+                    </span>
+                  )}
                 </div>
-                {result.fgtsPenaltyRate > 0 && (
+
+                {result.fgtsFineBaseWarning && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+                    {result.fgtsFineBaseWarning}
+                  </p>
+                )}
+
+                <div className="space-y-1.5">
                   <div className="flex justify-between text-slate-600">
-                    <span>Multa rescisória ({result.fgtsPenaltyRate}%)</span>
-                    <span className="font-semibold text-emerald-700 tabular-nums">
-                      +{formatBRL(result.fgtsPenaltyAmount)}
+                    <span>
+                      Saldo disponível na conta (+ depósito rescisório 8% de {formatBRL(result.fgtsRescisaoDeposit)})
+                    </span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {formatBRL(result.fgtsAvailableBalance)}
                     </span>
                   </div>
-                )}
-                <div className="flex justify-between border-t border-slate-100 pt-2 font-bold text-slate-900">
-                  <span>
-                    Valor liberado para saque{' '}
-                    {reason === 'acordo-mutuo' ? '(80% no acordo mútuo)' : '(100%)'}
-                  </span>
-                  <span className="text-emerald-700 tabular-nums">
-                    {formatBRL(result.fgtsWithdrawable)}
-                  </span>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Base histórica para cálculo da multa (“fins rescisórios”)</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {formatBRL(result.fgtsFineBaseBalance)}
+                    </span>
+                  </div>
+                  {result.fgtsPenaltyRate > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Multa rescisória ({result.fgtsPenaltyRate}% sobre a base histórica)</span>
+                      <span className="font-semibold text-emerald-700 tabular-nums">
+                        +{formatBRL(result.fgtsPenaltyAmount)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-slate-100 pt-2 font-bold text-slate-900">
+                    <span>
+                      Efetivamente disponível para saque{' '}
+                      {fgtsModality === 'saque-aniversario'
+                        ? result.fgtsPenaltyRate > 0
+                          ? '(apenas a multa no Saque-Aniversário)'
+                          : '(saldo retido no Saque-Aniversário)'
+                        : reason === 'acordo-mutuo'
+                          ? '(80% no acordo mútuo)'
+                          : result.fgtsWithdrawable > 0
+                            ? '(100% liberado)'
+                            : '(retido neste motivo)'}
+                    </span>
+                    <span className="text-emerald-700 tabular-nums">
+                      {formatBRL(result.fgtsWithdrawable)}
+                    </span>
+                  </div>
+                  {result.fgtsRetainedBalance > 0 && (
+                    <div className="flex justify-between text-slate-500">
+                      <span>Permanece retido na conta vinculada FGTS</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatBRL(result.fgtsRetainedBalance)}
+                      </span>
+                    </div>
+                  )}
                 </div>
+
+                {fgtsModality === 'saque-aniversario' && (
+                  <p className="text-[11px] leading-relaxed text-slate-600">
+                    <strong>Regra do Saque-Aniversário (Art. 20-A da Lei nº 8.036/1990):</strong> em demissão sem justa causa, o saldo principal não é liberado automaticamente (salvo exceções legais específicas ou regras transitórias), ficando disponível para saque apenas a multa rescisória.
+                  </p>
+                )}
+
+                {(result.isFgtsAvailableEstimated || result.isFgtsFineBaseEstimated) && (
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    <strong>Estimativa automática:</strong> {result.fgtsEstimateBreakdown.priorMonthsCounted} meses anteriores ({formatBRL(result.fgtsEstimateBreakdown.monthlyDeposits)}) + {result.fgtsEstimateBreakdown.priorThirteenthAvos}/12 de 13º anteriores ({formatBRL(result.fgtsEstimateBreakdown.thirteenthDeposits)}) + depósito rescisório ({formatBRL(result.fgtsEstimateBreakdown.rescisoryDeposit)}). Pressupõe salário constante e não inclui rendimentos TR/lucros ou alterações salariais.
+                  </p>
+                )}
               </div>
             )}
             {/* Bloco Seguro-Desemprego 2026 */}

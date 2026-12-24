@@ -11,8 +11,9 @@ import {
 } from './money';
 import {
   DEFAULT_TAX_YEAR,
-  getTaxYearConfig,
+  resolveTaxConfig,
   TAX_CONFIG_2026,
+  TaxConfigResolutionStatus,
   TaxYearConfig,
 } from './taxConfigs';
 
@@ -32,6 +33,9 @@ export interface InssBracketBreakdown {
 
 export interface NetSalaryResult {
   taxYear: number;
+  competenceId: string;
+  effectivePeriodLabel: string;
+  taxConfigStatus: TaxConfigResolutionStatus;
   grossSalary: number;
   inss: number;
   inssEffectiveRate: number;
@@ -61,13 +65,18 @@ export interface CltVsPjInput {
   pjHealthPlan?: number; // plano de saúde PJ
   pjPrivatePension?: number; // previdência privada / reserva patrimonial PJ
   pjIncludeVacation13thProvision?: boolean; // provisão mensal de férias + 13º no PJ
+  /** Percentual (0 a 100) do lucro distribuível efetivamente pago à pessoa física no mês (padrão 100%) */
+  pjProfitDistributionPercent?: number;
   pjBilledMonthsPerYear: number; // 11 (férias sem faturar) ou 12
   applyIr2026Exemption: boolean;
-  taxYear?: number;
+  taxYear?: number | string | Date;
 }
 
 export interface CltVsPjResult {
   taxYear: number;
+  competenceId: string;
+  effectivePeriodLabel: string;
+  taxConfigStatus: TaxConfigResolutionStatus;
   clt: {
     monthlyNetSalary: number;
     monthlyInss: number;
@@ -77,12 +86,18 @@ export interface CltVsPjResult {
     monthlyThirteenthProportional: number;
     monthlyVacationBonusProportional: number;
     cashMonthlyEquivalent: number; // salário líquido + 13º + 1/3 férias
-    wealthMonthlyEquivalent: number; // FGTS (quando incluído)
+    wealthMonthlyEquivalent: number; // FGTS anualizado mensal (salários + 13º + 1/3 férias gozadas)
     indirectBenefitsMonthly: number; // VR/VA/Saúde
     annualNetSalaries: number;
     annualNetThirteenth: number;
     annualNetVacationBonus: number;
     annualBenefits: number;
+    /** FGTS de 8% sobre os 12 salários mensais */
+    annualFgtsOnSalaries: number;
+    /** FGTS de 8% sobre o 13º salário (Lei nº 8.036/1990, Art. 15) */
+    annualFgtsOnThirteenth: number;
+    /** FGTS de 8% sobre o 1/3 constitucional de férias gozadas (Art. 15 Lei 8.036/1990; STJ/TST) */
+    annualFgtsOnVacationThird: number;
     annualFgts: number;
     cashAnnualEquivalent: number;
     wealthAnnualEquivalent: number;
@@ -103,7 +118,13 @@ export interface CltVsPjResult {
     irrfProLabore: number;
     /** Lucro mensal distribuível após tributos PJ, pró-labore, CPP e despesas operacionais */
     distributableProfitMonthly: number;
-    /** IRRF de 10% sobre o total de dividendos/lucros > R$ 50.000/mês em 2026 (Lei nº 15.270/2025, Art. 6º-A) */
+    /** Percentual aplicado de distribuição mensal de lucros (0 a 100%) */
+    profitDistributionPercent: number;
+    /** Lucro efetivamente distribuído à PF no mês (base para verificação do limite de R$ 50 mil) */
+    distributedProfitMonthly: number;
+    /** Lucro mantido no caixa/patrimônio da PJ no mês (não distribuído) */
+    retainedProfitMonthly: number;
+    /** IRRF de 10% sobre o total de dividendos/lucros distribuídos > R$ 50.000/mês em 2026 (Lei nº 15.270/2025, Art. 6º-A) */
     dividendIrrf: number;
     dividendIrrfApplied: boolean;
     accountingCost: number;
@@ -111,6 +132,7 @@ export interface CltVsPjResult {
     privatePensionCost: number;
     otherCosts: number;
     fixedMonthlyCosts: number;
+    /** Reserva financeira mensal (11,11% = (1 + 1/3)/12) destinada a 13º e 1/3 de férias — não é tributo */
     vacation13thProvisionMonthly: number;
     vacation13thProvisionAnnual: number;
     monthlyNet: number;
@@ -118,7 +140,7 @@ export interface CltVsPjResult {
     annualBilledNetSubtotal: number;
     annualUnbilledFixedCosts: number;
     annualFixedCostsTotal: number;
-    cashMonthlyEquivalent: number; // líquido anualizado após custos fixos e provisão opcional
+    cashMonthlyEquivalent: number; // líquido anualizado disponível após custos fixos, previdência e reserva opcional
     wealthMonthlyEquivalent: number; // previdência privada / reserva patrimonial
     cashAnnualEquivalent: number;
     wealthAnnualEquivalent: number;
@@ -158,14 +180,24 @@ export function calculateProgressiveInss(
   total: number;
   brackets: InssBracketBreakdown[];
   taxYear: number;
+  competenceId: string;
 } {
-  const config = getTaxYearConfig(yearOrDate ?? DEFAULT_TAX_YEAR);
+  const resolved = resolveTaxConfig(yearOrDate ?? DEFAULT_TAX_YEAR);
+  const config = resolved.config;
   const grossCents = toCents(Math.max(0, gross));
-  if (grossCents <= 0) return { total: 0, brackets: [], taxYear: config.year };
+  if (grossCents <= 0) {
+    return { total: 0, brackets: [], taxYear: config.year, competenceId: config.competenceId };
+  }
 
   let previousLimitCents = 0;
   let totalScaled = 0;
-  const brackets: InssBracketBreakdown[] = [];
+  const rawBrackets: Array<{
+    faixa: string;
+    aliquota: number;
+    base: number;
+    floorCents: number;
+    remainder: number;
+  }> = [];
 
   for (const b of config.inssBrackets) {
     if (grossCents <= previousLimitCents) break;
@@ -174,19 +206,45 @@ export function calculateProgressiveInss(
     const bracketScaled = mulCentsByBpsExact(taxableCents, b.rateBps);
     totalScaled += bracketScaled;
 
-    brackets.push({
+    rawBrackets.push({
       faixa: b.label,
       aliquota: b.rateBps / 100,
       base: fromCents(taxableCents),
-      valor: truncateBpsScaledToReais(bracketScaled),
+      floorCents: Math.trunc(bracketScaled / 10_000),
+      remainder: bracketScaled % 10_000,
     });
     previousLimitCents = bracketCeilingCents;
   }
 
+  const total = truncateBpsScaledToReais(totalScaled);
+  const targetTotalCents = toCents(total);
+  const sumFloorCents = rawBrackets.reduce((acc, b) => acc + b.floorCents, 0);
+  const deltaCents = Math.max(0, targetTotalCents - sumFloorCents);
+
+  // Reconciliação exata por maior resto (método Hamilton):
+  // preserva o total truncado oficial do eSocial e garante soma(faixas) === total ao centavo.
+  const reconciledCents = rawBrackets.map((b) => b.floorCents);
+  if (deltaCents > 0) {
+    const order = rawBrackets
+      .map((b, idx) => ({ idx, remainder: b.remainder }))
+      .sort((a, b) => b.remainder - a.remainder || b.idx - a.idx);
+    for (let k = 0; k < Math.min(deltaCents, order.length); k++) {
+      reconciledCents[order[k].idx] += 1;
+    }
+  }
+
+  const brackets: InssBracketBreakdown[] = rawBrackets.map((b, idx) => ({
+    faixa: b.faixa,
+    aliquota: b.aliquota,
+    base: b.base,
+    valor: fromCents(reconciledCents[idx]),
+  }));
+
   return {
-    total: truncateBpsScaledToReais(totalScaled),
+    total,
     brackets,
     taxYear: config.year,
+    competenceId: config.competenceId,
   };
 }
 
@@ -238,9 +296,13 @@ export function calculateNetSalary(
   applyIr2026Exemption = true,
   yearOrDate?: number | string | Date,
 ): NetSalaryResult {
-  const config = getTaxYearConfig(yearOrDate ?? DEFAULT_TAX_YEAR);
+  const resolved = resolveTaxConfig(yearOrDate ?? DEFAULT_TAX_YEAR);
+  const config = resolved.config;
   const gross = roundCurrency(Math.max(0, grossSalary));
-  const { total: inss, brackets: inssBrackets } = calculateProgressiveInss(gross, config.year);
+  const { total: inss, brackets: inssBrackets } = calculateProgressiveInss(
+    gross,
+    yearOrDate ?? DEFAULT_TAX_YEAR,
+  );
 
   const depCount = Math.max(0, Math.floor(dependents));
   const legalDeduction = sumCurrency(inss, mulCurrency(config.dependentDeduction, depCount));
@@ -261,6 +323,9 @@ export function calculateNetSalary(
 
   return {
     taxYear: config.year,
+    competenceId: config.competenceId,
+    effectivePeriodLabel: config.effectivePeriodLabel,
+    taxConfigStatus: resolved.status,
     grossSalary: gross,
     inss,
     inssEffectiveRate: percentOf(inss, gross),
@@ -311,7 +376,9 @@ function getSimplesEffectiveRate(annualRevenue: number, anexo: 'III' | 'V'): num
 }
 
 export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
-  const config = getTaxYearConfig(input.taxYear ?? DEFAULT_TAX_YEAR);
+  const taxRef = input.taxYear ?? DEFAULT_TAX_YEAR;
+  const resolved = resolveTaxConfig(taxRef);
+  const config = resolved.config;
 
   // --- CLT ---
   const cltNet = calculateNetSalary(
@@ -319,7 +386,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
     input.cltDependents,
     0,
     input.applyIr2026Exemption,
-    config.year,
+    taxRef,
   );
   const monthlyFgts = mulCurrency(input.cltGross, 0.08);
   // 13º salário integral: tributação exclusiva igual à tabela mensal (inclui redutor 2026 — Art. 3º-A §3º)
@@ -334,7 +401,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
           input.cltDependents,
           0,
           input.applyIr2026Exemption,
-          config.year,
+          taxRef,
         ).netSalary
       : 0;
   const netVacationBonus = Math.max(0, subCurrency(vacationFullNet, cltNet.netSalary));
@@ -345,7 +412,15 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   const annualNetThirteenth = cltNet.netSalary;
   const annualNetVacationBonus = netVacationBonus;
   const annualBenefits = mulCurrency(cltBenefits, 12);
-  const annualFgts = input.includeFgts ? mulCurrency(monthlyFgts, 12) : 0;
+
+  // FGTS (8%): incide sobre 12 salários mensais, sobre 13º salário (Lei 8.036/1990 Art. 15)
+  // e sobre o 1/3 constitucional de férias gozadas (entendimento pacífico STJ/TST/eSocial).
+  const annualFgtsOnSalaries = input.includeFgts ? mulCurrency(monthlyFgts, 12) : 0;
+  const annualFgtsOnThirteenth = input.includeFgts ? mulCurrency(input.cltGross, 0.08) : 0;
+  const annualFgtsOnVacationThird = input.includeFgts ? mulCurrency(vacationThirdGross, 0.08) : 0;
+  const annualFgts = input.includeFgts
+    ? sumCurrency(annualFgtsOnSalaries, annualFgtsOnThirteenth, annualFgtsOnVacationThird)
+    : 0;
 
   const cltCashAnnual = sumCurrency(annualNetSalaries, annualNetThirteenth, annualNetVacationBonus);
   const cltWealthAnnual = annualFgts;
@@ -429,16 +504,27 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
     ),
   );
 
+  // Percentual de distribuição efetiva à pessoa física no mês (padrão 100%; parcela retida fica no caixa PJ)
+  const profitDistributionPercent =
+    input.pjRegime === 'mei'
+      ? 100
+      : roundCurrency(Math.min(100, Math.max(0, input.pjProfitDistributionPercent ?? 100)));
+  const distributedProfitMonthly = mulCurrency(
+    distributableProfitMonthly,
+    profitDistributionPercent / 100,
+  );
+  const retainedProfitMonthly = subCurrency(distributableProfitMonthly, distributedProfitMonthly);
+
   // Lei nº 15.270/2025 (Art. 6º-A da Lei nº 9.250/1995):
-  // IRRF de 10% sobre o TOTAL de lucros/dividendos distribuídos no mês pela mesma PJ quando > R$ 50.000,00
+  // IRRF de 10% sobre o TOTAL de lucros/dividendos EFETIVAMENTE DISTRIBUÍDOS no mês pela mesma PJ quando > R$ 50.000,00
   let dividendIrrf = 0;
   let dividendIrrfApplied = false;
   if (
     input.pjRegime !== 'mei' &&
     config.dividendIrrf &&
-    toCents(distributableProfitMonthly) > toCents(config.dividendIrrf.monthlyThreshold)
+    toCents(distributedProfitMonthly) > toCents(config.dividendIrrf.monthlyThreshold)
   ) {
-    dividendIrrf = mulCurrency(distributableProfitMonthly, config.dividendIrrf.rate);
+    dividendIrrf = mulCurrency(distributedProfitMonthly, config.dividendIrrf.rate);
     dividendIrrfApplied = true;
   }
 
@@ -466,9 +552,10 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   );
   const monthlyEquivalentAnnualized = roundCurrency(totalAnnualNet / 12);
 
-  // Provisão recomendada de 13º + 1/3 férias para o PJ (reconciliada exatamente no anual)
+  // Provisão financeira de 13º (1/12) + 1/3 de férias (1/36) = (1 + 1/3) / 12 ≈ 11,1111% da remuneração anualizada.
+  // Trata-se de reserva financeira separada do caixa livre mensal — não é tributo e não reduz totalAnnualNet.
   const vacation13thProvisionAnnual = input.pjIncludeVacation13thProvision
-    ? roundCurrency(totalAnnualNet * ((1 + 1 / 3) / 13.3333))
+    ? roundCurrency(totalAnnualNet * ((1 + 1 / 3) / 12))
     : 0;
   const pjWealthAnnual = roundCurrency(
     Math.min(
@@ -492,7 +579,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   );
 
   const cltCashMonthly = roundCurrency(cltCashAnnual / 12);
-  const cltWealthMonthly = input.includeFgts ? monthlyFgts : 0;
+  const cltWealthMonthly = roundCurrency(annualFgts / 12);
   const cltIndirectBenefits = cltBenefits;
 
   const monthlyDiff = subCurrency(monthlyEquivalentAnnualized, totalMonthlyEquivalent);
@@ -509,6 +596,9 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
 
   return {
     taxYear: config.year,
+    competenceId: config.competenceId,
+    effectivePeriodLabel: config.effectivePeriodLabel,
+    taxConfigStatus: resolved.status,
     clt: {
       monthlyNetSalary: cltNet.netSalary,
       monthlyInss: cltNet.inss,
@@ -524,6 +614,9 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       annualNetThirteenth,
       annualNetVacationBonus,
       annualBenefits,
+      annualFgtsOnSalaries,
+      annualFgtsOnThirteenth,
+      annualFgtsOnVacationThird,
       annualFgts,
       cashAnnualEquivalent: cltCashAnnual,
       wealthAnnualEquivalent: cltWealthAnnual,
@@ -542,6 +635,9 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       cppProLabore,
       irrfProLabore,
       distributableProfitMonthly,
+      profitDistributionPercent,
+      distributedProfitMonthly,
+      retainedProfitMonthly,
       dividendIrrf,
       dividendIrrfApplied,
       accountingCost,

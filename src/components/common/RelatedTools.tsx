@@ -13,7 +13,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getRelatedGuidesForTool } from '../../data/seoGuides';
+import { getRelatedGuideIndexForTool } from '../../data/seoGuidesIndex';
 import { getRelatedToolsFor } from '../../data/tools';
 
 export function getToolIcon(id: string) {
@@ -48,7 +48,13 @@ interface RelatedToolsProps {
 
 export function RelatedTools({ currentToolId }: RelatedToolsProps) {
   const others = getRelatedToolsFor(currentToolId);
-  const matchingGuides = getRelatedGuidesForTool(currentToolId, 3);
+  const matchingGuides = getRelatedGuideIndexForTool(currentToolId, 3);
+  const guideGridCols =
+    matchingGuides.length === 1
+      ? 'md:grid-cols-1'
+      : matchingGuides.length === 2
+        ? 'md:grid-cols-2'
+        : 'md:grid-cols-3';
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -66,7 +72,7 @@ export function RelatedTools({ currentToolId }: RelatedToolsProps) {
               Ver todos os guias
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className={`grid grid-cols-1 gap-3 ${guideGridCols}`}>
             {matchingGuides.map((guide) => (
               <Link
                 key={guide.slug}

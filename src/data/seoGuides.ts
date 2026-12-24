@@ -1,5 +1,6 @@
 import { stripGuideMarkup } from '../components/guides/GuideRichText';
 import seoGuidesRaw from './seoGuides.json';
+import { TOOL_GUIDE_JOURNEYS } from './seoGuidesIndex';
 import { ToolId } from './tools';
 
 export interface GuideTable {
@@ -116,59 +117,6 @@ export function getGuidesByToolId(toolId: ToolId | string): SeoGuide[] {
 }
 
 /**
- * Curadoria por jornada para garantir sempre 3 guias relevantes em cada ferramenta
- * (evitando blocos solitários com apenas 1 guia).
- */
-const TOOL_GUIDE_JOURNEYS: Record<ToolId, string[]> = {
-  'reforma-tributaria': [
-    'reforma-tributaria-2027-cbs-10-4-e-ibs',
-    'como-converter-xml-nfe-para-excel',
-    'clt-ou-pj-quanto-pedir-para-compensar',
-  ],
-  'xml-nfe-excel': [
-    'como-converter-xml-nfe-para-excel',
-    'como-extrair-produtos-itens-xml-nfe',
-    'como-identificar-cfop-em-xml-nfe',
-  ],
-  'limpa-extrato': [
-    'como-converter-ofx-para-excel',
-    'como-converter-extrato-nubank-para-excel',
-    'como-abrir-arquivo-ofx',
-  ],
-  'clt-vs-pj': [
-    'clt-ou-pj-quanto-pedir-para-compensar',
-    'quanto-vou-receber-se-for-demitido',
-    'reforma-tributaria-2027-cbs-10-4-e-ibs',
-  ],
-  'rescisao-clt': [
-    'quanto-vou-receber-se-for-demitido',
-    'como-calcular-aviso-previo-proporcional',
-    'diferenca-pedido-demissao-e-sem-justa-causa',
-  ],
-  'ferias-clt': [
-    'quanto-vou-receber-se-for-demitido',
-    'diferenca-pedido-demissao-e-sem-justa-causa',
-    'clt-ou-pj-quanto-pedir-para-compensar',
-  ],
-  'decimo-terceiro': [
-    'quanto-vou-receber-se-for-demitido',
-    'clt-ou-pj-quanto-pedir-para-compensar',
-    'multa-40-fgts-e-saque-rescisao',
-  ],
-  'juros-compostos': [
-    'clt-ou-pj-quanto-pedir-para-compensar',
-    'como-converter-extrato-nubank-para-excel',
-    'multa-40-fgts-e-saque-rescisao',
-  ],
-  'pdf-privado': [],
-  'gerador-recibo-pdf': [
-    'clt-ou-pj-quanto-pedir-para-compensar',
-    'reforma-tributaria-2027-cbs-10-4-e-ibs',
-    'como-converter-ofx-para-excel',
-  ],
-};
-
-/**
  * Curadoria cruzada entre categorias para artigos de guia (sempre exatamente 3 guias).
  */
 const GUIDE_CROSS_RELATED: Record<string, [string, string, string]> = {
@@ -236,21 +184,13 @@ const GUIDE_CROSS_RELATED: Record<string, [string, string, string]> = {
 
 export function getRelatedGuidesForTool(toolId: ToolId | string, count = 3): SeoGuide[] {
   const mapped = TOOL_GUIDE_JOURNEYS[toolId as ToolId];
-  if (mapped && mapped.length === 0) return [];
-  const slugs = mapped ?? [];
+  if (!mapped || mapped.length === 0) return [];
   const picked: SeoGuide[] = [];
   const seen = new Set<string>();
 
-  for (const slug of slugs) {
+  for (const slug of mapped) {
     const g = getGuideBySlug(slug);
     if (g && !seen.has(g.slug)) {
-      seen.add(g.slug);
-      picked.push(g);
-    }
-  }
-  for (const g of SEO_GUIDES) {
-    if (picked.length >= count) break;
-    if (!seen.has(g.slug)) {
       seen.add(g.slug);
       picked.push(g);
     }

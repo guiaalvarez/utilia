@@ -1,13 +1,13 @@
 import { track } from '@vercel/analytics';
-import { ToolId } from '../data/tools';
+import { HUB_TOOLS, ToolId } from '../data/tools';
 
 /**
  * Telemetria anônima e estritamente sem dados sensíveis.
  *
- * Política de privacidade garantida por tipo:
+ * Política de privacidade garantida por tipo E validação em tempo de execução:
  * - NUNCA recebe ou envia valores financeiros, salários, CPF/CNPJ, nomes de arquivo,
  *   descrições de extrato, conteúdo de XML/PDF ou mensagens livres de usuário.
- * - Somente envia nomes de evento fixos e enums/buckets categóricos auditáveis.
+ * - Somente envia nomes de evento fixos e valores pertencentes a listas explícitas (allowlists).
  */
 
 export type AnalyticsEventName =
@@ -17,20 +17,61 @@ export type AnalyticsEventName =
   | 'export_download'
   | 'tool_error';
 
-export type ExportFormat = 'xlsx' | 'csv' | 'pdf' | 'copy_summary';
-export type FileCountBucket = '1' | '2-5' | '6-20' | '21+';
-export type FileSourceType = 'ofx' | 'csv' | 'xml' | 'zip' | 'pdf' | 'image' | 'sample' | 'mixed';
-export type ToolErrorCategory =
-  | 'validation'
-  | 'limit'
-  | 'timeout'
-  | 'corrupt_file'
-  | 'unsupported_format'
-  | 'runtime';
+export const ALLOWED_CALCULATION_MODES = [
+  'transicao',
+  'simples-hibrido',
+  'clt-pj',
+  'proposta-pj',
+  'salario',
+  'sem-justa-causa',
+  'rescisao-indireta',
+  'pedido-demissao',
+  'acordo-mutuo',
+  'justa-causa',
+  'termino-experiencia',
+  'projetar',
+  'meta',
+  'juntar',
+  'dividir',
+  'rotacionar',
+  'imagens-pdf',
+  'recibo',
+  'cobranca-pix',
+] as const;
+
+export type AnalyticsCalculationMode = (typeof ALLOWED_CALCULATION_MODES)[number];
+
+export const ALLOWED_EXPORT_FORMATS = ['xlsx', 'csv', 'pdf', 'copy_summary'] as const;
+export type ExportFormat = (typeof ALLOWED_EXPORT_FORMATS)[number];
+
+export const ALLOWED_FILE_COUNT_BUCKETS = ['1', '2-5', '6-20', '21+'] as const;
+export type FileCountBucket = (typeof ALLOWED_FILE_COUNT_BUCKETS)[number];
+
+export const ALLOWED_FILE_SOURCE_TYPES = [
+  'ofx',
+  'csv',
+  'xml',
+  'zip',
+  'pdf',
+  'image',
+  'sample',
+  'mixed',
+] as const;
+export type FileSourceType = (typeof ALLOWED_FILE_SOURCE_TYPES)[number];
+
+export const ALLOWED_TOOL_ERROR_CATEGORIES = [
+  'validation',
+  'limit',
+  'timeout',
+  'corrupt_file',
+  'unsupported_format',
+  'runtime',
+] as const;
+export type ToolErrorCategory = (typeof ALLOWED_TOOL_ERROR_CATEGORIES)[number];
 
 export interface AnalyticsPayloadMap {
   tool_open: { tool: ToolId };
-  calculation_complete: { tool: ToolId; mode?: string };
+  calculation_complete: { tool: ToolId; mode?: AnalyticsCalculationMode };
   file_import_success: {
     tool: ToolId;
     fileCountBucket: FileCountBucket;
@@ -53,6 +94,15 @@ const ALLOWED_KEYS_BY_EVENT: Record<AnalyticsEventName, readonly string[]> = {
   tool_error: ['tool', 'category'],
 };
 
+const ALLOWED_VALUES_BY_KEY: Record<string, ReadonlySet<string>> = {
+  tool: new Set<string>(HUB_TOOLS.map((t) => t.id)),
+  mode: new Set<string>(ALLOWED_CALCULATION_MODES),
+  fileCountBucket: new Set<string>(ALLOWED_FILE_COUNT_BUCKETS),
+  sourceType: new Set<string>(ALLOWED_FILE_SOURCE_TYPES),
+  format: new Set<string>(ALLOWED_EXPORT_FORMATS),
+  category: new Set<string>(ALLOWED_TOOL_ERROR_CATEGORIES),
+};
+
 let customDispatcher: AnalyticsDispatcher | null = null;
 
 /** Permite injetar dispatcher em testes automatizados. */
@@ -71,18 +121,24 @@ export function sanitizeAnalyticsPayload<E extends AnalyticsEventName>(
   eventName: E,
   rawPayload: Record<string, unknown>,
 ): Record<string, string> {
-  const allowed = ALLOWED_KEYS_BY_EVENT[eventName];
+  const allowedKeys = ALLOWED_KEYS_BY_EVENT[eventName];
   const clean: Record<string, string> = {};
-  for (const key of allowed) {
+  for (const key of allowedKeys) {
     const val = rawPayload[key];
-    if (typeof val === 'string' && val.trim().length > 0) {
-      clean[key] = val.trim().slice(0, 48);
+    if (typeof val !== 'string') continue;
+    const trimmed = val.trim();
+    const allowedSet = ALLOWED_VALUES_BY_KEY[key];
+    if (allowedSet && allowedSet.has(trimmed)) {
+      clean[key] = trimmed;
     }
   }
   return clean;
 }
 
-function emitEvent<E extends AnalyticsEventName>(eventName: E, payload: AnalyticsPayloadMap[E]): void {
+function emitEvent<E extends AnalyticsEventName>(
+  eventName: E,
+  payload: AnalyticsPayloadMap[E],
+): void {
   const clean = sanitizeAnalyticsPayload(eventName, payload as Record<string, unknown>);
   if (!clean.tool) return;
 
@@ -103,7 +159,7 @@ export function trackToolOpen(tool: ToolId): void {
   emitEvent('tool_open', { tool });
 }
 
-export function trackCalculationComplete(tool: ToolId, mode?: string): void {
+export function trackCalculationComplete(tool: ToolId, mode?: AnalyticsCalculationMode): void {
   emitEvent('calculation_complete', mode ? { tool, mode } : { tool });
 }
 

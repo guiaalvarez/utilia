@@ -1,5 +1,5 @@
 import { AUDIENCE_HUB_LIST } from '../data/audiences';
-import { SEO_GUIDES } from '../data/seoGuides';
+import { SEO_GUIDES_INDEX } from '../data/seoGuidesIndex';
 import { HUB_TOOLS } from '../data/tools';
 
 export type SiteSearchItemType = 'Ferramenta' | 'Guia' | 'Hub';
@@ -125,15 +125,11 @@ export function searchSiteNavigation(query: string): SiteSearchItem[] {
     }
   }
 
-  // 3. Guias Práticos
-  for (const guide of SEO_GUIDES) {
+  // 3. Guias Práticos (usa índice leve sem puxar o corpo completo dos 12 artigos para o bundle inicial)
+  for (const guide of SEO_GUIDES_INDEX) {
     const titleNorm = normalizeSearchText(guide.title);
     const summaryNorm = normalizeSearchText(`${guide.category} ${guide.summary}`);
-    const bodyNorm = normalizeSearchText(
-      guide.sections
-        .map((s) => `${s.heading} ${s.paragraphs.join(' ')} ${(s.bullets ?? []).join(' ')}`)
-        .join(' '),
-    );
+    const bodyNorm = normalizeSearchText(guide.searchKeywords.join(' '));
 
     let score = 0;
     if (titleNorm.includes(normalizedQuery)) score += 85;

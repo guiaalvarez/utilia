@@ -66,6 +66,7 @@ import {
   SectorReduction,
   SimplesAnexoReforma,
   SimplesPricingMode,
+  SimplesTablePeriod,
   calculateReformaTransition,
   calculateSimplesHibrido,
 } from '../utils/tributario/reformaTributaria';
@@ -193,6 +194,8 @@ export function ReformaTributariaPage() {
   const [simplesRevenue, setSimplesRevenue] = useState('25000,00');
   const [simplesPurchases, setSimplesPurchases] = useState('5000,00');
   const [simplesAnexo, setSimplesAnexo] = useState<SimplesAnexoReforma>('anexo3');
+  const [simplesPeriod, setSimplesPeriod] = useState<SimplesTablePeriod>('2026');
+  const [simplesExternalSubRateStr, setSimplesExternalSubRateStr] = useState('');
   const [clientType, setClientType] = useState<'b2b' | 'b2c'>('b2b');
   const [pricingMode, setPricingMode] = useState<SimplesPricingMode>('manter-margem');
   const [activePresetId, setActivePresetId] = useState<string | null>('servicos-b2b');
@@ -283,6 +286,15 @@ export function ReformaTributariaPage() {
   const parsedSimplesRev = parseMoneyInput(simplesRevenue);
   const parsedSimplesPurchRaw = parseMoneyInput(simplesPurchases);
   const parsedSimplesPurch = parsedSimplesPurchRaw ?? 0;
+  const parsedSimplesExternalSubRate =
+    simplesExternalSubRateStr.trim() !== '' ? parseRate(simplesExternalSubRateStr) : null;
+  const simplesExternalSubRateError =
+    simplesExternalSubRateStr.trim() !== '' &&
+    (parsedSimplesExternalSubRate === null ||
+      parsedSimplesExternalSubRate < 0 ||
+      parsedSimplesExternalSubRate > 100)
+      ? 'Informe uma alíquota externa entre 0% e 100%.'
+      : null;
 
   const revenueError = monthlyRevenue.includes('-')
     ? 'Valores negativos não são permitidos.'
@@ -324,7 +336,12 @@ export function ReformaTributariaPage() {
     : parsedSimplesPurch > MAX_CURRENCY_VALUE
       ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
       : null;
-  const simplesReady = !simplesRevError && !simplesPurchError && !cbsError && !ibsError;
+  const simplesReady =
+    !simplesRevError &&
+    !simplesPurchError &&
+    !simplesExternalSubRateError &&
+    !cbsError &&
+    !ibsError;
 
   const transitionInput = useMemo(
     () => ({
@@ -411,6 +428,8 @@ export function ReformaTributariaPage() {
         sectorReduction,
         purchaseCreditProfile,
         pricingMode,
+        simplesPeriod,
+        externalSubnationalRate: parsedSimplesExternalSubRate ?? undefined,
         cbsRefRate: parsedCbsRef ?? 10.5,
         ibsRefRate: parsedIbsRef ?? 16.0,
       }),
@@ -422,6 +441,8 @@ export function ReformaTributariaPage() {
       sectorReduction,
       purchaseCreditProfile,
       pricingMode,
+      simplesPeriod,
+      parsedSimplesExternalSubRate,
       parsedCbsRef,
       parsedIbsRef,
     ],
@@ -450,14 +471,23 @@ export function ReformaTributariaPage() {
               : '',
             'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
           ].filter(Boolean)
-        : [
-            'Simulação Simples Nacional Híbrido (Reforma Tributária) — Utilia',
-            `• Faturamento: ${formatBRL(simples.monthlyRevenue)}/mês (${SIMPLES_ANEXO_LABELS[simplesAnexo]})`,
-            `• Premissa de preço: ${pricingMode === 'manter-margem' ? 'Repasse de IVA preservando margem da empresa' : 'Mesmo preço bruto (empresa absorve)'}`,
-            `• Por Dentro (DAS): imposto ${formatBRL(simples.porDentroDasTotal)}/mês | custo líq. B2B: ${formatBRL(simples.porDentroNetPriceForB2B)}`,
-            `• Híbrido (Por Fora): nota ${formatBRL(simples.hibridoInvoicePrice)} | crédito B2B: ${formatBRL(simples.hibridoClientCredit)} | custo líq. B2B: ${formatBRL(simples.hibridoNetPriceForB2B)}`,
-            'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
-          ];
+        : clientType === 'b2c'
+          ? [
+              'Simulação Simples Nacional Híbrido (B2C — Consumidor Final) — Utilia',
+              `• Faturamento: ${formatBRL(simples.monthlyRevenue)}/mês (${SIMPLES_ANEXO_LABELS[simplesAnexo]} • Tabela ${simplesPeriod})`,
+              `• Premissa de preço: ${pricingMode === 'manter-margem' ? 'Repasse de IVA preservando margem da empresa' : 'Mesmo preço bruto (empresa absorve)'}`,
+              `• Por Dentro: carga total ${formatBRL(simples.porDentroTotalTax)}/mês (${formatPercentBR(simples.porDentroEffectiveBurdenPercent, 2)}) | preço final: ${formatBRL(simples.porDentroFinalPriceForCustomer)}`,
+              `• Híbrido (Por Fora): preço final ${formatBRL(simples.hibridoFinalPriceForCustomer)} | carga total: ${formatBRL(simples.hibridoTotalCompanyTax)} (${formatPercentBR(simples.hibridoEffectiveBurdenPercent, 2)})`,
+              'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
+            ]
+          : [
+              'Simulação Simples Nacional Híbrido (B2B) — Utilia',
+              `• Faturamento: ${formatBRL(simples.monthlyRevenue)}/mês (${SIMPLES_ANEXO_LABELS[simplesAnexo]} • Tabela ${simplesPeriod})`,
+              `• Premissa de preço: ${pricingMode === 'manter-margem' ? 'Repasse de IVA preservando margem da empresa' : 'Mesmo preço bruto (empresa absorve)'}`,
+              `• Por Dentro (DAS): carga total ${formatBRL(simples.porDentroTotalTax)}/mês | custo líq. B2B: ${formatBRL(simples.porDentroNetPriceForB2B)}`,
+              `• Híbrido (Por Fora): nota ${formatBRL(simples.hibridoInvoicePrice)} | crédito B2B: ${formatBRL(simples.hibridoClientCredit)} | custo líq. B2B: ${formatBRL(simples.hibridoNetPriceForB2B)}`,
+              'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
+            ];
 
     const ok = await copyToClipboard(lines.join('\n'));
     if (ok) trackExportDownload('reforma-tributaria', 'copy_summary');
@@ -1031,12 +1061,12 @@ export function ReformaTributariaPage() {
 
                     {/* Alerta de Saldo Credor se existir */}
                     {(transition.creditSurplus2027 > 0 || transition.creditSurplus2033 > 0) && (
-                      <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-3 text-xs text-emerald-100">
-                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                      <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-xs text-amber-100">
+                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                         <span>
-                          <strong className="text-white">Saldo Credor Acumulado (crédito excedente):</strong>{' '}
-                          seus créditos nas compras superam os débitos nas vendas — gerando crédito
-                          ressarcível/compensável de{' '}
+                          <strong className="text-white">Saldo Credor Excedente (não é caixa imediato):</strong>{' '}
+                          seus créditos potenciais nas compras ({formatBRL(transition.creditPotential2033)}/mês em 2033; aproveitados no mês:{' '}
+                          {formatBRL(transition.creditUsable2033)}) superam os débitos nas vendas — gerando saldo credor de{' '}
                           <strong className="text-white tabular-nums">
                             {formatBRL(transition.creditSurplus2027)}/mês em 2027
                           </strong>{' '}
@@ -1044,7 +1074,7 @@ export function ReformaTributariaPage() {
                           <strong className="text-white tabular-nums">
                             {formatBRL(transition.creditSurplus2033)}/mês em 2033
                           </strong>
-                          .
+                          , sujeito a compensação em competências futuras ou pedido de ressarcimento (LC nº 214/2025).
                         </span>
                       </div>
                     )}
@@ -1530,6 +1560,61 @@ export function ReformaTributariaPage() {
                 </div>
 
                 <div>
+                  <label htmlFor="simp-period" className="block text-xs font-semibold text-slate-700">
+                    Vigência da tabela do Simples
+                  </label>
+                  <select
+                    id="simp-period"
+                    value={simplesPeriod}
+                    onChange={(e) => setSimplesPeriod(e.target.value as SimplesTablePeriod)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                  >
+                    <option value="2026">2026 — LC nº 123/2006 (oficial vigente)</option>
+                    <option value="2027-2028">2027–2028 — Transição CBS/IBS (CGSN nº 196/2026, estimativa)</option>
+                  </select>
+                  <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                    {simples.simplesTableLegalNote}
+                  </p>
+                </div>
+
+                {simples.sublimitExceeded && (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs">
+                    <label
+                      htmlFor="simp-ext-sub-rate"
+                      className="block font-bold text-amber-950"
+                    >
+                      Sublimite ultrapassado (RBT12 &gt; R$ 3,6M) — Alíquota externa de{' '}
+                      {simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} (%)
+                    </label>
+                    <input
+                      id="simp-ext-sub-rate"
+                      type="text"
+                      inputMode="decimal"
+                      value={simplesExternalSubRateStr}
+                      placeholder={simplesAnexo === 'anexo1' ? 'Ex.: 18' : 'Ex.: 5'}
+                      aria-invalid={Boolean(simplesExternalSubRateError)}
+                      onChange={(e) =>
+                        setSimplesExternalSubRateStr(sanitizeRateInput(e.target.value))
+                      }
+                      className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none ${
+                        simplesExternalSubRateError
+                          ? 'border-rose-400 bg-rose-50/40'
+                          : 'border-amber-300 bg-white'
+                      }`}
+                    />
+                    {simplesExternalSubRateError ? (
+                      <p role="alert" className="mt-1 font-medium text-rose-600">
+                        {simplesExternalSubRateError}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-[11px] leading-snug text-amber-900">
+                        Acima de R$ 3,6 milhões/ano, {simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} (e IBS na transição) saem do DAS. Informe a alíquota paga por fora para tornar o comparativo conclusivo.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div>
                   <label htmlFor="simp-anexo" className="block text-xs font-semibold text-slate-700">
                     Anexo do Simples Nacional
                   </label>
@@ -1665,11 +1750,30 @@ export function ReformaTributariaPage() {
               <StickyResultBar
                 targetRef={resultCardRef}
                 enabled={simplesReady}
-                primaryLabel="Simples Por Dentro (DAS)"
-                primaryValue={`${formatBRL(simples.porDentroDasTotal)}/mês`}
-                secondaryLabel="Híbrido — Custo líq. B2B"
-                secondaryValue={`${formatBRL(simples.hibridoNetPriceForB2B)}/mês`}
+                primaryLabel={
+                  simples.porDentroExternalSubnationalTax > 0
+                    ? 'Por Dentro (DAS + externo)'
+                    : 'Simples Por Dentro (DAS)'
+                }
+                primaryValue={`${formatBRL(simples.porDentroTotalTax)}/mês`}
+                secondaryLabel={
+                  clientType === 'b2c' ? 'Híbrido — Preço final B2C' : 'Híbrido — Custo líq. B2B'
+                }
+                secondaryValue={`${formatBRL(
+                  clientType === 'b2c'
+                    ? simples.hibridoFinalPriceForCustomer
+                    : simples.hibridoNetPriceForB2B,
+                )}/mês`}
               />
+              {simples.sublimitWarning && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                  <span>{simples.sublimitWarning}</span>
+                </div>
+              )}
               <div
                 ref={resultCardRef}
                 className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm"
@@ -1731,16 +1835,27 @@ export function ReformaTributariaPage() {
                     <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="min-w-0 rounded-xl bg-white/10 p-4">
                         <span className="text-xs font-semibold uppercase text-slate-300">
-                          Por Dentro (DAS tradicional)
+                          Por Dentro ({simples.porDentroExternalSubnationalTax > 0 ? 'DAS + externo' : 'DAS tradicional'})
                         </span>
                         <p className="mt-1.5 break-words text-lg font-bold text-white tabular-nums sm:text-xl">
                           {formatBRL(simples.porDentroCompanyNet)}/mês
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-300">Líquido da sua empresa</p>
-                        <p className="mt-1.5 break-words text-xs text-slate-300">
-                          Custo líq. cliente B2B:{' '}
-                          <strong className="text-white">{formatBRL(simples.porDentroNetPriceForB2B)}</strong>
+                        <p className="mt-0.5 text-xs text-slate-300">
+                          Líquido da sua empresa ({formatPercentBR(simples.porDentroCompanyMarginPercent, 1)})
                         </p>
+                        {clientType === 'b2c' ? (
+                          <p className="mt-1.5 break-words text-xs text-slate-300">
+                            Preço final ao consumidor:{' '}
+                            <strong className="text-white">
+                              {formatBRL(simples.porDentroFinalPriceForCustomer)}
+                            </strong>
+                          </p>
+                        ) : (
+                          <p className="mt-1.5 break-words text-xs text-slate-300">
+                            Custo líq. cliente B2B:{' '}
+                            <strong className="text-white">{formatBRL(simples.porDentroNetPriceForB2B)}</strong>
+                          </p>
+                        )}
                       </div>
 
                       <div className="min-w-0 rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
@@ -1750,23 +1865,36 @@ export function ReformaTributariaPage() {
                         <p className="mt-1.5 break-words text-lg font-bold text-emerald-300 tabular-nums sm:text-xl">
                           {formatBRL(simples.hibridoCompanyNet)}/mês
                         </p>
-                        <p className="mt-0.5 text-xs text-emerald-100/90">Líquido da sua empresa</p>
-                        <p className="mt-1.5 break-words text-xs text-emerald-100/90">
-                          Custo líq. cliente B2B:{' '}
-                          <strong className="text-white">{formatBRL(simples.hibridoNetPriceForB2B)}</strong>
+                        <p className="mt-0.5 text-xs text-emerald-100/90">
+                          Líquido da sua empresa ({formatPercentBR(simples.hibridoCompanyMarginPercent, 1)})
                         </p>
+                        {clientType === 'b2c' ? (
+                          <p className="mt-1.5 break-words text-xs text-emerald-100/90">
+                            Preço final ao consumidor:{' '}
+                            <strong className="text-white">
+                              {formatBRL(simples.hibridoFinalPriceForCustomer)}
+                            </strong>
+                          </p>
+                        ) : (
+                          <p className="mt-1.5 break-words text-xs text-emerald-100/90">
+                            Custo líq. cliente B2B:{' '}
+                            <strong className="text-white">{formatBRL(simples.hibridoNetPriceForB2B)}</strong>
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     {simples.hibridoCreditSurplus > 0 && (
-                      <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-3 text-xs text-emerald-100">
-                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                      <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-xs text-amber-100">
+                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                         <span>
-                          <strong className="text-white">Saldo Credor no Híbrido:</strong> suas compras geram{' '}
+                          <strong className="text-white">Saldo Credor Excedente (não é caixa imediato):</strong>{' '}
+                          crédito potencial {formatBRL(simples.hibridoCreditPotential)}/mês (aproveitado no mês:{' '}
+                          {formatBRL(simples.hibridoCreditUsable)}/mês) → saldo credor excedente de{' '}
                           <strong className="text-white tabular-nums">
                             {formatBRL(simples.hibridoCreditSurplus)}/mês
-                          </strong>{' '}
-                          de crédito excedente ressarcível/compensável.
+                          </strong>
+                          , não somado ao caixa imediato da empresa (sujeito a compensação ou pedido de ressarcimento).
                         </span>
                       </div>
                     )}
@@ -1803,44 +1931,87 @@ export function ReformaTributariaPage() {
               {simplesReady && (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                   <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Decomposição: Sua Empresa × Cliente B2B
+                    {clientType === 'b2c'
+                      ? 'Decomposição B2C: Preço Final ao Consumidor, Carga e Margem'
+                      : 'Decomposição B2B: Sua Empresa × Cliente PJ'}
                   </div>
                   <div className="divide-y divide-slate-100 text-sm">
                     <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">Valor bruto da nota (Por Dentro vs Híbrido)</span>
+                      <span className="text-slate-700">
+                        {clientType === 'b2c'
+                          ? 'Preço final ao consumidor (Por Dentro → Híbrido)'
+                          : 'Valor bruto da nota (Por Dentro → Híbrido)'}
+                      </span>
                       <span className="font-semibold text-slate-900 tabular-nums">
-                        {formatBRL(simples.monthlyRevenue)} → {formatBRL(simples.hibridoInvoicePrice)}
+                        {formatBRL(simples.porDentroFinalPriceForCustomer)} →{' '}
+                        {formatBRL(simples.hibridoFinalPriceForCustomer)}
                       </span>
                     </div>
                     <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">DAS tradicional (Por Dentro)</span>
+                      <span className="text-slate-700">
+                        {simples.porDentroExternalSubnationalTax > 0
+                          ? `Por Dentro: DAS (${formatBRL(simples.porDentroDasTotal)}) + ${simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} externo (${formatBRL(simples.porDentroExternalSubnationalTax)})`
+                          : 'DAS tradicional (Por Dentro)'}
+                      </span>
                       <span className="font-semibold text-slate-900 tabular-nums">
-                        {formatBRL(simples.porDentroDasTotal)}
+                        {formatBRL(simples.porDentroTotalTax)} (
+                        {formatPercentBR(simples.porDentroEffectiveBurdenPercent, 2)})
                       </span>
                     </div>
                     <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">No Híbrido: DAS residual + CBS/IBS líquido</span>
+                      <span className="text-slate-700">
+                        No Híbrido: DAS residual + CBS/IBS líquido (crédito aproveitado:{' '}
+                        {formatBRL(simples.hibridoCreditUsable)})
+                      </span>
                       <span className="font-semibold text-slate-900 tabular-nums">
-                        {formatBRL(simples.hibridoDasResidual)} + {formatBRL(simples.hibridoIvaPayable)}
+                        {formatBRL(simples.hibridoDasResidual)} + {formatBRL(simples.hibridoIvaPayable)} (
+                        {formatPercentBR(simples.hibridoEffectiveBurdenPercent, 2)})
                       </span>
                     </div>
-                    <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">Crédito transferido ao cliente B2B</span>
-                      <span className="font-semibold text-emerald-700 tabular-nums">
-                        {formatBRL(simples.porDentroClientCredit)} → {formatBRL(simples.hibridoClientCredit)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between bg-slate-50/60 px-5 py-3.5 font-bold text-slate-900">
-                      <span>Economia líquida do cliente B2B com Híbrido</span>
-                      <span
-                        className={`tabular-nums ${
-                          simples.b2bClientSavingsWithHibrido >= 0 ? 'text-emerald-700' : 'text-rose-600'
-                        }`}
-                      >
-                        {simples.b2bClientSavingsWithHibrido >= 0 ? '+' : ''}
-                        {formatBRL(simples.b2bClientSavingsWithHibrido)}/mês
-                      </span>
-                    </div>
+                    {clientType === 'b2c' ? (
+                      <>
+                        <div className="flex justify-between px-5 py-3">
+                          <span className="text-slate-700">Margem líquida da empresa (Por Dentro → Híbrido)</span>
+                          <span className="font-semibold text-slate-900 tabular-nums">
+                            {formatPercentBR(simples.porDentroCompanyMarginPercent, 1)} →{' '}
+                            {formatPercentBR(simples.hibridoCompanyMarginPercent, 1)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between bg-slate-50/60 px-5 py-3.5 font-bold text-slate-900">
+                          <span>Impacto do Híbrido no preço final ao consumidor (B2C)</span>
+                          <span
+                            className={`tabular-nums ${
+                              simples.b2cFinalPriceDiffWithHibrido <= 0
+                                ? 'text-emerald-700'
+                                : 'text-rose-600'
+                            }`}
+                          >
+                            {simples.b2cFinalPriceDiffWithHibrido > 0 ? '+' : ''}
+                            {formatBRL(simples.b2cFinalPriceDiffWithHibrido)}/mês
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex justify-between px-5 py-3">
+                          <span className="text-slate-700">Crédito transferido ao cliente B2B</span>
+                          <span className="font-semibold text-emerald-700 tabular-nums">
+                            {formatBRL(simples.porDentroClientCredit)} → {formatBRL(simples.hibridoClientCredit)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between bg-slate-50/60 px-5 py-3.5 font-bold text-slate-900">
+                          <span>Economia líquida do cliente B2B com Híbrido</span>
+                          <span
+                            className={`tabular-nums ${
+                              simples.b2bClientSavingsWithHibrido >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                            }`}
+                          >
+                            {simples.b2bClientSavingsWithHibrido >= 0 ? '+' : ''}
+                            {formatBRL(simples.b2bClientSavingsWithHibrido)}/mês
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}

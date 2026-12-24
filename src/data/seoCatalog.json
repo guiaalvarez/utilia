@@ -2,7 +2,7 @@
   "homeFaq": [
     {
       "question": "Como funciona o processamento local das ferramentas?",
-      "answer": "Extratos OFX/OFC/CSV, XMLs de NF-e, PDFs e valores inseridos nas calculadoras são processados em JavaScript na memória do seu próprio navegador, sem upload para servidores. Coletamos apenas métricas anônimas e agregadas de acesso de página (Vercel Web Analytics, sem cookies pessoais), conforme detalhado na Política de Privacidade."
+      "answer": "Extratos OFX/OFC/CSV, XMLs de NF-e, PDFs e valores inseridos nas calculadoras são processados em JavaScript na memória do seu próprio navegador, sem upload para servidores. Coletamos apenas métricas anônimas e agregadas de acesso e 5 eventos categóricos de uso das ferramentas (abertura, conclusão de cálculo, tipo de importação/exportação e categoria de erro — nunca valores financeiros, CPF/CNPJ ou conteúdo de arquivos), via Vercel Web Analytics sem cookies pessoais, conforme detalhado na Política de Privacidade."
     },
     {
       "question": "As calculadoras trabalhistas usam quais tabelas oficiais?",

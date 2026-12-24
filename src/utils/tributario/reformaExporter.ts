@@ -10,6 +10,12 @@ import {
   SimplesPricingMode,
 } from './reformaTributaria';
 import { formatBRL, formatPercentBR } from '../extrato/cleaner';
+import {
+  buildXlsxBuffer,
+  downloadXlsxBuffer,
+  objectsToXlsxSheet,
+  XlsxSheetSpec,
+} from '../xlsxWriter';
 
 function todayTag(): string {
   const d = new Date();
@@ -50,45 +56,35 @@ export async function exportTransitionToExcel(
   result: ReformaTransitionResult,
   meta: TransitionExportMeta,
 ): Promise<void> {
-  const XLSX = await import('xlsx');
-  const wb = XLSX.utils.book_new();
-
-  const summaryRows: Array<(string | number)[]> = [
-    ['Relatório de Simulação — Reforma Tributária 2027–2033 (Utilia)', ''],
-    ['Gerado em', new Date().toLocaleDateString('pt-BR')],
-    ['Fonte base', 'Cartilha RFB (18/12/2026) e LC nº 214/2025'],
-    [],
-    ['Parâmetros da Simulação', 'Valor'],
-    ['Faturamento Bruto Mensal', result.monthlyRevenue],
-    ['Compras com Crédito / mês', result.creditablePurchases],
-    ['Regime Atual', CURRENT_REGIME_LABELS[meta.regime]],
-    [`Alíquota Atual (${meta.subnationalLabel})`, `${formatPercentBR(meta.subnationalRate, 2)}`],
-    ['Enquadramento Setorial', SECTOR_REDUCTION_SHORT[meta.sectorReduction]],
-    ['CBS de referência (2027 = -0,1 p.p.)', `${formatPercentBR(meta.cbsRefRate, 2)}`],
-    ['IBS pleno 2033 (estimativa editável)', `${formatPercentBR(meta.ibsRefRate, 2)}`],
-    [],
-    ['Resumo Financeiro Mensal', 'Valor (R$)'],
-    ['Carga Atual Estimada (2026)', result.currentMonthlyTax],
-    ['Virada 2027 (CBS + IBS 0,1% + Legado)', result.tax2027Monthly],
-    ['Diferença Mensal em 2027 vs Atual', result.diff2027Monthly],
-    ['Sistema Pleno 2033 (Estimado)', result.tax2033Monthly],
-    ['Diferença Mensal em 2033 vs Atual', result.diff2033Monthly],
-    ['Retenção Estimada Split Payment (2027)', result.splitPayment2027],
-    ['Retenção Estimada Split Payment (2033)', result.splitPayment2033],
-    ['Saldo Credor Acumulado (2027)', result.creditSurplus2027],
-    ['Saldo Credor Acumulado (2033)', result.creditSurplus2033],
-  ];
-
-  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!cols'] = [{ wch: 44 }, { wch: 36 }];
-  for (const r of [6, 7, 15, 16, 17, 18, 19, 20, 21, 22, 23]) {
-    const ref = `B${r}`;
-    if (wsSummary[ref] && typeof wsSummary[ref].v === 'number') {
-      wsSummary[ref].t = 'n';
-      wsSummary[ref].z = 'R$ #,##0.00;[Red]-R$ #,##0.00';
-    }
-  }
-  XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumo');
+  const summarySheet: XlsxSheetSpec = {
+    name: 'Resumo',
+    columns: [44, 36],
+    rows: [
+      [{ value: 'Relatório de Simulação — Reforma Tributária 2027–2033 (Utilia)', bold: true }, ''],
+      ['Gerado em', new Date().toLocaleDateString('pt-BR')],
+      ['Fonte base', 'Cartilha RFB (18/12/2026) e LC nº 214/2025'],
+      [],
+      [{ value: 'Parâmetros da Simulação', bold: true }, { value: 'Valor', bold: true }],
+      ['Faturamento Bruto Mensal', { value: result.monthlyRevenue, format: 'currency' }],
+      ['Compras com Crédito / mês', { value: result.creditablePurchases, format: 'currency' }],
+      ['Regime Atual', CURRENT_REGIME_LABELS[meta.regime]],
+      [`Alíquota Atual (${meta.subnationalLabel})`, `${formatPercentBR(meta.subnationalRate, 2)}`],
+      ['Enquadramento Setorial', SECTOR_REDUCTION_SHORT[meta.sectorReduction]],
+      ['CBS de referência (2027 = -0,1 p.p.)', `${formatPercentBR(meta.cbsRefRate, 2)}`],
+      ['IBS pleno 2033 (estimativa editável)', `${formatPercentBR(meta.ibsRefRate, 2)}`],
+      [],
+      [{ value: 'Resumo Financeiro Mensal', bold: true }, { value: 'Valor (R$)', bold: true }],
+      ['Carga Atual Estimada (2026)', { value: result.currentMonthlyTax, format: 'currency' }],
+      ['Virada 2027 (CBS + IBS 0,1% + Legado)', { value: result.tax2027Monthly, format: 'currency' }],
+      ['Diferença Mensal em 2027 vs Atual', { value: result.diff2027Monthly, format: 'currency' }],
+      ['Sistema Pleno 2033 (Estimado)', { value: result.tax2033Monthly, format: 'currency' }],
+      ['Diferença Mensal em 2033 vs Atual', { value: result.diff2033Monthly, format: 'currency' }],
+      ['Retenção Estimada Split Payment (2027)', { value: result.splitPayment2027, format: 'currency' }],
+      ['Retenção Estimada Split Payment (2033)', { value: result.splitPayment2033, format: 'currency' }],
+      ['Saldo Credor Excedente (2027 — não é caixa)', { value: result.creditSurplus2027, format: 'currency' }],
+      ['Saldo Credor Excedente (2033 — não é caixa)', { value: result.creditSurplus2033, format: 'currency' }],
+    ],
+  };
 
   const timelineRows = result.timeline.map((row) => ({
     Ano: row.year,
@@ -102,85 +98,113 @@ export async function exportTransitionToExcel(
     'Diferença vs Atual': row.diffVsCurrent,
   }));
 
-  const wsTimeline = XLSX.utils.json_to_sheet(timelineRows);
-  wsTimeline['!cols'] = [
-    { wch: 8 },
-    { wch: 44 },
-    { wch: 24 },
-    { wch: 16 },
-    { wch: 16 },
-    { wch: 20 },
-    { wch: 18 },
-    { wch: 16 },
-    { wch: 18 },
-  ];
-  wsTimeline['!autofilter'] = { ref: `A1:I${timelineRows.length + 1}` };
+  const timelineSheet = objectsToXlsxSheet('Cronograma 2026-2033', timelineRows, {
+    columns: [8, 44, 24, 16, 16, 20, 18, 16, 18],
+    columnFormats: {
+      'Legado (PIS/COFINS + ICMS/ISS)': 'currency',
+      'CBS (Federal)': 'currency',
+      'IBS (Est./Mun.)': 'currency',
+      'Total Tributos / mês': 'currency',
+      'Saldo Credor / mês': 'currency',
+      'Carga Efetiva (%)': 'percent',
+      'Diferença vs Atual': 'currency',
+    },
+  });
 
-  for (let r = 2; r <= timelineRows.length + 1; r++) {
-    for (const col of ['C', 'D', 'E', 'F', 'G', 'I']) {
-      const ref = `${col}${r}`;
-      if (wsTimeline[ref]) {
-        wsTimeline[ref].t = 'n';
-        wsTimeline[ref].z = 'R$ #,##0.00;[Red]-R$ #,##0.00';
-      }
-    }
-    const pctRef = `H${r}`;
-    if (wsTimeline[pctRef]) {
-      wsTimeline[pctRef].t = 'n';
-      wsTimeline[pctRef].z = '0.00"%"';
-    }
-  }
-  XLSX.utils.book_append_sheet(wb, wsTimeline, 'Cronograma 2026-2033');
-
-  XLSX.writeFile(wb, `Utilia_Reforma_Tributaria_2027_${todayTag()}.xlsx`);
+  const buffer = buildXlsxBuffer([summarySheet, timelineSheet]);
+  downloadXlsxBuffer(buffer, `Utilia_Reforma_Tributaria_2027_${todayTag()}.xlsx`);
 }
 
 export async function exportSimplesToExcel(
   result: SimplesHibridoResult,
   meta: SimplesExportMeta,
 ): Promise<void> {
-  const XLSX = await import('xlsx');
-  const wb = XLSX.utils.book_new();
-
-  const rows: Array<(string | number)[]> = [
-    ['Relatório Simples Nacional Híbrido — Reforma Tributária (Utilia)', ''],
-    ['Gerado em', new Date().toLocaleDateString('pt-BR')],
-    ['Anexo', SIMPLES_ANEXO_LABELS[meta.anexo]],
-    ['Perfil de Clientes', meta.clientType.toUpperCase()],
+  const isB2C = meta.clientType === 'b2c';
+  const metricRows: XlsxSheetSpec['rows'] = [
     [
-      'Política de Preço',
-      meta.pricingMode === 'manter-margem'
-        ? 'Preservar margem líquida (repassa IVA por fora)'
-        : 'Manter preço bruto na nota',
+      isB2C ? 'Preço Final ao Consumidor / mês' : 'Valor Bruto da Nota / mês',
+      { value: result.porDentroFinalPriceForCustomer, format: 'currency' },
+      { value: result.hibridoFinalPriceForCustomer, format: 'currency' },
     ],
-    ['Enquadramento Setorial', SECTOR_REDUCTION_SHORT[meta.sectorReduction]],
-    ['Alíquotas Ref. (CBS / IBS)', `${formatPercentBR(meta.cbsRefRate, 2)} / ${formatPercentBR(meta.ibsRefRate, 2)}`],
-    [],
-    ['Indicador', 'Por Dentro (DAS)', 'Simples Híbrido (Por Fora)'],
-    ['Valor Bruto da Nota / mês', result.monthlyRevenue, result.hibridoInvoicePrice],
-    ['Tributo Total da Empresa / mês', result.porDentroDasTotal, result.hibridoTotalCompanyTax],
-    ['Líquido da Empresa / mês', result.porDentroCompanyNet, result.hibridoCompanyNet],
-    ['Crédito Transferido ao Cliente B2B', result.porDentroClientCredit, result.hibridoClientCredit],
-    ['Custo Líquido Real p/ Cliente B2B', result.porDentroNetPriceForB2B, result.hibridoNetPriceForB2B],
-    ['Saldo Credor Acumulado', 0, result.hibridoCreditSurplus],
-    [],
-    ['Diagnóstico', result.summaryReason, ''],
+    [
+      'Tributo Total da Empresa / mês',
+      { value: result.porDentroTotalTax, format: 'currency' },
+      { value: result.hibridoTotalCompanyTax, format: 'currency' },
+    ],
+    [
+      'Líquido da Empresa / mês',
+      { value: result.porDentroCompanyNet, format: 'currency' },
+      { value: result.hibridoCompanyNet, format: 'currency' },
+    ],
   ];
 
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [{ wch: 36 }, { wch: 24 }, { wch: 28 }];
-  for (let r = 10; r <= 15; r++) {
-    for (const col of ['B', 'C']) {
-      const ref = `${col}${r}`;
-      if (ws[ref] && typeof ws[ref].v === 'number') {
-        ws[ref].t = 'n';
-        ws[ref].z = 'R$ #,##0.00;[Red]-R$ #,##0.00';
-      }
-    }
+  if (isB2C) {
+    metricRows.push(
+      [
+        'Carga Tributária Efetiva (%)',
+        { value: result.porDentroEffectiveBurdenPercent, format: 'percent' },
+        { value: result.hibridoEffectiveBurdenPercent, format: 'percent' },
+      ],
+      [
+        'Margem Líquida da Empresa (%)',
+        { value: result.porDentroCompanyMarginPercent, format: 'percent' },
+        { value: result.hibridoCompanyMarginPercent, format: 'percent' },
+      ],
+    );
+  } else {
+    metricRows.push(
+      [
+        'Crédito Transferido ao Cliente B2B',
+        { value: result.porDentroClientCredit, format: 'currency' },
+        { value: result.hibridoClientCredit, format: 'currency' },
+      ],
+      [
+        'Custo Líquido Real p/ Cliente B2B',
+        { value: result.porDentroNetPriceForB2B, format: 'currency' },
+        { value: result.hibridoNetPriceForB2B, format: 'currency' },
+      ],
+    );
   }
-  XLSX.utils.book_append_sheet(wb, ws, 'Simples Hibrido');
 
-  XLSX.writeFile(wb, `Utilia_Simples_Hibrido_Reforma_${todayTag()}.xlsx`);
+  metricRows.push([
+    'Saldo Credor Excedente (não é caixa imediato)',
+    { value: 0, format: 'currency' },
+    { value: result.hibridoCreditSurplus, format: 'currency' },
+  ]);
+
+  const sheet: XlsxSheetSpec = {
+    name: 'Simples Hibrido',
+    columns: [40, 24, 28],
+    rows: [
+      [{ value: 'Relatório Simples Nacional Híbrido — Reforma Tributária (Utilia)', bold: true }, ''],
+      ['Gerado em', new Date().toLocaleDateString('pt-BR')],
+      ['Anexo', SIMPLES_ANEXO_LABELS[meta.anexo]],
+      ['Perfil de Clientes', isB2C ? 'B2C (Consumidor Final)' : 'B2B (Empresas)'],
+      [
+        'Política de Preço',
+        meta.pricingMode === 'manter-margem'
+          ? 'Preservar margem líquida (repassa IVA por fora)'
+          : 'Manter preço bruto na nota',
+      ],
+      ['Enquadramento Setorial', SECTOR_REDUCTION_SHORT[meta.sectorReduction]],
+      [
+        'Alíquotas Ref. (CBS / IBS)',
+        `${formatPercentBR(meta.cbsRefRate, 2)} / ${formatPercentBR(meta.ibsRefRate, 2)}`,
+      ],
+      [],
+      [
+        { value: 'Indicador', bold: true },
+        { value: 'Por Dentro (DAS)', bold: true },
+        { value: 'Simples Híbrido (Por Fora)', bold: true },
+      ],
+      ...metricRows,
+      [],
+      ['Diagnóstico', result.summaryReason, ''],
+    ],
+  };
+
+  const buffer = buildXlsxBuffer([sheet]);
+  downloadXlsxBuffer(buffer, `Utilia_Simples_Hibrido_Reforma_${todayTag()}.xlsx`);
 }
 
 export async function exportReformaToPdf(
@@ -335,27 +359,39 @@ export async function exportReformaToPdf(
     );
     drawKeyVal(
       'Tributo total da empresa / mes:',
-      `Por Dentro ${formatBRL(result.porDentroDasTotal)} | Hibrido ${formatBRL(result.hibridoTotalCompanyTax)}`,
+      `Por Dentro ${formatBRL(result.porDentroTotalTax)} | Hibrido ${formatBRL(result.hibridoTotalCompanyTax)}`,
     );
     drawKeyVal(
       'Liquido da empresa / mes:',
       `Por Dentro ${formatBRL(result.porDentroCompanyNet)} | Hibrido ${formatBRL(result.hibridoCompanyNet)}`,
       true,
     );
-    drawKeyVal(
-      'Credito transferido ao cliente B2B:',
-      `Por Dentro ${formatBRL(result.porDentroClientCredit)} | Hibrido ${formatBRL(result.hibridoClientCredit)}`,
-    );
-    drawKeyVal(
-      'Custo liquido real para cliente B2B:',
-      `Por Dentro ${formatBRL(result.porDentroNetPriceForB2B)} | Hibrido ${formatBRL(result.hibridoNetPriceForB2B)}`,
-      true,
-    );
-    drawKeyVal(
-      'Economia liquida do cliente B2B:',
-      `${result.b2bClientSavingsWithHibrido >= 0 ? '+' : ''}${formatBRL(result.b2bClientSavingsWithHibrido)}/mes`,
-      true,
-    );
+    if (meta.clientType === 'b2c') {
+      drawKeyVal(
+        'Carga tributaria efetiva:',
+        `Por Dentro ${formatPercentBR(result.porDentroEffectiveBurdenPercent, 2)} | Hibrido ${formatPercentBR(result.hibridoEffectiveBurdenPercent, 2)}`,
+      );
+      drawKeyVal(
+        'Impacto no preco final ao consumidor (B2C):',
+        `${result.b2cFinalPriceDiffWithHibrido >= 0 ? '+' : ''}${formatBRL(result.b2cFinalPriceDiffWithHibrido)}/mes`,
+        true,
+      );
+    } else {
+      drawKeyVal(
+        'Credito transferido ao cliente B2B:',
+        `Por Dentro ${formatBRL(result.porDentroClientCredit)} | Hibrido ${formatBRL(result.hibridoClientCredit)}`,
+      );
+      drawKeyVal(
+        'Custo liquido real para cliente B2B:',
+        `Por Dentro ${formatBRL(result.porDentroNetPriceForB2B)} | Hibrido ${formatBRL(result.hibridoNetPriceForB2B)}`,
+        true,
+      );
+      drawKeyVal(
+        'Economia liquida do cliente B2B:',
+        `${result.b2bClientSavingsWithHibrido >= 0 ? '+' : ''}${formatBRL(result.b2bClientSavingsWithHibrido)}/mes`,
+        true,
+      );
+    }
   }
 
   // Rodapé de transparência
