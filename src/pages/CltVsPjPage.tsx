@@ -632,10 +632,26 @@ export function CltVsPjPage() {
                   {comparison.pj.proLabore > 0 && (
                     <div className="flex justify-between text-slate-600">
                       <span>
-                        INSS + IRRF s/ pró-labore ({formatBRL(comparison.pj.proLabore)})
+                        INSS (11%) + IRRF s/ pró-labore ({formatBRL(comparison.pj.proLabore)})
                       </span>
                       <span className="tabular-nums text-rose-700">
                         -{formatBRL(comparison.pj.inssProLabore + comparison.pj.irrfProLabore)}
+                      </span>
+                    </div>
+                  )}
+                  {comparison.pj.cppProLabore > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>CPP patronal (20% s/ pró-labore — Lei 8.212/91)</span>
+                      <span className="tabular-nums text-rose-700">
+                        -{formatBRL(comparison.pj.cppProLabore)}
+                      </span>
+                    </div>
+                  )}
+                  {comparison.pj.dividendIrrfApplied && (
+                    <div className="flex justify-between text-amber-800 font-medium">
+                      <span>IRRF 10% s/ lucros &gt; R$ 50 mil/mês (Lei 15.270/25)</span>
+                      <span className="tabular-nums text-rose-700">
+                        -{formatBRL(comparison.pj.dividendIrrf)}
                       </span>
                     </div>
                   )}

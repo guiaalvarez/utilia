@@ -25,9 +25,19 @@ export interface IrrfBracketConfig {
 
 export interface IrrfReductionConfig {
   fullExemptionUpTo: number;
+  /** Teto legal do redutor na faixa de isenção total (Art. 3º-A da Lei nº 9.250/95: R$ 312,89) */
+  maxExemptionReduction: number;
   gradualReductionUpTo: number;
   fixedOffset: number;
   slope: number;
+  legalReference: string;
+}
+
+export interface DividendIrrfConfig {
+  /** Limite mensal pago pela mesma PJ a PF residente (Art. 6º-A da Lei nº 9.250/95: R$ 50.000,00) */
+  monthlyThreshold: number;
+  /** Alíquota fixa de 10% sobre o TOTAL distribuído no mês quando ultrapassar o limite */
+  rate: number;
   legalReference: string;
 }
 
@@ -56,6 +66,9 @@ export interface TaxYearConfig {
   dependentDeduction: number;
   simplifiedDeduction: number;
   irrfReduction: IrrfReductionConfig | null;
+  dividendIrrf: DividendIrrfConfig | null;
+  /** CPP patronal sobre pró-labore no Lucro Presumido (Lei nº 8.212/1991, Art. 22, III) */
+  lucroPresumidoCppRate: number;
   meiServicesDas: number;
   meiAnnualLimit: number;
   simplesAnnualLimit: number;
@@ -90,6 +103,8 @@ export const TAX_CONFIG_2025: TaxYearConfig = {
   dependentDeduction: 189.59,
   simplifiedDeduction: 607.2,
   irrfReduction: null,
+  dividendIrrf: null,
+  lucroPresumidoCppRate: 0.2,
   meiServicesDas: 80.9, // 5% de R$ 1.518,00 (R$ 75,90) + R$ 5,00 ISS
   meiAnnualLimit: 81_000,
   simplesAnnualLimit: 4_800_000,
@@ -130,11 +145,18 @@ export const TAX_CONFIG_2026: TaxYearConfig = {
   simplifiedDeduction: 607.2, // 25% da faixa isenta base (R$ 2.428,80)
   irrfReduction: {
     fullExemptionUpTo: 5000.0,
+    maxExemptionReduction: 312.89,
     gradualReductionUpTo: 7350.0,
     fixedOffset: 978.62,
     slope: 0.133145,
-    legalReference: 'Lei nº 15.270/2025',
+    legalReference: 'Lei nº 15.270/2025 (Art. 3º-A da Lei nº 9.250/1995)',
   },
+  dividendIrrf: {
+    monthlyThreshold: 50_000.0,
+    rate: 0.1,
+    legalReference: 'Lei nº 15.270/2025 (Art. 6º-A da Lei nº 9.250/1995)',
+  },
+  lucroPresumidoCppRate: 0.2,
   meiServicesDas: 86.05, // 5% de R$ 1.621,00 (R$ 81,05) + R$ 5,00 ISS
   meiAnnualLimit: 81_000,
   simplesAnnualLimit: 4_800_000,

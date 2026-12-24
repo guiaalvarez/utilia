@@ -50,6 +50,7 @@ export function FeriasCltPage() {
   const [vacationDays, setVacationDays] = useState('30');
   const [sellTenDays, setSellTenDays] = useState(false);
   const [advance13th, setAdvance13th] = useState(false);
+  const [isDoubleVacation, setIsDoubleVacation] = useState(false);
   const [averageExtras, setAverageExtras] = useState('0,00');
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
@@ -75,11 +76,12 @@ export function FeriasCltPage() {
         vacationDays: Number(vacationDays) || 30,
         sellTenDays,
         advanceFirstThirteenth: advance13th,
+        isDoubleVacation,
         averageExtras: parseMoneyInput(averageExtras) ?? 0,
         dependents: Math.floor(parseNum(dependents)),
         applyIr2026Exemption: applyIr2026,
       }),
-    [parsedGross, vacationDays, sellTenDays, advance13th, averageExtras, dependents, applyIr2026],
+    [parsedGross, vacationDays, sellTenDays, advance13th, isDoubleVacation, averageExtras, dependents, applyIr2026],
   );
 
   useCalculationTracker(
@@ -249,6 +251,16 @@ export function FeriasCltPage() {
                   Adiantar 1ª parcela do 13º salário (50%)
                 </label>
 
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={isDoubleVacation}
+                    onChange={(e) => setIsDoubleVacation(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Férias em dobro (fora do prazo concessivo — Art. 137 CLT)
+                </label>
+
                 <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
                   <input
                     type="checkbox"
@@ -356,6 +368,22 @@ export function FeriasCltPage() {
                     +{formatBRL(result.vacationOneThird)}
                   </span>
                 </div>
+
+                {result.doubleVacationPenalty > 0 && (
+                  <div className="flex items-center justify-between bg-amber-50/50 px-5 py-3">
+                    <div>
+                      <p className="font-medium text-slate-900">
+                        Dobra das férias + 1/3 (Art. 137 CLT)
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        Parcela indenizatória (isenta de INSS e IRRF — Lei 8.212/91 e ADI SRF 14/2005)
+                      </p>
+                    </div>
+                    <span className="font-semibold text-emerald-700 tabular-nums">
+                      +{formatBRL(result.doubleVacationPenalty + result.doubleVacationOneThird)}
+                    </span>
+                  </div>
+                )}
 
                 {result.abonoPecuniario > 0 && (
                   <>
