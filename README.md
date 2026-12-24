@@ -31,7 +31,7 @@ Hub gratuito e **100% client-side** de ferramentas financeiras, tributárias e d
 - **Segurança & CSP (`vercel.json`):** `Content-Security-Policy` estrito (`script-src 'self'`, `worker-src 'self'`, `connect-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'none'`).
 - **Telemetria Privada (`src/utils/analytics.ts`):** exatamente 5 eventos categóricos anônimos (`tool_open`, `calculation_complete`, `file_import_success`, `export_download`, `tool_error`) validados por *allowlist* estrita de enums em tempo de compilação e execução — sem texto livre, valores financeiros ou nomes de arquivos, documentados integralmente na [Política de Privacidade](/privacidade).
 - **SEO Unificado & Conteúdo por Intenção (`src/data/seoCatalog.json`, `src/data/seoGuides.json` + `scripts/postbuild-seo.mjs`):** fonte única para UI e HTML estático por rota (`canonical`, `og:image`, `WebApplication`, `Article`, `BreadcrumbList`, `FAQPage`, `404.html`), 12 guias práticos conferidos contra o motor de cálculo e `sitemap.xml` com 32 URLs.
-- **Testes Automatizados:** **135 testes** em 14 arquivos via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo precisão monetária, competências históricas, validação estrita de datas, FGTS/Saque-Aniversário, reconciliação de faixas INSS, CLT vs PJ, Reforma Tributária (transição, sublimite, B2C, créditos), segurança (allowlist analytics, fórmula CSV/XLSX), integração ponta a ponta (XML → `.xlsx` 6 abas) e sincronização editorial/SEO.
+- **Testes Automatizados:** **140 testes** em 14 arquivos via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo precisão monetária, competências históricas (Jan–Abr vs Mai–Dez/2025 e 2026), validação estrita de datas, FGTS/Saque-Aniversário, reconciliação de faixas INSS, CLT vs PJ, Reforma Tributária (transição 2026–2033, sublimite R$ 3,6M, limite R$ 4,8M, B2C, créditos), segurança (allowlist analytics, fórmula CSV/XLSX), integração ponta a ponta (XML → `.xlsx` 6 abas) e sincronização editorial/SEO.
 
 ## Fontes oficiais e limitações conhecidas
 
@@ -43,7 +43,7 @@ Hub gratuito e **100% client-side** de ferramentas financeiras, tributárias e d
 ```bash
 npm install
 npm run dev      # servidor de desenvolvimento
-npm test         # executa os 135 testes Vitest
+npm test         # executa os 140 testes Vitest
 npm run build    # build + geração de HTMLs SEO, 404.html, JSON-LD, sitemap.xml e robots.txt
 ```
 

@@ -12,11 +12,13 @@ export interface FeriasInput {
   averageExtras: number; // Média de horas extras / adicionais
   dependents: number;
   applyIr2026Exemption: boolean;
-  taxYear?: number;
+  taxYear?: number | string | Date;
 }
 
 export interface FeriasResult {
   taxYear: number;
+  competenceId: string;
+  effectivePeriodLabel: string;
   baseSalary: number;
   effectiveVacationDays: number;
   soldDays: number;
@@ -84,6 +86,8 @@ export function calculateFeriasClt(input: FeriasInput): FeriasResult {
 
   return {
     taxYear: taxRes.taxYear,
+    competenceId: taxRes.competenceId,
+    effectivePeriodLabel: taxRes.effectivePeriodLabel,
     baseSalary,
     effectiveVacationDays,
     soldDays,

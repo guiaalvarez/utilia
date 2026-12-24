@@ -60,21 +60,29 @@ const REFERENCE_TABLES: ReferenceTable[] = [
       'Baseado na Portaria Interministerial MPS/MF nº 13, de 09/01/2026 (faixa marginal — EC 103/2019), com teto máximo de contribuição de R$ 988,09. DAS MEI Serviços atualizado para R$ 86,05 (5% do mínimo + R$ 5,00 ISS).',
   },
   {
-    area: 'IRRF 2026 (Salário, 13º e Lucros/Dividendos > R$ 50 mil)',
-    rule: 'Isenção até R$ 5.000,00/mês (redutor até R$ 312,89) • Redutor gradual até R$ 7.350,00 • Dividendos > R$ 50 mil/mês: 10% na fonte',
+    area: 'IRRF por Competência (Jan–Abr/2025, Mai–Dez/2025 e 2026)',
+    rule: 'Jan–Abr/25 (isento R$ 2.259,20) • Mai–Dez/25 (isento R$ 2.428,80) • 2026 (isento até R$ 5.000 e dividendos > R$ 50 mil)',
     sources: [
       {
-        label: 'Lei nº 15.270, de 26/11/2025 (Planalto)',
+        label: 'Lei nº 14.848/2024 — Tabela Jan–Abr/2025 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/L14848.htm',
+      },
+      {
+        label: 'Lei nº 15.191/2025 (MP nº 1.294/2025) — Tabela Mai–Dez/2025 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15191.htm',
+      },
+      {
+        label: 'Lei nº 15.270, de 26/11/2025 — Vigência 2026 (Planalto)',
         url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm',
       },
     ],
     lastReview: '24/12/2026',
     details:
-      'Aplica automaticamente a opção mais vantajosa entre deduções legais (INSS + R$ 189,59 por dependente) e o desconto simplificado mensal (R$ 607,20), acrescida do redutor do Art. 3º-A da Lei nº 9.250/1995 (inclusive no 13º salário). No comparador CLT vs PJ em 2026, considera o IRRF de 10% sobre o total de lucros/dividendos distribuídos pela mesma PJ quando ultrapassam R$ 50.000,00/mês (Art. 6º-A).',
+      'O motor tributário (resolveTaxConfig) seleciona automaticamente a tabela exata da competência: Jan–Abr/2025 (desconto simplificado R$ 564,80), Mai–Dez/2025 (desconto simplificado R$ 607,20) ou Jan–Dez/2026 (redutor adicional do Art. 3º-A da Lei nº 9.250/1995, inclusive no 13º). Competências fora das vigências oficiais cadastradas são sinalizadas expressamente como estimativa/indisponibilidade. Em 2026, o comparador CLT × PJ aplica IRRF de 10% sobre lucros/dividendos efetivamente distribuídos pela mesma PJ a um único sócio PF residente quando excederem R$ 50.000,00/mês (Art. 6º-A), com percentual de distribuição configurável.',
   },
   {
-    area: 'Simples Nacional, Fator R & Lucro Presumido (PJ)',
-    rule: 'Anexo III (a partir de 6%), Anexo V (a partir de 15,5%), Fator R ≥ 28% e CPP 20% no Lucro Presumido',
+    area: 'Simples Nacional, Fator R, Provisão PJ e Lucro Presumido',
+    rule: 'Anexos I/III/V • Sublimite ICMS/ISS R$ 3,6M vs Limite Geral R$ 4,8M • Provisão (1 + 1/3)/12 (11,11%)',
     sources: [
       {
         label: 'Lei Complementar nº 123/2006 (Planalto)',
@@ -87,15 +95,19 @@ const REFERENCE_TABLES: ReferenceTable[] = [
     ],
     lastReview: '24/12/2026',
     details:
-      'Utiliza alíquota efetiva progressiva por faixa de RBT12 (com repartição oficial da 6ª faixa acima do sublimite de R$ 3,6M), pró-labore mínimo ou de 28% (Fator R), INSS de 11% retido do sócio e CPP patronal de 20% sobre o pró-labore no Lucro Presumido.',
+      'Utiliza alíquota efetiva progressiva por faixa de RBT12, diferenciando expressamente o sublimite de recolhimento externo de ICMS/ISS (R$ 3,6M; efeito imediato > R$ 4,32M — Art. 19 e 20 §1º-A) do limite geral de enquadramento no Simples Nacional (R$ 4,8M; exclusão no mês seguinte > R$ 5,76M — Art. 3º §9º e §9º-A). No comparador CLT × PJ, o FGTS CLT inclui 8% sobre 12 salários, 13º e 1/3 de férias gozadas (Art. 15 Lei nº 8.036/1990), e a reserva financeira recomendada ao PJ usa a razão exata (1 + 1/3)/12 = 1/9 ≈ 11,1111% (1/12 para 13º + 1/36 para 1/3 de férias), separada do caixa livre sem dupla contagem.',
   },
   {
-    area: 'Verbas Trabalhistas (Rescisão, Férias e 13º)',
-    rule: 'Aviso prévio proporcional (30 + 3d/ano até 90d), rescisão indireta (Art. 483), férias em dobro (Art. 137) e FGTS (40%/20%)',
+    area: 'Verbas Trabalhistas (Rescisão, FGTS, Saque-Aniversário, Férias e 13º)',
+    rule: 'Aviso proporcional (30–90d), separação Saldo × Base Fins Rescisórios × Multa (40%/20%) e Saque-Aniversário',
     sources: [
       {
         label: 'CLT — Decreto-Lei nº 5.452/1943',
         url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm',
+      },
+      {
+        label: 'Lei nº 8.036/1990 — FGTS e Art. 20-A Saque-Aniversário (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm',
       },
       {
         label: 'Lei nº 12.506/2011 (Aviso Prévio)',
@@ -108,7 +120,7 @@ const REFERENCE_TABLES: ReferenceTable[] = [
     ],
     lastReview: '24/12/2026',
     details:
-      'Contagem calendário mês a mês para avos de férias (Art. 146 CLT) com preservação de período aquisitivo completado na projeção do aviso prévio; tributação exclusiva de INSS/IRRF no 13º por competência; isenção de INSS/IRRF sobre aviso prévio indenizado, férias indenizadas, dobra do Art. 137, abono pecuniário (10 dias) e multa do FGTS.',
+      'Validação rigorosa de datas sem fallbacks silenciosos (rejeitando datas inexistentes no calendário e datas invertidas). Separação explícita entre saldo disponível do FGTS, base histórica para fins rescisórios (não substituída silenciosamente pelo saldo atual após saques), multa rescisória e valor liberado para saque nas modalidades Saque-Rescisão e Saque-Aniversário (onde o saldo principal permanece retido, liberando-se apenas a multa, ressalvadas exceções legais).',
   },
   {
     area: 'Seguro-Desemprego 2026 (MTE / CODEFAT)',
@@ -301,11 +313,9 @@ export function MetodologiaPage() {
           </li>
           <li>
             <strong>Processamento 100% local:</strong> nenhum arquivo ou valor inserido nas
-            ferramentas é enviado para servidores externos — você pode confirmar na aba{' '}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-800">
-              Network
-            </code>{' '}
-            do navegador.
+            ferramentas é enviado para servidores externos — todos os parsers e geradores de
+            planilha (`.xlsx` nativo) e PDF rodam integralmente no seu navegador, sob política de
+            segurança (CSP) restritiva.
           </li>
           <li>
             <strong>Caráter estimativo:</strong> convenções coletivas sindicais, pensão alimentícia,

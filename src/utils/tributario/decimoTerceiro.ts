@@ -8,11 +8,13 @@ export interface DecimoTerceiroInput {
   averageExtras: number;
   dependents: number;
   applyIr2026Exemption: boolean;
-  taxYear?: number;
+  taxYear?: number | string | Date;
 }
 
 export interface DecimoTerceiroResult {
   taxYear: number;
+  competenceId: string;
+  effectivePeriodLabel: string;
   baseSalary: number;
   monthsWorked: number;
   totalGross: number;
@@ -48,6 +50,8 @@ export function calculateDecimoTerceiro(input: DecimoTerceiroInput): DecimoTerce
 
   return {
     taxYear: taxRes.taxYear,
+    competenceId: taxRes.competenceId,
+    effectivePeriodLabel: taxRes.effectivePeriodLabel,
     baseSalary,
     monthsWorked,
     totalGross,

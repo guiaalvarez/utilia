@@ -20,6 +20,12 @@ export type NoticeType = 'indenizado' | 'trabalhado' | 'nao-cumprido';
 
 export type FgtsModality = 'saque-rescisao' | 'saque-aniversario';
 
+export type FgtsFineBaseSource =
+  | 'informed'
+  | 'estimated-historical'
+  | 'estimated-due-to-withdrawals'
+  | 'assumed-from-available-unconfirmed';
+
 export interface RescisaoDateValidation {
   valid: boolean;
   admissionError: string | null;
@@ -107,6 +113,7 @@ export interface RescisaoResult {
   fgtsRescisaoDeposit: number;
   /** Alias retrocompatível para `fgtsFineBaseBalance` */
   fgtsEstimatedBalance: number;
+  fgtsFineBaseSource: FgtsFineBaseSource;
   isFgtsAvailableEstimated: boolean;
   isFgtsFineBaseEstimated: boolean;
   fgtsFineBaseWarning: string | null;
@@ -553,6 +560,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
       fgtsFineBaseBalance: 0,
       fgtsRescisaoDeposit: 0,
       fgtsEstimatedBalance: 0,
+      fgtsFineBaseSource: 'estimated-historical',
       isFgtsAvailableEstimated: false,
       isFgtsFineBaseEstimated: false,
       fgtsFineBaseWarning: null,
@@ -917,33 +925,40 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
       : legacyBalance;
 
   let fineBaseExisting = 0;
+  let fgtsFineBaseSource: FgtsFineBaseSource = 'estimated-historical';
   let isFgtsFineBaseEstimated = false;
   let fgtsFineBaseWarning: string | null = null;
 
   if (hasExplicitFineBase) {
     fineBaseExisting = roundCurrency(input.fgtsFineBaseBalance!);
+    fgtsFineBaseSource = 'informed';
     isFgtsFineBaseEstimated = false;
   } else if (input.hadPriorFgtsWithdrawals) {
     // Regra crítica: havendo saques anteriores, jamais assumir o saldo disponível como base da multa!
     fineBaseExisting = Math.max(availableExisting, estimatedHistoricalExisting);
+    fgtsFineBaseSource = 'estimated-due-to-withdrawals';
     isFgtsFineBaseEstimated = true;
     fgtsFineBaseWarning =
       'Como houve saques anteriores do FGTS, o saldo disponível atual não representa a base legal da multa de 40%. Informe o "Saldo para Fins Rescisórios" do extrato da Caixa; enquanto não informado, aplicamos a estimativa histórica de depósitos.';
   } else if (!isFgtsAvailableEstimated && availableExisting === 0) {
     // Usuário informou saldo disponível R$ 0,00 sem informar base histórica
     fineBaseExisting = estimatedHistoricalExisting;
+    fgtsFineBaseSource = 'estimated-historical';
     isFgtsFineBaseEstimated = true;
     fgtsFineBaseWarning =
       'Saldo disponível informado como R$ 0,00. Para a multa rescisória, a Caixa considera todos os depósitos realizados no contrato (mesmo já sacados). Informe o "Saldo para Fins Rescisórios" para maior precisão.';
   } else if (!isFgtsAvailableEstimated) {
+    // Jamais tratar saldo atual como substituto confirmado da base histórica da multa sem declaração explícita
     fineBaseExisting = availableExisting;
-    isFgtsFineBaseEstimated = false;
-    if (fgtsModality === 'saque-aniversario') {
-      fgtsFineBaseWarning =
-        'No Saque-Aniversário, retiradas anuais reduzem o saldo disponível mas não reduzem a base da multa rescisória. Se já realizou saques, informe separadamente o "Saldo para Fins Rescisórios" do extrato da Caixa.';
-    }
+    fgtsFineBaseSource = 'assumed-from-available-unconfirmed';
+    isFgtsFineBaseEstimated = true;
+    fgtsFineBaseWarning =
+      fgtsModality === 'saque-aniversario'
+        ? 'No Saque-Aniversário, retiradas anuais reduzem o saldo disponível mas não reduzem a base da multa rescisória. Como a base histórica ("Saldo para Fins Rescisórios") não foi informada separadamente, o valor da multa é provisório.'
+        : 'Base histórica da multa ("Saldo para Fins Rescisórios") não informada separadamente: usamos o saldo atual apenas como referência provisória. Caso tenha ocorrido qualquer saque anterior, consulte o extrato FGTS da Caixa.';
   } else {
     fineBaseExisting = estimatedHistoricalExisting;
+    fgtsFineBaseSource = 'estimated-historical';
     isFgtsFineBaseEstimated = true;
   }
 
@@ -1028,6 +1043,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     fgtsFineBaseBalance,
     fgtsRescisaoDeposit,
     fgtsEstimatedBalance: fgtsFineBaseBalance,
+    fgtsFineBaseSource,
     isFgtsAvailableEstimated,
     isFgtsFineBaseEstimated,
     fgtsFineBaseWarning,

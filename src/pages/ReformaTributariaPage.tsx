@@ -1765,6 +1765,15 @@ export function ReformaTributariaPage() {
                     : simples.hibridoNetPriceForB2B,
                 )}/mês`}
               />
+              {simples.simplesCeilingWarning && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-950"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+                  <span>{simples.simplesCeilingWarning}</span>
+                </div>
+              )}
               {simples.sublimitWarning && (
                 <div
                   role="alert"

@@ -127,6 +127,8 @@ export interface CltVsPjResult {
     /** IRRF de 10% sobre o total de dividendos/lucros distribuídos > R$ 50.000/mês em 2026 (Lei nº 15.270/2025, Art. 6º-A) */
     dividendIrrf: number;
     dividendIrrfApplied: boolean;
+    /** Premissa legal explícita aplicada ao cálculo de IRRF sobre dividendos */
+    dividendIrrfPremiseNote: string | null;
     accountingCost: number;
     healthPlanCost: number;
     privatePensionCost: number;
@@ -515,10 +517,16 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   );
   const retainedProfitMonthly = subCurrency(distributableProfitMonthly, distributedProfitMonthly);
 
-  // Lei nº 15.270/2025 (Art. 6º-A da Lei nº 9.250/1995):
-  // IRRF de 10% sobre o TOTAL de lucros/dividendos EFETIVAMENTE DISTRIBUÍDOS no mês pela mesma PJ quando > R$ 50.000,00
+  // Lei nº 15.270/2025 (Art. 6º-A da Lei nº 9.250/1995, vigente a partir de jan/2026):
+  // IRRF de 10% sobre o TOTAL de lucros/dividendos EFETIVAMENTE DISTRIBUÍDOS no mês pela mesma PJ
+  // a uma mesma pessoa física residente quando ultrapassar R$ 50.000,00/mês.
+  // Requisitos legais verificados antes da aplicação:
+  // (1) Vigência >= 2026 (`config.dividendIrrf !== null`);
+  // (2) Regime não-MEI;
+  // (3) Parcela efetivamente distribuída > R$ 50.000,00 no mês.
   let dividendIrrf = 0;
   let dividendIrrfApplied = false;
+  let dividendIrrfPremiseNote: string | null = null;
   if (
     input.pjRegime !== 'mei' &&
     config.dividendIrrf &&
@@ -526,6 +534,14 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   ) {
     dividendIrrf = mulCurrency(distributedProfitMonthly, config.dividendIrrf.rate);
     dividendIrrfApplied = true;
+    dividendIrrfPremiseNote =
+      'Art. 6º-A da Lei nº 9.250/1995 (Lei nº 15.270/2025): retenção de 10% pressupõe pagamento mensal > R$ 50.000,00 pela mesma PJ a um único sócio PF residente em 2026 (não se aplica a múltiplos sócios abaixo do limite individual nem a lucros apurados até 31/12/2025 com distribuição aprovada na regra de transição).';
+  } else if (
+    input.pjRegime !== 'mei' &&
+    config.dividendIrrf &&
+    toCents(distributableProfitMonthly) > toCents(config.dividendIrrf.monthlyThreshold)
+  ) {
+    dividendIrrfPremiseNote = `Lucro distribuível (${distributableProfitMonthly.toFixed(2)}) excede R$ 50.000/mês, mas com ${profitDistributionPercent}% de distribuição mensal efetiva (${distributedProfitMonthly.toFixed(2)} ≤ R$ 50.000) não há retenção na fonte no mês; a parcela retida permanece no caixa da PJ.`;
   }
 
   const monthlyNet = Math.max(
@@ -552,8 +568,12 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   );
   const monthlyEquivalentAnnualized = roundCurrency(totalAnnualNet / 12);
 
-  // Provisão financeira de 13º (1/12) + 1/3 de férias (1/36) = (1 + 1/3) / 12 ≈ 11,1111% da remuneração anualizada.
-  // Trata-se de reserva financeira separada do caixa livre mensal — não é tributo e não reduz totalAnnualNet.
+  // Metodologia da provisão financeira PJ para férias + 13º:
+  // - 13º salário equivale a 1/12 (8,3333%) da remuneração anualizada de 12 meses;
+  // - 1/3 constitucional de férias equivale a (1/3)/12 = 1/36 (2,7778%) da mesma base;
+  // - Soma exata: (1 + 1/3) / 12 = 4/36 = 1/9 ≈ 11,1111% de `totalAnnualNet`.
+  // Sem dupla contagem: `totalAnnualNet` (que já reflete 11 ou 12 meses faturados menos 12 meses de custos fixos)
+  // NÃO é reduzido; a provisão apenas particiona o líquido anual entre caixa livre mensal e reserva patrimonial.
   const vacation13thProvisionAnnual = input.pjIncludeVacation13thProvision
     ? roundCurrency(totalAnnualNet * ((1 + 1 / 3) / 12))
     : 0;
@@ -640,6 +660,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       retainedProfitMonthly,
       dividendIrrf,
       dividendIrrfApplied,
+      dividendIrrfPremiseNote,
       accountingCost,
       healthPlanCost,
       privatePensionCost,

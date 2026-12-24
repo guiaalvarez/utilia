@@ -735,6 +735,11 @@ export function CltVsPjPage() {
                       </span>
                     </div>
                   )}
+                  {comparison.pj.dividendIrrfPremiseNote && (
+                    <p className="rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-amber-900">
+                      {comparison.pj.dividendIrrfPremiseNote}
+                    </p>
+                  )}
                   {comparison.pj.retainedProfitMonthly > 0 && (
                     <div className="flex justify-between text-sky-800">
                       <span>

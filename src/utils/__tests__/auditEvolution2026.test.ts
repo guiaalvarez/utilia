@@ -4,6 +4,8 @@ import { SEO_GUIDES } from '../../data/seoGuides';
 import { SEO_GUIDES_INDEX } from '../../data/seoGuidesIndex';
 import { sanitizeAnalyticsPayload } from '../analytics';
 import { calculateNetSalary, calculateProgressiveInss, compareCltVsPj } from '../tributario/calculators';
+import { calculateDecimoTerceiro } from '../tributario/decimoTerceiro';
+import { calculateFeriasClt } from '../tributario/ferias';
 import { sumCurrency } from '../tributario/money';
 import {
   calculateReformaTransition,
@@ -403,5 +405,206 @@ describe('§6 & §7 Segurança (Analytics enum, XLSX nativo sem CVEs) e Índice 
       expect(idxItem.toolId).toBe(full!.toolId);
       expect(idxItem.readingMinutes, `${idxItem.slug}`).toBe(full!.readingMinutes);
     }
+  });
+});
+
+describe('Segunda Rodada — Cobertura Estendida de Fronteiras, Modalidades e Limites Legais', () => {
+  it('flags fgtsFineBaseSource as unconfirmed when only available balance is informed without fine base', () => {
+    const res = calculateRescisaoClt({
+      grossSalary: 5000,
+      admissionDate: '2024-01-10',
+      dismissalDate: '2026-06-15',
+      reason: 'sem-justa-causa',
+      noticeType: 'trabalhado',
+      expiredVacationsCount: 0,
+      fgtsBalance: 9000,
+      fgtsAvailableBalance: 9000,
+      dependents: 0,
+      applyIr2026Exemption: true,
+    });
+    expect(res.fgtsFineBaseSource).toBe('assumed-from-available-unconfirmed');
+    expect(res.isFgtsFineBaseEstimated).toBe(true);
+    expect(res.fgtsFineBaseWarning).toContain('Saldo para Fins Rescisórios');
+  });
+
+  it('covers all Rescisão modalities under Saque-Rescisão vs Saque-Aniversário (40%, 20%, pedido, experiência)', () => {
+    const base = {
+      grossSalary: 4000,
+      admissionDate: '2024-01-10',
+      dismissalDate: '2026-06-15',
+      noticeType: 'trabalhado' as const,
+      expiredVacationsCount: 0 as const,
+      fgtsBalance: 10000,
+      fgtsAvailableBalance: 10000,
+      fgtsFineBaseBalance: 12000,
+      dependents: 0,
+      applyIr2026Exemption: true,
+    };
+
+    // Acordo mútuo (20%): Saque-Rescisão saca 80% de (saldo + multa); Saque-Aniversário retém saldo principal
+    const acordoResc = calculateRescisaoClt({ ...base, reason: 'acordo-mutuo', fgtsModality: 'saque-rescisao' });
+    const acordoAniv = calculateRescisaoClt({ ...base, reason: 'acordo-mutuo', fgtsModality: 'saque-aniversario' });
+    expect(acordoResc.fgtsPenaltyRate).toBe(20);
+    expect(acordoResc.fgtsWithdrawable).toBeGreaterThan(acordoAniv.fgtsWithdrawable);
+    expect(acordoAniv.fgtsRetainedBalance).toBeGreaterThanOrEqual(acordoAniv.fgtsAvailableBalance);
+
+    // Pedido de demissão: sem multa e sem saque em ambas as modalidades
+    const pedido = calculateRescisaoClt({ ...base, reason: 'pedido-demissao', fgtsModality: 'saque-rescisao' });
+    expect(pedido.fgtsPenaltyRate).toBe(0);
+    expect(pedido.fgtsWithdrawable).toBe(0);
+    expect(pedido.fgtsRetainedBalance).toBe(pedido.fgtsAvailableBalance);
+
+    // Término de contrato de experiência: libera saldo no Saque-Rescisão; retém no Saque-Aniversário (Art. 20-A §1º)
+    const expResc = calculateRescisaoClt({ ...base, reason: 'termino-experiencia', fgtsModality: 'saque-rescisao' });
+    const expAniv = calculateRescisaoClt({ ...base, reason: 'termino-experiencia', fgtsModality: 'saque-aniversario' });
+    expect(expResc.fgtsPenaltyRate).toBe(0);
+    expect(expResc.fgtsWithdrawable).toBe(expResc.fgtsAvailableBalance);
+    expect(expAniv.fgtsWithdrawable).toBe(0);
+    expect(expAniv.fgtsRetainedBalance).toBe(expAniv.fgtsAvailableBalance);
+  });
+
+  it('verifies exact IRRF 2025 tables for Jan, Apr, May and Dec 2025 across every bracket boundary and Ferias/13th', () => {
+    // Jan e Abr/2025 (Lei 14.848/2024: isento 2259,20; simplificado 564,80)
+    expect(resolveTaxConfig('2025-01-15').competenceId).toBe('2025-01..2025-04');
+    expect(resolveTaxConfig('2025-04-30').competenceId).toBe('2025-01..2025-04');
+    // Mai e Dez/2025 (MP 1.294/2025 / Lei 15.191/2025: isento 2428,80; simplificado 607,20)
+    expect(resolveTaxConfig('2025-05-01').competenceId).toBe('2025-05..2025-12');
+    expect(resolveTaxConfig('2025-12-31').competenceId).toBe('2025-05..2025-12');
+
+    // Fronteira da isenção com desconto simplificado:
+    // Jan–Abr/2025: 2.259,20 + 564,80 = 2.824,00 (isento); 2.824,01 já tem base > 2.259,20
+    expect(calculateNetSalary(2824.0, 0, 0, false, '2025-01-15').irrf).toBe(0);
+    expect(calculateNetSalary(2900.0, 0, 0, false, '2025-04-30').irrf).toBeGreaterThan(0);
+
+    // Mai–Dez/2025: 2.428,80 + 607,20 = 3.036,00 (isento — exatamente 2 salários mínimos 2025!)
+    expect(calculateNetSalary(3036.0, 0, 0, false, '2025-05-01').irrf).toBe(0);
+    expect(calculateNetSalary(3036.0, 0, 0, false, '2025-12-31').irrf).toBe(0);
+    // Mesmo R$ 3.036,00 em abril/2025 sofria IRRF (pois o limite isento era R$ 2.824,00!)
+    expect(calculateNetSalary(3036.0, 0, 0, false, '2025-04-30').irrf).toBeGreaterThan(0);
+
+    // Fronteiras superiores (2826,65 / 3751,05 / 4664,68): IRRF de jan/2025 sempre >= mai/2025
+    for (const gross of [3400, 4400, 5600, 9000]) {
+      const irApr = calculateNetSalary(gross, 0, 0, false, '2025-04-30').irrf;
+      const irMay = calculateNetSalary(gross, 0, 0, false, '2025-05-01').irrf;
+      expect(irApr).toBeGreaterThan(irMay);
+    }
+
+    // Férias e 13º respeitam competência completa (Jan–Abr vs Mai–Dez/2025)
+    const feriasApr = calculateFeriasClt({
+      grossSalary: 3000,
+      vacationDays: 30,
+      sellTenDays: false,
+      advanceFirstThirteenth: false,
+      averageExtras: 0,
+      dependents: 0,
+      applyIr2026Exemption: false,
+      taxYear: '2025-04-15',
+    });
+    const feriasMay = calculateFeriasClt({
+      grossSalary: 3000,
+      vacationDays: 30,
+      sellTenDays: false,
+      advanceFirstThirteenth: false,
+      averageExtras: 0,
+      dependents: 0,
+      applyIr2026Exemption: false,
+      taxYear: '2025-05-15',
+    });
+    expect(feriasApr.competenceId).toBe('2025-01..2025-04');
+    expect(feriasMay.competenceId).toBe('2025-05..2025-12');
+    expect(feriasApr.irrf).toBeGreaterThan(feriasMay.irrf);
+
+    const decApr = calculateDecimoTerceiro({
+      grossSalary: 3036,
+      monthsWorked: 12,
+      averageExtras: 0,
+      dependents: 0,
+      applyIr2026Exemption: false,
+      taxYear: '2025-04-15',
+    });
+    const decDec = calculateDecimoTerceiro({
+      grossSalary: 3036,
+      monthsWorked: 12,
+      averageExtras: 0,
+      dependents: 0,
+      applyIr2026Exemption: false,
+      taxYear: '2025-12-20',
+    });
+    expect(decApr.irrf).toBeGreaterThan(0);
+    expect(decDec.irrf).toBe(0);
+  });
+
+  it('distinguishes Simples sublimit (R$ 3,6M / R$ 4,32M) from general ceiling (R$ 4,8M / R$ 5,76M) and verifies all 2026-2033 transition stages', () => {
+    const common = {
+      anexo: 'anexo3' as const,
+      creditablePurchases: 20000,
+      clientType: 'b2b' as const,
+      sectorReduction: 'padrao' as const,
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    };
+
+    // Exatamente R$ 3.600.000/ano (300k/mês): dentro do sublimite
+    const at36M = calculateSimplesHibrido({ ...common, monthlyRevenue: 300000 });
+    expect(at36M.sublimitExceeded).toBe(false);
+    expect(at36M.simplesCeilingExceeded).toBe(false);
+
+    // Acima de R$ 3.600.000 e <= R$ 4.320.000 (350k/mês = 4,2M): sublimite ano seguinte, dentro do teto 4,8M
+    const at42M = calculateSimplesHibrido({ ...common, monthlyRevenue: 350000, externalSubnationalRate: 5 });
+    expect(at42M.sublimitExceeded).toBe(true);
+    expect(at42M.sublimitImmediateEffect).toBe(false);
+    expect(at42M.simplesCeilingExceeded).toBe(false);
+
+    // Exatamente R$ 4.800.000 (400k/mês): sublimite imediato (>4,32M), mas ainda no limite geral do Simples
+    const at48M = calculateSimplesHibrido({ ...common, monthlyRevenue: 400000, externalSubnationalRate: 5 });
+    expect(at48M.sublimitImmediateEffect).toBe(true);
+    expect(at48M.simplesCeilingExceeded).toBe(false);
+
+    // R$ 5.400.000 (450k/mês): excede R$ 4,8M (exclusão ano seguinte), mas <= R$ 5,76M
+    const at54M = calculateSimplesHibrido({ ...common, monthlyRevenue: 450000, externalSubnationalRate: 5 });
+    expect(at54M.simplesCeilingExceeded).toBe(true);
+    expect(at54M.simplesImmediateExclusion).toBe(false);
+    expect(at54M.simplesCeilingWarning).toContain('ano-calendário seguinte');
+
+    // R$ 6.000.000 (500k/mês): excede R$ 5,76M (>20% de 4,8M -> exclusão mês subsequente)
+    const at60M = calculateSimplesHibrido({ ...common, monthlyRevenue: 500000, externalSubnationalRate: 5 });
+    expect(at60M.simplesCeilingExceeded).toBe(true);
+    expect(at60M.simplesImmediateExclusion).toBe(true);
+    expect(at60M.simplesCeilingWarning).toContain('mês subsequente');
+
+    // Verificação de todas as etapas da transição 2026–2033 sem antecipar regras futuras
+    const tr = calculateReformaTransition({
+      monthlyRevenue: 100000,
+      creditablePurchases: 20000,
+      currentRegime: 'presumido-servicos',
+      currentSubnationalRate: 5,
+      sectorReduction: 'padrao',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    const byYear = Object.fromEntries(tr.timeline.map((p) => [p.year, p]));
+    expect(byYear[2026].cbsTax).toBe(0);
+    expect(byYear[2026].ibsTax).toBe(0);
+    expect(byYear[2027].pisCofinsTax).toBe(0);
+    expect(byYear[2027].subnationalTax).toBe(5000); // 100% ISS mantido em 2027-2028
+    expect(byYear[2029].subnationalTax).toBe(4500); // 90% ISS
+    expect(byYear[2030].subnationalTax).toBe(4000); // 80% ISS
+    expect(byYear[2031].subnationalTax).toBe(3500); // 70% ISS
+    expect(byYear[2032].subnationalTax).toBe(3000); // 60% ISS
+    expect(byYear[2033].subnationalTax).toBe(0); // Extinto em 2033
+    expect(byYear[2033].ibsTax).toBe(12800); // 16% sobre (100k - 20k)
+  });
+
+  it('prevents error stack traces, filenames or financial values from leaking through tool_error analytics', () => {
+    const leaked = sanitizeAnalyticsPayload('tool_error', {
+      tool: 'limpa-extrato',
+      category: 'TypeError: Cannot read extrato_cpf_12345678900.ofx at line 42',
+      message: 'R$ 25.000,00 falhou',
+      stack: 'at parseOfx (file:///...)',
+    });
+    expect(leaked).toEqual({ tool: 'limpa-extrato' });
+    expect(leaked.category).toBeUndefined();
+    expect(leaked.message).toBeUndefined();
+    expect(leaked.stack).toBeUndefined();
   });
 });

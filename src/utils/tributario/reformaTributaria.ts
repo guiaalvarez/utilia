@@ -181,6 +181,11 @@ export interface SimplesHibridoResult {
   sublimitExceeded: boolean;
   /** Indica se RBT12 > R$ 4,32M (excesso > 20% do sublimite: efeito já no mês seguinte — Art. 20 §1º-A LC 123/2006) */
   sublimitImmediateEffect: boolean;
+  /** Indica se RBT12 > R$ 4,8M (limite geral de permanência no Simples Nacional — Art. 3º II e §9º LC 123/2006) */
+  simplesCeilingExceeded: boolean;
+  /** Indica se RBT12 > R$ 5,76M (excesso > 20% do limite de R$ 4,8M: exclusão no mês seguinte — Art. 3º §9º-A LC 123/2006) */
+  simplesImmediateExclusion: boolean;
+  simplesCeilingWarning: string | null;
   /** True quando sublimite foi ultrapassado e o usuário não informou alíquota externa de ICMS/ISS */
   requiresExternalSubnationalRate: boolean;
   externalSubnationalRateApplied: number;
@@ -604,6 +609,15 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const rbt12 = mulCurrency(revenue, 12);
   const sublimitExceeded = rbt12 > 3_600_000;
   const sublimitImmediateEffect = rbt12 > 4_320_000;
+  const simplesCeilingExceeded = rbt12 > 4_800_000;
+  const simplesImmediateExclusion = rbt12 > 5_760_000;
+  const simplesCeilingWarning = simplesCeilingExceeded
+    ? `Limite geral do Simples Nacional ultrapassado (RBT12 de R$ ${rbt12.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} > R$ 4.800.000,00 — Art. 3º, II da LC nº 123/2006). ${
+        simplesImmediateExclusion
+          ? 'Como o excesso supera 20% (> R$ 5.760.000,00), a exclusão produz efeito já no mês subsequente (Art. 3º, §9º-A).'
+          : 'Com excesso até 20% (entre R$ 4,8M e R$ 5,76M), a exclusão produz efeito a partir do ano-calendário seguinte (Art. 3º, §9º).'
+      } Simule no Lucro Presumido ou Lucro Real na aba Transição.`
+    : null;
 
   const { rate: dasRate, consumptionShare } = calcDasEffective(rbt12, input.anexo, simplesPeriod);
   const { multiplier } = getReductionMultiplier(input.sectorReduction);
@@ -769,6 +783,9 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
     dasConsumptionSharePercent: roundCurrency(consumptionShare * 100),
     sublimitExceeded,
     sublimitImmediateEffect,
+    simplesCeilingExceeded,
+    simplesImmediateExclusion,
+    simplesCeilingWarning,
     requiresExternalSubnationalRate,
     externalSubnationalRateApplied,
     sublimitWarning,
