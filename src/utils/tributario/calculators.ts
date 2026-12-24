@@ -79,11 +79,21 @@ export interface CltVsPjResult {
     cashMonthlyEquivalent: number; // salário líquido + 13º + 1/3 férias
     wealthMonthlyEquivalent: number; // FGTS (quando incluído)
     indirectBenefitsMonthly: number; // VR/VA/Saúde
+    annualNetSalaries: number;
+    annualNetThirteenth: number;
+    annualNetVacationBonus: number;
+    annualBenefits: number;
+    annualFgts: number;
+    cashAnnualEquivalent: number;
+    wealthAnnualEquivalent: number;
+    indirectBenefitsAnnual: number;
     totalMonthlyEquivalent: number;
     totalAnnualEquivalent: number;
   };
   pj: {
     grossMonthly: number;
+    billedMonths: number;
+    unbilledMonths: number;
     taxRate: number;
     taxAmount: number;
     proLabore: number;
@@ -100,10 +110,18 @@ export interface CltVsPjResult {
     healthPlanCost: number;
     privatePensionCost: number;
     otherCosts: number;
+    fixedMonthlyCosts: number;
     vacation13thProvisionMonthly: number;
+    vacation13thProvisionAnnual: number;
     monthlyNet: number;
+    annualGrossBilled: number;
+    annualBilledNetSubtotal: number;
+    annualUnbilledFixedCosts: number;
+    annualFixedCostsTotal: number;
     cashMonthlyEquivalent: number; // líquido anualizado após custos fixos e provisão opcional
     wealthMonthlyEquivalent: number; // previdência privada / reserva patrimonial
+    cashAnnualEquivalent: number;
+    wealthAnnualEquivalent: number;
     monthlyEquivalentAnnualized: number;
     totalAnnualNet: number;
     meiLimitExceeded: boolean;
@@ -323,18 +341,27 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   const monthlyVacationBonusProportional = roundCurrency(netVacationBonus / 12);
 
   const cltBenefits = roundCurrency(Math.max(0, input.cltBenefits));
-  const totalMonthlyEquivalent = sumCurrency(
-    cltNet.netSalary,
-    cltBenefits,
-    monthlyThirteenthProportional,
-    monthlyVacationBonusProportional,
-    input.includeFgts ? monthlyFgts : 0,
+  const annualNetSalaries = mulCurrency(cltNet.netSalary, 12);
+  const annualNetThirteenth = cltNet.netSalary;
+  const annualNetVacationBonus = netVacationBonus;
+  const annualBenefits = mulCurrency(cltBenefits, 12);
+  const annualFgts = input.includeFgts ? mulCurrency(monthlyFgts, 12) : 0;
+
+  const cltCashAnnual = sumCurrency(annualNetSalaries, annualNetThirteenth, annualNetVacationBonus);
+  const cltWealthAnnual = annualFgts;
+  const cltIndirectBenefitsAnnual = annualBenefits;
+  const totalAnnualEquivalent = sumCurrency(
+    cltCashAnnual,
+    cltWealthAnnual,
+    cltIndirectBenefitsAnnual,
   );
-  const totalAnnualEquivalent = mulCurrency(totalMonthlyEquivalent, 12);
+  const totalMonthlyEquivalent = roundCurrency(totalAnnualEquivalent / 12);
 
   // --- PJ ---
   const pjGross = roundCurrency(Math.max(0, input.pjGross));
-  const annualRevenue = mulCurrency(pjGross, input.pjBilledMonthsPerYear);
+  const billedMonths = Math.max(0, Math.min(12, Math.round(input.pjBilledMonthsPerYear)));
+  const unbilledMonths = 12 - billedMonths;
+  const annualRevenue = mulCurrency(pjGross, billedMonths);
 
   let taxRate = 0;
   let taxAmount = 0;
@@ -429,21 +456,33 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       ),
     ),
   );
-  // Se fatura 11 meses (1 mês de descanso), despesas fixas continuam no 12º mês
+  // Se fatura 11 meses (1 mês de descanso), despesas fixas continuam nos 12 meses (logo descontam também no mês sem receita)
+  const annualBilledNetSubtotal = mulCurrency(monthlyNet, billedMonths);
+  const annualUnbilledFixedCosts = mulCurrency(fixedMonthlyCosts, unbilledMonths);
+  const annualFixedCostsTotal = mulCurrency(fixedMonthlyCosts, 12);
   const totalAnnualNet = Math.max(
     0,
-    subCurrency(
-      mulCurrency(monthlyNet, input.pjBilledMonthsPerYear),
-      mulCurrency(fixedMonthlyCosts, 12 - input.pjBilledMonthsPerYear),
-    ),
+    subCurrency(annualBilledNetSubtotal, annualUnbilledFixedCosts),
   );
   const monthlyEquivalentAnnualized = roundCurrency(totalAnnualNet / 12);
 
-  // Provisão recomendada de 13º + 1/3 férias para o PJ (1,333 / 12 ≈ 11,11% do líquido mensal)
-  const vacation13thProvisionMonthly = input.pjIncludeVacation13thProvision
-    ? roundCurrency(monthlyEquivalentAnnualized * ((1 + 1 / 3) / 13.3333))
+  // Provisão recomendada de 13º + 1/3 férias para o PJ (reconciliada exatamente no anual)
+  const vacation13thProvisionAnnual = input.pjIncludeVacation13thProvision
+    ? roundCurrency(totalAnnualNet * ((1 + 1 / 3) / 13.3333))
     : 0;
-  const pjWealthMonthly = roundCurrency(Math.min(monthlyEquivalentAnnualized, privatePensionCost));
+  const pjWealthAnnual = roundCurrency(
+    Math.min(
+      Math.max(0, subCurrency(totalAnnualNet, vacation13thProvisionAnnual)),
+      mulCurrency(privatePensionCost, 12),
+    ),
+  );
+  const pjCashAnnual = Math.max(
+    0,
+    subCurrency(totalAnnualNet, sumCurrency(pjWealthAnnual, vacation13thProvisionAnnual)),
+  );
+
+  const vacation13thProvisionMonthly = roundCurrency(vacation13thProvisionAnnual / 12);
+  const pjWealthMonthly = roundCurrency(pjWealthAnnual / 12);
   const pjCashMonthly = Math.max(
     0,
     subCurrency(
@@ -452,11 +491,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
     ),
   );
 
-  const cltCashMonthly = sumCurrency(
-    cltNet.netSalary,
-    monthlyThirteenthProportional,
-    monthlyVacationBonusProportional,
-  );
+  const cltCashMonthly = roundCurrency(cltCashAnnual / 12);
   const cltWealthMonthly = input.includeFgts ? monthlyFgts : 0;
   const cltIndirectBenefits = cltBenefits;
 
@@ -485,11 +520,21 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       cashMonthlyEquivalent: cltCashMonthly,
       wealthMonthlyEquivalent: cltWealthMonthly,
       indirectBenefitsMonthly: cltIndirectBenefits,
+      annualNetSalaries,
+      annualNetThirteenth,
+      annualNetVacationBonus,
+      annualBenefits,
+      annualFgts,
+      cashAnnualEquivalent: cltCashAnnual,
+      wealthAnnualEquivalent: cltWealthAnnual,
+      indirectBenefitsAnnual: cltIndirectBenefitsAnnual,
       totalMonthlyEquivalent,
       totalAnnualEquivalent,
     },
     pj: {
       grossMonthly: pjGross,
+      billedMonths,
+      unbilledMonths,
       taxRate: roundCurrency(taxRate * 100),
       taxAmount,
       proLabore,
@@ -503,10 +548,18 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       healthPlanCost,
       privatePensionCost,
       otherCosts,
+      fixedMonthlyCosts,
       vacation13thProvisionMonthly,
+      vacation13thProvisionAnnual,
       monthlyNet,
+      annualGrossBilled: annualRevenue,
+      annualBilledNetSubtotal,
+      annualUnbilledFixedCosts,
+      annualFixedCostsTotal,
       cashMonthlyEquivalent: pjCashMonthly,
       wealthMonthlyEquivalent: pjWealthMonthly,
+      cashAnnualEquivalent: pjCashAnnual,
+      wealthAnnualEquivalent: pjWealthAnnual,
       monthlyEquivalentAnnualized,
       totalAnnualNet,
       meiLimitExceeded,

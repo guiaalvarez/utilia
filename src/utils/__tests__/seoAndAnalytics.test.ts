@@ -1,5 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { shouldShowStickySummary } from '../../components/common/StickyResultBar';
+import { GuideRichText } from '../../components/guides/GuideRichText';
 import { AUDIENCE_HUB_LIST } from '../../data/audiences';
 import { REFORMA_CNAE_PROFILES } from '../../data/reformaCnaes';
 import {
@@ -17,6 +21,7 @@ import {
   getToolsGroupedByCategory,
   HUB_TOOLS,
 } from '../../data/tools';
+import { resolveActiveGuideCategory } from '../../pages/GuidesIndexPage';
 import { searchSiteNavigation } from '../siteSearch';
 import { findPjBreakEvenMonthly } from '../tributario/calculators';
 import { calculateReformaTransition } from '../tributario/reformaTributaria';
@@ -114,24 +119,53 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
       expect(guide.sections.length).toBeGreaterThanOrEqual(2);
       expect(guide.faq.length).toBeGreaterThanOrEqual(5);
       expect(guide.sources.length).toBeGreaterThanOrEqual(1);
-      expect(guide.author.length).toBeGreaterThan(5);
-      expect(guide.reviewer.length).toBeGreaterThan(5);
+      expect(guide.author).toBe('Utilia');
       expect(guide.revisionNote.length).toBeGreaterThan(20);
       expect(guide.ctaClosingTitle.length).toBeGreaterThan(15);
+      expect(guide.faqTitle.length).toBeGreaterThan(10);
+      expect(guide.faqTitle).not.toMatch(/Perguntas frequentes sobre este tema/i);
       expect(guide.faqSubtitle).not.toMatch(/Privacidade, funcionamento e compatibilidade/i);
       expect(guide.sections.some((s) => Boolean(s.table))).toBe(true);
       expect(getGuideBySlug(guide.slug)?.title).toBe(guide.title);
     }
   });
 
-  it('links multiple intent-based guides to every priority tool and always yields 3 related guides', () => {
+  it('renders all inline and nested markdown links cleanly across all 12 guides with zero raw markdown', () => {
+    for (const guide of SEO_GUIDES) {
+      const texts = [
+        guide.summary,
+        ...guide.sections.flatMap((s) => [
+          ...s.paragraphs,
+          ...(s.bullets ?? []),
+          ...(s.table ? s.table.rows.flat() : []),
+          ...(s.callout ? [s.callout] : []),
+        ]),
+        ...guide.faq.map((f) => f.answer),
+      ];
+
+      for (const text of texts) {
+        const html = renderToStaticMarkup(
+          createElement(MemoryRouter, null, createElement(GuideRichText, { text })),
+        );
+        // Nenhum markdown cru ([...](...), ** ou ##) pode escapar para o leitor
+        expect(html, `Raw link in ${guide.slug}: ${text}`).not.toMatch(/\[[^\]]+\]\((?:https?:\/\/|\/)/);
+        expect(html, `Raw bold in ${guide.slug}: ${text}`).not.toContain('**');
+        expect(html, `Raw heading in ${guide.slug}: ${text}`).not.toMatch(/(?:^|\s)##\s/);
+      }
+    }
+  });
+
+  it('links multiple intent-based guides to every priority tool and respects pdf-privado journey', () => {
     expect(getGuidesByToolId('rescisao-clt').length).toBeGreaterThanOrEqual(3);
     expect(getGuidesByToolId('limpa-extrato').length).toBeGreaterThanOrEqual(3);
     expect(getGuidesByToolId('xml-nfe-excel').length).toBeGreaterThanOrEqual(3);
     expect(getGuidesByToolId('reforma-tributaria').length).toBeGreaterThanOrEqual(1);
     expect(getGuidesByToolId('clt-vs-pj').length).toBeGreaterThanOrEqual(1);
 
-    for (const tool of HUB_TOOLS) {
+    // PDF Privado não deve empurrar guias desconexos de XML/OFX/CLT-PJ
+    expect(getRelatedGuidesForTool('pdf-privado', 3)).toHaveLength(0);
+
+    for (const tool of HUB_TOOLS.filter((t) => t.id !== 'pdf-privado')) {
       const relGuides = getRelatedGuidesForTool(tool.id, 3);
       expect(relGuides).toHaveLength(3);
       expect(new Set(relGuides.map((g) => g.slug)).size).toBe(3);
@@ -287,11 +321,22 @@ describe('Barra-resumo sticky nas calculadoras longas (shouldShowStickySummary)'
 });
 
 describe('Padronização de vocabulário e selects enxutos', () => {
-  it('uses Rotacionar consistently (never Girar) in tool and audience catalogs', () => {
+  it('uses Rotacionar consistently (never Girar) and aligns LimpaExtrato OFC naming', () => {
     const serialized = JSON.stringify({ HUB_TOOLS, AUDIENCE_HUB_LIST });
     expect(serialized).not.toMatch(/\bgirar\b/i);
     const pdfTool = HUB_TOOLS.find((t) => t.id === 'pdf-privado');
     expect(pdfTool?.seoTitle).toMatch(/Rotacionar/i);
+    const extratoTool = HUB_TOOLS.find((t) => t.id === 'limpa-extrato');
+    expect(extratoTool?.name).toContain('OFC');
+    expect(extratoTool?.seoTitle).toContain('OFC');
+  });
+
+  it('resolves active guide category strictly from URL without highlighting Todos alongside a category', () => {
+    const cats = ['Todos', 'Rescisão & Trabalhista', 'Extratos OFX & CSV', 'XML NF-e & Fiscal', 'Reforma 2027 & PJ'];
+    expect(resolveActiveGuideCategory(null, cats)).toBe('Todos');
+    expect(resolveActiveGuideCategory('Rescisão & Trabalhista', cats)).toBe('Rescisão & Trabalhista');
+    expect(resolveActiveGuideCategory('rescisao & trabalhista', cats)).toBe('Rescisão & Trabalhista');
+    expect(resolveActiveGuideCategory('Inexistente', cats)).toBe('Todos');
   });
 
   it('provides concise shortLabels for all Reforma CNAE select options', () => {
@@ -318,6 +363,9 @@ describe('Navegação unificada, hubs clicáveis, jornadas e busca global', () =
       expect(related.some((r) => r.id === tool.id)).toBe(false);
       expect(new Set(related.map((r) => r.id)).size).toBe(3);
     }
+
+    // CLT vs PJ deve priorizar Rescisão / Reforma / Férias, não Gerador de Recibo em primeiro
+    expect(getRelatedToolsFor('clt-vs-pj')[0].id).toBe('rescisao-clt');
   });
 
   it('searches across tools, guides and hubs using synonyms (pix, nota, extrato, salário)', () => {

@@ -22,15 +22,24 @@ import { buildMarginSensitivity, compareRegimesForReforma } from '../tributario/
 import { calculateSeguroDesemprego2026, compareRescisaoDates } from '../tributario/rescisao';
 
 describe('XML NF-e — Resumos por Fornecedor e por CFOP', () => {
-  it('agrega notas por fornecedor e itens por CFOP corretamente', () => {
+  it('agrega notas válidas por fornecedor e itens por CFOP excluindo canceladas por padrão', () => {
     const samples = getSampleNfeInvoices();
     const suppliers = aggregateNfeBySupplier(samples);
     const cfops = aggregateNfeByCfop(samples);
 
-    expect(suppliers.length).toBeGreaterThan(0);
+    expect(suppliers).toHaveLength(1);
     const totalFromSuppliers = suppliers.reduce((a, s) => a + s.valorTotal, 0);
-    const totalFromInvoices = samples.reduce((a, n) => a + n.valorTotal, 0);
-    expect(Math.round(totalFromSuppliers * 100)).toBe(Math.round(totalFromInvoices * 100));
+    const totalFromValidInvoices = samples
+      .filter((n) => n.statusLabel !== 'Cancelada' && n.statusLabel !== 'Denegada')
+      .reduce((a, n) => a + n.valorTotal, 0);
+    expect(Math.round(totalFromSuppliers * 100)).toBe(Math.round(totalFromValidInvoices * 100));
+
+    // Quando includeCancelled = true, inclui também a nota cancelada
+    const suppliersAll = aggregateNfeBySupplier(samples, true);
+    expect(suppliersAll).toHaveLength(2);
+    const totalAll = suppliersAll.reduce((a, s) => a + s.valorTotal, 0);
+    const totalAllInvoices = samples.reduce((a, n) => a + n.valorTotal, 0);
+    expect(Math.round(totalAll * 100)).toBe(Math.round(totalAllInvoices * 100));
 
     expect(cfops.length).toBeGreaterThan(0);
     expect(describeCfop('5102')).toContain('Venda');

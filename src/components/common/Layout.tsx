@@ -283,18 +283,18 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                     ? `Ferramenta ativa: ${activeTool.name} — abrir todas as 10 ferramentas`
                     : 'Abrir todas as 10 ferramentas por categoria'
                 }
-                className={`inline-flex max-w-[260px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                   activeTool || activeHub || megaOpen
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                     : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-slate-50'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                <span className="truncate">
+                <span>
                   {activeTool
-                    ? `Ferramentas: ${activeTool.name}`
+                    ? `Ferramentas • ${activeTool.shortName}`
                     : activeHub
-                      ? `Ferramentas • ${activeHub.badge}`
+                      ? `Ferramentas • ${activeHub.id === 'empresas' ? 'Empresas' : activeHub.id === 'trabalhadores' ? 'Trabalhadores' : 'Dia a Dia'}`
                       : 'Ferramentas (10)'}
                 </span>
                 <ChevronDown
@@ -344,7 +344,8 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                                   </span>
                                   <div className="min-w-0">
                                     <span
-                                      className={`block truncate text-xs font-bold ${
+                                      title={tool.name}
+                                      className={`block text-xs font-bold leading-snug ${
                                         isActive
                                           ? 'text-emerald-900'
                                           : 'text-slate-900 group-hover:text-emerald-800'
@@ -352,7 +353,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                                     >
                                       {tool.name}
                                     </span>
-                                    <span className="block truncate text-[11px] text-slate-600">
+                                    <span className="block text-[11px] leading-snug text-slate-600">
                                       {tool.tagline}
                                     </span>
                                   </div>
@@ -536,10 +537,13 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                               }`}
                             >
                               <div className="min-w-0">
-                                <span className="block truncate font-semibold text-slate-900">
+                                <span
+                                  title={item.title}
+                                  className="block font-semibold leading-snug text-slate-900"
+                                >
                                   {item.title}
                                 </span>
-                                <span className="block truncate text-[11px] text-slate-600">
+                                <span className="block text-[11px] leading-snug text-slate-600">
                                   {item.subtitle}
                                 </span>
                               </div>

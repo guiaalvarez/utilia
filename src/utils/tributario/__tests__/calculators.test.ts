@@ -129,5 +129,56 @@ describe('CLT vs PJ & Salário Líquido — Cenários Tributários 2026', () => 
       const check = compareCltVsPj({ ...input, pjGross: breakEven });
       expect(Math.abs(check.monthlyDiff)).toBeLessThan(60);
     });
+
+    it('reconciles default PJ annual net to the exact cent across 11 billed months + 12 months of fixed costs', () => {
+      // Cenário padrão da página CLT vs PJ:
+      // PJ R$ 12.500 (11 meses = R$ 137.500), Simples Fator R (6% = R$ 750/mês),
+      // pró-labore 28% (R$ 3.500 -> INSS 11% = R$ 385/mês, IRRF R$ 0 em 2026),
+      // custos fixos nos 12 meses: contabilidade R$ 250 + saúde R$ 500 + outros R$ 100 = R$ 850/mês (R$ 10.200/ano)
+      const res = compareCltVsPj({
+        cltGross: 8000,
+        cltBenefits: 1400,
+        cltDependents: 0,
+        includeFgts: true,
+        pjGross: 12500,
+        pjRegime: 'simples-fator-r',
+        pjAccountingCost: 250,
+        pjHealthPlan: 500,
+        pjPrivatePension: 300,
+        pjOtherCosts: 100,
+        pjIncludeVacation13thProvision: true,
+        pjBilledMonthsPerYear: 11,
+        applyIr2026Exemption: true,
+      });
+
+      expect(res.pj.fixedMonthlyCosts).toBe(850);
+      expect(res.pj.monthlyNet).toBe(10515);
+      expect(res.pj.annualGrossBilled).toBe(137500);
+      expect(res.pj.annualBilledNetSubtotal).toBe(115665); // 11 × 10.515
+      expect(res.pj.annualUnbilledFixedCosts).toBe(850); // 1 mês de férias sem receita
+      expect(res.pj.annualFixedCostsTotal).toBe(10200); // 12 × 850
+      // Reconciliação dupla: (11 × 10.515) - 850 === 137.500 - 11*(750+385) - 12*850 === 114.815,00
+      expect(res.pj.totalAnnualNet).toBe(114815);
+      expect(res.pj.monthlyEquivalentAnnualized).toBe(9567.92);
+
+      // Soma exata da decomposição anual PJ e CLT (zero diferença de centavos)
+      expect(
+        Math.round(
+          (res.pj.cashAnnualEquivalent +
+            res.pj.wealthAnnualEquivalent +
+            res.pj.vacation13thProvisionAnnual) *
+            100,
+        ) / 100,
+      ).toBe(res.pj.totalAnnualNet);
+
+      expect(
+        Math.round(
+          (res.clt.cashAnnualEquivalent +
+            res.clt.wealthAnnualEquivalent +
+            res.clt.indirectBenefitsAnnual) *
+            100,
+        ) / 100,
+      ).toBe(res.clt.totalAnnualEquivalent);
+    });
   });
 });

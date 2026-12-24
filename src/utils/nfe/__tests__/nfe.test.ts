@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeNfeBatch } from '../nfeAnalyzer';
+import { analyzeNfeBatch, computeNfeSummaryStats } from '../nfeAnalyzer';
+import { aggregateNfeByCfop, aggregateNfeBySupplier } from '../nfeExporter';
 import { formatDocumentId, parseNfeXml } from '../nfeParser';
 import { getSampleNfeInvoices } from '../sampleNfe';
 
@@ -15,20 +16,44 @@ describe('XML NF-e para Excel — Parser e Edge Cases', () => {
     expect(invoices[1].emitenteCnpj).toBe('45.678.912/0001-88');
   });
 
-  it('demonstrates fiscal audit with non-zero CBS/IBS and detectable inconsistency in sample data', () => {
+  it('excludes cancelled NF-e from totals, summaries and counters by default (matching valid invoice alone)', () => {
     const invoices = getSampleNfeInvoices();
-    const totalCbs = invoices.reduce((acc, inv) => acc + inv.valorCbs, 0);
-    const totalIbs = invoices.reduce((acc, inv) => acc + inv.valorIbs, 0);
+    const validOnly = [invoices[0]]; // NF #48210 (Autorizada)
 
-    expect(totalCbs).toBeGreaterThan(0);
-    expect(totalIbs).toBeGreaterThan(0);
+    const mixedStats = computeNfeSummaryStats(invoices);
+    const validStats = computeNfeSummaryStats(validOnly);
+
+    // Totais com 1 válida + 1 cancelada devem ser idênticos aos da nota válida sozinha
+    expect(mixedStats.count).toBe(1);
+    expect(mixedStats.excludedCancelledCount).toBe(1);
+    expect(mixedStats.includesCancelled).toBe(false);
+    expect(mixedStats.totalValue).toBe(validStats.totalValue);
+    expect(mixedStats.totalTaxes).toBe(validStats.totalTaxes);
+    expect(mixedStats.totalCbsIbs).toBe(validStats.totalCbsIbs);
+    expect(mixedStats.totalItems).toBe(validStats.totalItems);
+    expect(mixedStats.totalValue).toBe(4335);
+    expect(mixedStats.totalCbsIbs).toBe(42.9);
+
+    // Resumos por fornecedor, CFOP e mensal também excluem a cancelada por padrão
+    expect(aggregateNfeBySupplier(invoices)).toHaveLength(1);
+    expect(aggregateNfeBySupplier(invoices)[0].valorTotal).toBe(4335);
+    expect(aggregateNfeByCfop(invoices)).toHaveLength(1);
+    expect(aggregateNfeByCfop(invoices)[0].cfop).toBe('5102');
 
     const analysis = analyzeNfeBatch(invoices);
     expect(analysis.issues.length).toBeGreaterThanOrEqual(1);
     expect(analysis.cancelledCount).toBe(1);
     expect(analysis.issues.some((issue) => issue.category === 'Cancelada')).toBe(true);
-    expect(analysis.monthlySummary[0].valorCbs).toBeGreaterThan(0);
-    expect(analysis.monthlySummary[0].valorIbs).toBeGreaterThan(0);
+    expect(analysis.monthlySummary[0].qtdNotas).toBe(1);
+    expect(analysis.monthlySummary[0].valorTotal).toBe(4335);
+    expect(analysis.monthlySummary[0].valorCbs).toBe(38.61);
+    expect(analysis.monthlySummary[0].valorIbs).toBe(4.29);
+
+    // Opção explícita includeCancelled = true inclui ambas e sinaliza includesCancelled
+    const withCancelled = computeNfeSummaryStats(invoices, true);
+    expect(withCancelled.count).toBe(2);
+    expect(withCancelled.includesCancelled).toBe(true);
+    expect(withCancelled.totalValue).toBe(5514.2);
   });
 
   it('parses raw NFC-e (modelo 65) without <nfeProc>, without <dest>, and without <vTotTrib>', () => {

@@ -66,10 +66,10 @@ export function GuideArticlePage() {
       { id: 'resumo', label: 'Resumo direto' },
       ...sectionAnchors.map((a) => ({
         id: a.id,
-        label: a.label.length > 44 ? `${a.label.slice(0, 42)}…` : a.label,
+        label: a.label,
       })),
     ];
-    if (guide.faq.length > 0) items.push({ id: 'faq', label: 'Perguntas frequentes' });
+    if (guide.faq.length > 0) items.push({ id: 'faq', label: 'Dúvidas frequentes' });
     if (guide.sources.length > 0) items.push({ id: 'fontes', label: 'Fontes oficiais' });
     return items;
   }, [guide, sectionAnchors]);
@@ -132,18 +132,16 @@ export function GuideArticlePage() {
           {guide.title}
         </h1>
 
-        {/* Autoria, revisão e nota do que mudou */}
+        {/* Responsável e nota de revisão */}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <UserCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            <strong>{guide.author}</strong> • {guide.reviewer}
+            <strong>{guide.author}</strong> • Revisado em {formatIsoDateBR(guide.updatedAt)}
           </span>
         </div>
         {guide.revisionNote && (
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            <strong className="font-semibold text-slate-700">
-              Nota de revisão ({formatIsoDateBR(guide.updatedAt)}):
-            </strong>{' '}
+            <strong className="font-semibold text-slate-700">O que mudou nesta revisão:</strong>{' '}
             {guide.revisionNote}
           </p>
         )}
@@ -151,7 +149,7 @@ export function GuideArticlePage() {
         {/* Resumo direto */}
         <div
           id="resumo"
-          className="mt-5 scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5"
+          className="mt-5 scroll-mt-32 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5"
         >
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
             Resumo direto
@@ -196,7 +194,7 @@ export function GuideArticlePage() {
         {guide.sections.map((sec, idx) => {
           const anchorId = sectionAnchors[idx]?.id ?? `secao-${idx + 1}`;
           return (
-            <section key={anchorId} id={anchorId} className="scroll-mt-24 space-y-3.5">
+            <section key={anchorId} id={anchorId} className="scroll-mt-32 space-y-3.5">
               <h2 className="inline-flex items-center text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                 <span>{sec.heading}</span>
                 <SectionAnchorButton id={anchorId} label={sec.heading} />
@@ -269,17 +267,17 @@ export function GuideArticlePage() {
         })}
       </div>
 
-      {/* FAQ própria por tema (com suporte a links oficiais inline e subtítulo temático) */}
+      {/* FAQ própria por tema (título próprio por guia) */}
       {guide.faq.length > 0 && (
-        <section id="faq" className="mt-10 scroll-mt-24">
+        <section id="faq" className="mt-10 scroll-mt-32">
           <div className="mb-5 text-center">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
               <HelpCircle className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
               Dúvidas frequentes
             </div>
             <h2 className="mt-2 inline-flex items-center justify-center text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              <span>Perguntas frequentes sobre este tema</span>
-              <SectionAnchorButton id="faq" label="Perguntas frequentes" />
+              <span>{guide.faqTitle}</span>
+              <SectionAnchorButton id="faq" label={guide.faqTitle} />
             </h2>
             <p className="mt-1.5 text-sm text-slate-600">{guide.faqSubtitle}</p>
           </div>
@@ -322,7 +320,7 @@ export function GuideArticlePage() {
         <section
           id="fontes"
           aria-label="Fontes oficiais consultadas"
-          className="mt-8 scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
+          className="mt-8 scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
         >
           <h2 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
             <Scale className="h-4 w-4 text-emerald-600" aria-hidden="true" />

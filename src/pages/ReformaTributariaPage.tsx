@@ -558,7 +558,7 @@ export function ReformaTributariaPage() {
       {/* Presets rápidos por perfil */}
       <div
         id="simulador"
-        className="mx-auto mb-5 max-w-5xl scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+        className="mx-auto mb-5 max-w-5xl scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
       >
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -998,9 +998,35 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-300">
-                      <strong className="text-white">Marco legal 2027 (ADIs 8.053 e 8.071 STF / RFB &amp; CGIBS):</strong>{' '}
-                      janeiro e fevereiro/2027 mantêm PIS/COFINS/ICMS/ISS (teste sem cobrança); a cobrança efetiva de CBS (10,4%) + IBS (0,1%) inicia em{' '}
-                      <strong className="text-white">01/03/2027</strong>. O IBS pleno de 2033 é estimativa editável (trava legal de 26,5% na soma CBS+IBS) e não inclui Imposto Seletivo (IS).
+                      <strong className="text-white">Marco legal 2027:</strong> conforme o{' '}
+                      <a
+                        href="https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-emerald-300 underline hover:text-emerald-200"
+                      >
+                        Comunicado Conjunto RFB/CGIBS (23/12/2026)
+                      </a>{' '}
+                      e a{' '}
+                      <a
+                        href="https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-emerald-300 underline hover:text-emerald-200"
+                      >
+                        homologação do acordo no STF (ADIs 8.053/8.071 — AGU)
+                      </a>
+                      , jan–fev/2027 mantêm PIS/COFINS/ICMS/ISS (teste sem cobrança); a cobrança efetiva de CBS (10,4%) + IBS (0,1%) inicia em{' '}
+                      <strong className="text-white">01/03/2027</strong> (ver também{' '}
+                      <a
+                        href="https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-emerald-300 underline hover:text-emerald-200"
+                      >
+                        LC nº 227/2026
+                      </a>
+                      ). O IBS pleno de 2033 (16,0%) é estimativa editável (trava legal de 26,5%) e não inclui Imposto Seletivo (IS).
                     </div>
 
                     {/* Alerta de Saldo Credor se existir */}
@@ -1340,7 +1366,7 @@ export function ReformaTributariaPage() {
               id="comparativo-multicliente"
               ref={multiclienteRef}
               aria-label="Comparativo multicliente"
-              className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+              className="scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>

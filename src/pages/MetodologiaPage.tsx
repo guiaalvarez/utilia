@@ -22,6 +22,18 @@ const REFERENCE_TABLES: ReferenceTable[] = [
         url: 'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas',
       },
       {
+        label: 'Comunicado Conjunto RFB e CGIBS (23/12/2026) — Adiamento p/ 01/03/2027',
+        url: 'https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria',
+      },
+      {
+        label: 'Ato Conjunto RFB/CGIBS nº 15/2026 — PDF DOU (CGIBS)',
+        url: 'https://cgibs.gov.br/upload/arquivos/202612/16081724-ato-conjunto-rfb-cgibs-15-14-12-dou.pdf',
+      },
+      {
+        label: 'Nota Oficial AGU — Homologação do acordo STF (ADIs 8.053/8.071)',
+        url: 'https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1',
+      },
+      {
         label: 'Lei Complementar nº 214/2025 (Planalto)',
         url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
       },
@@ -29,18 +41,10 @@ const REFERENCE_TABLES: ReferenceTable[] = [
         label: 'Lei Complementar nº 227/2026 — CGIBS (Planalto)',
         url: 'https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm',
       },
-      {
-        label: 'Comitê Gestor do IBS — Portal oficial CGIBS',
-        url: 'https://cgibs.gov.br/',
-      },
-      {
-        label: 'Portal do STF (consulta às ADIs 8.053 e 8.071)',
-        url: 'https://portal.stf.jus.br/',
-      },
     ],
     lastReview: '24/12/2026',
     details:
-      'Segundo os portais do STF, da Receita Federal e do CGIBS (acordo homologado pelo relator nas ADIs 8.053 e 8.071 em 21/12/2026 e Ato Conjunto RFB/CGIBS nº 15/2026 — sujeito a consulta processual direta no portal do STF para a íntegra da decisão), janeiro e fevereiro/2027 mantêm PIS/COFINS, ICMS e ISS sem recolhimento de CBS/IBS; a cobrança efetiva inicia em 01/03/2027 com CBS de 10,4% (referência 10,5% − 0,1 p.p.) + IBS inicial de 0,1%. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano sobre a carga estadual/municipal até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador pondera o ano de 2027 (2 meses legados + 10 meses CBS/IBS), exibe referência de base líquida "por fora" (Art. 12 §2º LC 214/2025), usa a repartição oficial da LC 123/2006 (incluindo 6ª faixa fora do sublimite) e não inclui Imposto Seletivo (IS).',
+      'Conforme o Comunicado Conjunto RFB/CGIBS (23/12/2026), em cumprimento ao acordo judicial homologado no STF em 21/12/2026 (ADIs 8.053 e 8.071, divulgado pela AGU) e regulamentado pelo Ato Conjunto RFB/CGIBS nº 15/2026, janeiro e fevereiro/2027 mantêm PIS/COFINS, ICMS e ISS sem recolhimento de CBS/IBS; a cobrança efetiva inicia em 01/03/2027 com CBS de 10,4% (referência 10,5% − 0,1 p.p.) + IBS inicial de 0,1%. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano sobre a carga estadual/municipal até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador pondera o ano de 2027 (2 meses legados + 10 meses CBS/IBS), exibe referência de base líquida "por fora" (Art. 12 §2º LC 214/2025), usa a repartição oficial da LC 123/2006 (incluindo 6ª faixa fora do sublimite) e não inclui Imposto Seletivo (IS).',
   },
   {
     area: 'INSS Progressivo 2026',
@@ -230,7 +234,7 @@ export function MetodologiaPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="tabelas-oficiais"
-            className="inline-flex scroll-mt-24 items-center text-xl font-bold text-slate-900"
+            className="inline-flex scroll-mt-32 items-center text-xl font-bold text-slate-900"
           >
             <span>Tabelas e regras vigentes (2026)</span>
             <SectionAnchorButton id="tabelas-oficiais" label="Tabelas e regras vigentes (2026)" />
@@ -283,7 +287,7 @@ export function MetodologiaPage() {
           <ShieldCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
           <h2
             id="como-auditamos"
-            className="inline-flex scroll-mt-24 items-center text-lg font-bold text-slate-900"
+            className="inline-flex scroll-mt-32 items-center text-lg font-bold text-slate-900"
           >
             <span>Como mantemos a precisão e a privacidade</span>
             <SectionAnchorButton id="como-auditamos" label="Como mantemos a precisão e a privacidade" />
@@ -318,7 +322,7 @@ export function MetodologiaPage() {
           <History className="h-5 w-5 text-slate-700" aria-hidden="true" />
           <h2
             id="changelog"
-            className="inline-flex scroll-mt-24 items-center text-xl font-bold text-slate-900"
+            className="inline-flex scroll-mt-32 items-center text-xl font-bold text-slate-900"
           >
             <span>Registro de Atualizações (Changelog)</span>
             <SectionAnchorButton id="changelog" label="Registro de Atualizações (Changelog)" />
@@ -350,7 +354,7 @@ export function MetodologiaPage() {
       {/* CTA Reportar Divergência */}
       <section
         id="reportar-divergencia"
-        className="mt-8 scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6"
+        className="mt-8 scroll-mt-32 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6"
       >
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="max-w-xl">

@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, Calendar, Clock, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { stripGuideMarkup } from '../components/guides/GuideRichText';
 import { SEO_GUIDES, SeoGuide } from '../data/seoGuides';
@@ -20,6 +20,22 @@ const GUIDE_SYNONYMS: Record<string, string[]> = {
 function formatIsoDateBR(iso: string): string {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+
+/**
+ * Resolve a categoria ativa a partir do parâmetro de URL (?categoria=...),
+ * normalizando acentos e espaços para nunca ativar "Todos" junto com uma categoria.
+ */
+export function resolveActiveGuideCategory(
+  paramValue: string | null,
+  availableCategories: string[],
+): string {
+  if (!paramValue || !paramValue.trim()) return 'Todos';
+  const normalizedParam = normalizeSearchText(paramValue.trim());
+  const exact = availableCategories.find(
+    (cat) => normalizeSearchText(cat) === normalizedParam,
+  );
+  return exact ?? 'Todos';
 }
 
 function guideMatchesQuery(guide: SeoGuide, rawQuery: string): boolean {
@@ -62,19 +78,26 @@ export function GuidesIndexPage() {
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialCat = searchParams.get('categoria') || 'Todos';
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialCat);
   const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    const paramCat = searchParams.get('categoria');
-    setSelectedCategory(paramCat || 'Todos');
-  }, [searchParams]);
 
   const categories = useMemo(
     () => ['Todos', ...Array.from(new Set(SEO_GUIDES.map((g) => g.category)))],
     [],
   );
+
+  // Estado derivado diretamente da URL — elimina dessincronia onde "Todos" ficava marcado junto
+  const selectedCategory = useMemo(
+    () => resolveActiveGuideCategory(searchParams.get('categoria'), categories),
+    [searchParams, categories],
+  );
+
+  const handleSelectCategory = (cat: string) => {
+    if (cat === 'Todos') {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ categoria: cat }, { replace: true });
+    }
+  };
 
   const matchingQueryAllCategories = useMemo(
     () => SEO_GUIDES.filter((g) => guideMatchesQuery(g, query)),
@@ -121,14 +144,10 @@ export function GuidesIndexPage() {
                 key={cat}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => {
-                  setSelectedCategory(cat);
-                  if (cat === 'Todos') setSearchParams({});
-                  else setSearchParams({ categoria: cat });
-                }}
+                onClick={() => handleSelectCategory(cat)}
                 className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   isActive
-                    ? 'border-emerald-700 bg-emerald-700 text-white shadow-xs hover:bg-emerald-800'
+                    ? 'border-slate-900 bg-slate-900 text-white shadow-xs hover:bg-slate-800'
                     : 'border-slate-300 bg-white text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/60'
                 }`}
               >
@@ -151,7 +170,7 @@ export function GuidesIndexPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar guia (OFX, FGTS, Fator R...)"
+            placeholder="Buscar guia (OFX, FGTS, Fator R)"
             title="Busca no título, resumo, conteúdo e sinônimos (demissão, nota, imposto, salário)"
             className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-8 pl-9 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
           />
@@ -186,10 +205,7 @@ export function GuidesIndexPage() {
             {selectedCategory !== 'Todos' && (
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedCategory('Todos');
-                  setSearchParams({});
-                }}
+                onClick={() => handleSelectCategory('Todos')}
                 className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
               >
                 Limpar filtro de categoria
@@ -199,8 +215,7 @@ export function GuidesIndexPage() {
               type="button"
               onClick={() => {
                 setQuery('');
-                setSelectedCategory('Todos');
-                setSearchParams({});
+                handleSelectCategory('Todos');
               }}
               className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >

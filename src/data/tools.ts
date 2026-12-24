@@ -102,13 +102,13 @@ export function getToolPrimaryHub(toolId: ToolId | string): AudienceHubConfig {
 export const RELATED_TOOL_JOURNEYS: Record<ToolId, [ToolId, ToolId, ToolId]> = {
   'rescisao-clt': ['ferias-clt', 'decimo-terceiro', 'clt-vs-pj'],
   'ferias-clt': ['decimo-terceiro', 'rescisao-clt', 'clt-vs-pj'],
-  'decimo-terceiro': ['ferias-clt', 'rescisao-clt', 'clt-vs-pj'],
-  'clt-vs-pj': ['gerador-recibo-pdf', 'reforma-tributaria', 'rescisao-clt'],
+  'decimo-terceiro': ['ferias-clt', 'rescisao-clt', 'juros-compostos'],
+  'clt-vs-pj': ['rescisao-clt', 'reforma-tributaria', 'ferias-clt'],
   'xml-nfe-excel': ['reforma-tributaria', 'limpa-extrato', 'gerador-recibo-pdf'],
   'reforma-tributaria': ['xml-nfe-excel', 'clt-vs-pj', 'limpa-extrato'],
   'limpa-extrato': ['xml-nfe-excel', 'juros-compostos', 'gerador-recibo-pdf'],
-  'juros-compostos': ['clt-vs-pj', 'limpa-extrato', 'decimo-terceiro'],
-  'pdf-privado': ['gerador-recibo-pdf', 'xml-nfe-excel', 'limpa-extrato'],
+  'juros-compostos': ['clt-vs-pj', 'decimo-terceiro', 'limpa-extrato'],
+  'pdf-privado': ['gerador-recibo-pdf', 'limpa-extrato', 'xml-nfe-excel'],
   'gerador-recibo-pdf': ['pdf-privado', 'clt-vs-pj', 'limpa-extrato'],
 };
 

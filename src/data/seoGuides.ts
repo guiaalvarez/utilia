@@ -36,6 +36,7 @@ export interface SeoGuide {
   ctaLabel: string;
   ctaClosingTitle: string;
   ctaClosingDescription: string;
+  faqTitle: string;
   faqSubtitle: string;
   author: string;
   reviewer: string;
@@ -159,11 +160,7 @@ const TOOL_GUIDE_JOURNEYS: Record<ToolId, string[]> = {
     'como-converter-extrato-nubank-para-excel',
     'multa-40-fgts-e-saque-rescisao',
   ],
-  'pdf-privado': [
-    'como-converter-xml-nfe-para-excel',
-    'como-converter-ofx-para-excel',
-    'clt-ou-pj-quanto-pedir-para-compensar',
-  ],
+  'pdf-privado': [],
   'gerador-recibo-pdf': [
     'clt-ou-pj-quanto-pedir-para-compensar',
     'reforma-tributaria-2027-cbs-10-4-e-ibs',
@@ -238,7 +235,9 @@ const GUIDE_CROSS_RELATED: Record<string, [string, string, string]> = {
 };
 
 export function getRelatedGuidesForTool(toolId: ToolId | string, count = 3): SeoGuide[] {
-  const slugs = TOOL_GUIDE_JOURNEYS[toolId as ToolId] ?? [];
+  const mapped = TOOL_GUIDE_JOURNEYS[toolId as ToolId];
+  if (mapped && mapped.length === 0) return [];
+  const slugs = mapped ?? [];
   const picked: SeoGuide[] = [];
   const seen = new Set<string>();
 

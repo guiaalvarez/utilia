@@ -21,7 +21,7 @@ export function stripGuideMarkup(text: string): string {
 
 /**
  * Renderiza links oficiais inline (externos), links contextuais internos (React Router),
- * negrito e trechos de código de forma segura (sem dangerouslySetInnerHTML).
+ * negrito (com suporte a links aninhados dentro de **...**) e trechos de código de forma segura.
  */
 export function GuideRichText({ text }: GuideRichTextProps) {
   const parts = text.split(TOKEN_REGEX);
@@ -60,12 +60,12 @@ export function GuideRichText({ text }: GuideRichTextProps) {
           );
         }
 
-        // Bold: **text**
+        // Bold: **text** (renderiza recursivamente links ou código internos)
         const boldMatch = part.match(/^\*\*([^*]+)\*\*$/);
         if (boldMatch) {
           return (
             <strong key={idx} className="font-semibold text-slate-900">
-              {boldMatch[1]}
+              <GuideRichText text={boldMatch[1]} />
             </strong>
           );
         }

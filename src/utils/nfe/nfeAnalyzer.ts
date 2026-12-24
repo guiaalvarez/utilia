@@ -32,10 +32,59 @@ export interface NfeBatchAnalysis {
   distinctCsts: string[];
 }
 
+export interface NfeSummaryStats {
+  count: number;
+  totalFilesInSelection: number;
+  cancelledCount: number;
+  excludedCancelledCount: number;
+  includesCancelled: boolean;
+  totalValue: number;
+  totalTaxes: number;
+  totalCbsIbs: number;
+  totalItems: number;
+}
+
 const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+export function isCancelledOrDeniedNfe(inv: NfeInvoice): boolean {
+  return inv.statusLabel === 'Cancelada' || inv.statusLabel === 'Denegada';
+}
+
+export function filterValidNfeInvoices(
+  invoices: NfeInvoice[],
+  includeCancelled = false,
+): NfeInvoice[] {
+  if (includeCancelled) return invoices;
+  return invoices.filter((inv) => !isCancelledOrDeniedNfe(inv));
+}
+
+export function computeNfeSummaryStats(
+  invoices: NfeInvoice[],
+  includeCancelled = false,
+  filteredItemsCount?: number,
+): NfeSummaryStats {
+  const cancelledCount = invoices.filter(isCancelledOrDeniedNfe).length;
+  const active = filterValidNfeInvoices(invoices, includeCancelled);
+  const totalValue = round2(active.reduce((acc, n) => acc + n.valorTotal, 0));
+  const totalTaxes = round2(active.reduce((acc, n) => acc + n.valorTributosTotal, 0));
+  const totalCbsIbs = round2(active.reduce((acc, n) => acc + n.valorCbs + n.valorIbs, 0));
+  const defaultItems = active.reduce((acc, n) => acc + n.itens.length, 0);
+
+  return {
+    count: active.length,
+    totalFilesInSelection: invoices.length,
+    cancelledCount,
+    excludedCancelledCount: includeCancelled ? 0 : cancelledCount,
+    includesCancelled: includeCancelled && cancelledCount > 0,
+    totalValue,
+    totalTaxes,
+    totalCbsIbs,
+    totalItems: typeof filteredItemsCount === 'number' ? filteredItemsCount : defaultItems,
+  };
 }
 
 function formatMonthLabel(ym: string): string {
@@ -51,7 +100,11 @@ function formatMonthLabel(ym: string): string {
  *   e itens sem NCM (8 dígitos) ou CFOP.
  * - Consolida totais por mês com variação percentual entre períodos.
  */
-export function analyzeNfeBatch(invoices: NfeInvoice[]): NfeBatchAnalysis {
+export function analyzeNfeBatch(
+  invoices: NfeInvoice[],
+  options?: { includeCancelledInSummary?: boolean },
+): NfeBatchAnalysis {
+  const includeCancelledInSummary = options?.includeCancelledInSummary ?? false;
   const issues: NfeAuditIssue[] = [];
   let cancelledCount = 0;
 
@@ -164,7 +217,10 @@ export function analyzeNfeBatch(invoices: NfeInvoice[]): NfeBatchAnalysis {
       });
     }
 
-    // 6. Consolidação mensal
+    // 6. Consolidação mensal (exclui notas canceladas/denegadas por padrão)
+    if (!includeCancelledInSummary && isCancelledOrDeniedNfe(inv)) {
+      continue;
+    }
     const ym = inv.isoDate ? inv.isoDate.slice(0, 7) : 'Sem data';
     const legados = inv.valorIcms + inv.valorIcmsSt + inv.valorIpi + inv.valorPis + inv.valorCofins;
     const prev = monthMap.get(ym) ?? {

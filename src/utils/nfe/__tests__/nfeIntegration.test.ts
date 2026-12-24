@@ -48,21 +48,29 @@ describe('Integração XML NF-e → Workbook Excel (6 abas) — Nível 3', () =>
       parsedWb.Sheets['Auditoria Fiscal'],
     );
 
-    expect(notas).toHaveLength(2);
-    expect(itens).toHaveLength(4);
-    expect(fornecedores).toHaveLength(2);
-    expect(cfops.length).toBeGreaterThanOrEqual(1);
-    expect(mensal.length).toBeGreaterThanOrEqual(1);
+    // Por padrão, a NF #12904 (Cancelada cStat 101) é excluída dos totais e abas, mas mantida na Auditoria Fiscal
+    expect(notas).toHaveLength(1);
+    expect(itens).toHaveLength(2);
+    expect(fornecedores).toHaveLength(1);
+    expect(cfops).toHaveLength(1);
+    expect(mensal).toHaveLength(1);
     expect(auditoria.length).toBeGreaterThanOrEqual(1);
 
-    // Soma dos totais na aba Notas Fiscais deve bater com a aba Por Fornecedor e Resumo Mensal
+    // Soma dos totais na aba Notas Fiscais deve bater com a aba Por Fornecedor e Resumo Mensal (apenas NF válida)
     const totalNotas = notas.reduce((acc, r) => acc + Number(r['Valor Total NF'] ?? 0), 0);
     const totalFornecedores = fornecedores.reduce((acc, r) => acc + Number(r['Total NF'] ?? 0), 0);
     const totalMensal = mensal.reduce((acc, r) => acc + Number(r['Total NF'] ?? 0), 0);
 
-    expect(totalNotas).toBeCloseTo(4335 + 1179.2, 2);
+    expect(totalNotas).toBeCloseTo(4335, 2);
     expect(totalFornecedores).toBeCloseTo(totalNotas, 2);
     expect(totalMensal).toBeCloseTo(totalNotas, 2);
+
+    // Quando includeCancelled = true é solicitado explicitamente, ambas entram no workbook
+    const { wb: wbAll } = await buildNfeExcelWorkbook(invoices, { includeCancelled: true });
+    const notasAll = XLSX.utils.sheet_to_json<Record<string, unknown>>(wbAll.Sheets['Notas Fiscais']);
+    expect(notasAll).toHaveLength(2);
+    const totalAll = notasAll.reduce((acc, r) => acc + Number(r['Valor Total NF'] ?? 0), 0);
+    expect(totalAll).toBeCloseTo(4335 + 1179.2, 2);
   });
 
   it('extracts valid XMLs from a ZIP while isolating corrupt/malformed XML files cleanly', async () => {

@@ -1,5 +1,5 @@
 import { escapeCsvTextCell } from '../csvSafe';
-import { analyzeNfeBatch } from './nfeAnalyzer';
+import { analyzeNfeBatch, filterValidNfeInvoices } from './nfeAnalyzer';
 import { NfeInvoice } from './nfeParser';
 
 export interface SupplierSummaryRow {
@@ -75,10 +75,14 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-export function aggregateNfeBySupplier(invoices: NfeInvoice[]): SupplierSummaryRow[] {
+export function aggregateNfeBySupplier(
+  invoices: NfeInvoice[],
+  includeCancelled = false,
+): SupplierSummaryRow[] {
+  const activeInvoices = filterValidNfeInvoices(invoices, includeCancelled);
   const map = new Map<string, SupplierSummaryRow>();
 
-  for (const inv of invoices) {
+  for (const inv of activeInvoices) {
     const key = inv.emitenteCnpj || inv.emitenteNome;
     const existing = map.get(key);
     const legados = inv.valorIcms + inv.valorIcmsSt + inv.valorIpi + inv.valorPis + inv.valorCofins;
@@ -110,10 +114,14 @@ export function aggregateNfeBySupplier(invoices: NfeInvoice[]): SupplierSummaryR
   return Array.from(map.values()).sort((a, b) => b.valorTotal - a.valorTotal);
 }
 
-export function aggregateNfeByCfop(invoices: NfeInvoice[]): CfopSummaryRow[] {
+export function aggregateNfeByCfop(
+  invoices: NfeInvoice[],
+  includeCancelled = false,
+): CfopSummaryRow[] {
+  const activeInvoices = filterValidNfeInvoices(invoices, includeCancelled);
   const map = new Map<string, CfopSummaryRow & { _noteKeys: Set<string> }>();
 
-  for (const inv of invoices) {
+  for (const inv of activeInvoices) {
     const noteId = inv.chaveAcesso !== 'Não informada' ? inv.chaveAcesso : inv.id;
     for (const item of inv.itens) {
       const cfop = item.cfop.trim() || '—';
@@ -159,16 +167,22 @@ function buildFilename(ext: 'xlsx' | 'csv'): string {
   return `Utilia_NFe_${yyyy}-${mm}-${dd}.${ext}`;
 }
 
-export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
+export async function buildNfeExcelWorkbook(
+  invoices: NfeInvoice[],
+  options?: { includeCancelled?: boolean },
+) {
+  const includeCancelled = options?.includeCancelled ?? false;
+  const activeInvoices = filterValidNfeInvoices(invoices, includeCancelled);
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
 
-  // Aba 1: Notas Fiscais (Resumo)
-  const notaRows = invoices.map((n) => ({
+  // Aba 1: Notas Fiscais (exclui canceladas/denegadas por padrão)
+  const notaRows = activeInvoices.map((n) => ({
     Data: n.dataEmissao,
     Número: n.numero,
     Série: n.serie,
     Modelo: n.modelo,
+    Status: n.statusLabel,
     Emitente: n.emitenteNome,
     'CNPJ Emitente': n.emitenteCnpj,
     'UF Emit.': n.emitenteUf,
@@ -195,6 +209,7 @@ export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
     { wch: 10 },
     { wch: 7 },
     { wch: 12 },
+    { wch: 12 },
     { wch: 32 },
     { wch: 19 },
     { wch: 8 },
@@ -216,8 +231,8 @@ export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
   ];
 
   if (notaRows.length > 0) {
-    wsNotas['!autofilter'] = { ref: `A1:V${notaRows.length + 1}` };
-    const moneyCols = ['K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'];
+    wsNotas['!autofilter'] = { ref: `A1:W${notaRows.length + 1}` };
+    const moneyCols = ['L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U'];
     for (let r = 2; r <= notaRows.length + 1; r++) {
       for (const col of moneyCols) {
         const ref = `${col}${r}`;
@@ -231,7 +246,7 @@ export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
   XLSX.utils.book_append_sheet(wb, wsNotas, 'Notas Fiscais');
 
   // Aba 2: Itens Detalhados
-  const allItems = invoices.flatMap((n) => n.itens);
+  const allItems = activeInvoices.flatMap((n) => n.itens);
   const itemRows = allItems.map((it) => ({
     'Data Emissão': it.dataEmissao,
     'Nº NF': it.nfeNumero,
@@ -288,7 +303,7 @@ export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
   XLSX.utils.book_append_sheet(wb, wsItens, 'Itens das Notas');
 
   // Aba 3: Resumo por Fornecedor / Emitente
-  const supplierSummary = aggregateNfeBySupplier(invoices);
+  const supplierSummary = aggregateNfeBySupplier(activeInvoices, includeCancelled);
   const supplierRows = supplierSummary.map((s) => ({
     Emitente: s.emitenteNome,
     CNPJ: s.emitenteCnpj,
@@ -330,7 +345,7 @@ export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
   XLSX.utils.book_append_sheet(wb, wsSuppliers, 'Por Fornecedor');
 
   // Aba 4: Resumo por CFOP
-  const cfopSummary = aggregateNfeByCfop(invoices);
+  const cfopSummary = aggregateNfeByCfop(activeInvoices, includeCancelled);
   const cfopRows = cfopSummary.map((c) => ({
     CFOP: c.cfop,
     'Descrição / Natureza': c.descricaoCfop,
@@ -369,8 +384,8 @@ export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
   }
   XLSX.utils.book_append_sheet(wb, wsCfop, 'Por CFOP');
 
-  // Aba 5: Consolidação Mensal + Aba 6: Auditoria Fiscal
-  const analysis = analyzeNfeBatch(invoices);
+  // Aba 5: Consolidação Mensal + Aba 6: Auditoria Fiscal (audita o lote completo, consolida apenas válidas por padrão)
+  const analysis = analyzeNfeBatch(invoices, { includeCancelledInSummary: includeCancelled });
   const monthlyRows = analysis.monthlySummary.map((m) => ({
     Mês: m.label,
     'Qtd. Notas': m.qtdNotas,
@@ -430,17 +445,25 @@ export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
   return { XLSX, wb };
 }
 
-export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
-  const { XLSX, wb } = await buildNfeExcelWorkbook(invoices);
+export async function exportNfeToExcel(
+  invoices: NfeInvoice[],
+  options?: { includeCancelled?: boolean },
+): Promise<void> {
+  const { XLSX, wb } = await buildNfeExcelWorkbook(invoices, options);
   XLSX.writeFile(wb, buildFilename('xlsx'));
 }
 
-export function exportNfeToCsv(invoices: NfeInvoice[]): void {
+export function exportNfeToCsv(
+  invoices: NfeInvoice[],
+  options?: { includeCancelled?: boolean },
+): void {
+  const activeInvoices = filterValidNfeInvoices(invoices, options?.includeCancelled ?? false);
   const header = [
     'Data',
     'Número',
     'Série',
     'Modelo',
+    'Status',
     'Emitente',
     'CNPJ Emitente',
     'Destinatário',
@@ -455,13 +478,14 @@ export function exportNfeToCsv(invoices: NfeInvoice[]): void {
     'Chave de Acesso',
   ];
   const lines = [header.join(';')];
-  for (const n of invoices) {
+  for (const n of activeInvoices) {
     lines.push(
       [
         n.dataEmissao,
         escapeCsvTextCell(n.numero),
         escapeCsvTextCell(n.serie),
         escapeCsvTextCell(n.modelo),
+        escapeCsvTextCell(n.statusLabel),
         escapeCsvTextCell(n.emitenteNome),
         escapeCsvTextCell(n.emitenteCnpj),
         escapeCsvTextCell(n.destinatarioNome),

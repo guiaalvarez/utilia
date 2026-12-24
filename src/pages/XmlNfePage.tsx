@@ -32,7 +32,12 @@ import {
 } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
-import { analyzeNfeBatch } from '../utils/nfe/nfeAnalyzer';
+import {
+  analyzeNfeBatch,
+  computeNfeSummaryStats,
+  filterValidNfeInvoices,
+  isCancelledOrDeniedNfe,
+} from '../utils/nfe/nfeAnalyzer';
 import {
   aggregateNfeByCfop,
   aggregateNfeBySupplier,
@@ -60,6 +65,7 @@ export function XmlNfePage() {
 
   const [invoices, setInvoices] = useState<NfeInvoice[]>([]);
   const [isSampleData, setIsSampleData] = useState(false);
+  const [includeCancelled, setIncludeCancelled] = useState(false);
   const [activeTab, setActiveTab] = useState<'notas' | 'itens' | 'fornecedores' | 'cfop' | 'auditoria'>('notas');
   const [search, setSearch] = useState('');
   const [cfopFilter, setCfopFilter] = useState('Todos');
@@ -221,8 +227,13 @@ export function XmlNfePage() {
     });
   }, [invoices, search, cfopFilter, ncmFilter, cstFilter]);
 
+  const activeInvoices = useMemo(
+    () => filterValidNfeInvoices(filteredInvoices, includeCancelled),
+    [filteredInvoices, includeCancelled],
+  );
+
   const filteredItems = useMemo(() => {
-    const all = invoices.flatMap((n) => n.itens);
+    const all = activeInvoices.flatMap((n) => n.itens);
     const q = search.trim().toLowerCase();
     return all.filter((it) => {
       if (cfopFilter !== 'Todos' && it.cfop !== cfopFilter) return false;
@@ -233,18 +244,21 @@ export function XmlNfePage() {
         .toLowerCase()
         .includes(q);
     });
-  }, [invoices, search, cfopFilter, ncmFilter, cstFilter]);
+  }, [activeInvoices, search, cfopFilter, ncmFilter, cstFilter]);
 
-  const filteredAnalysis = useMemo(() => analyzeNfeBatch(filteredInvoices), [filteredInvoices]);
+  const filteredAnalysis = useMemo(
+    () => analyzeNfeBatch(filteredInvoices, { includeCancelledInSummary: includeCancelled }),
+    [filteredInvoices, includeCancelled],
+  );
 
   const supplierSummary = useMemo(
-    () => aggregateNfeBySupplier(filteredInvoices),
-    [filteredInvoices],
+    () => aggregateNfeBySupplier(filteredInvoices, includeCancelled),
+    [filteredInvoices, includeCancelled],
   );
 
   const cfopSummary = useMemo(
-    () => aggregateNfeByCfop(filteredInvoices),
-    [filteredInvoices],
+    () => aggregateNfeByCfop(filteredInvoices, includeCancelled),
+    [filteredInvoices, includeCancelled],
   );
 
   const isFiltered =
@@ -253,18 +267,10 @@ export function XmlNfePage() {
     ncmFilter !== 'Todos' ||
     cstFilter !== 'Todos';
 
-  const stats = useMemo(() => {
-    const totalValue = filteredInvoices.reduce((acc, n) => acc + n.valorTotal, 0);
-    const totalTaxes = filteredInvoices.reduce((acc, n) => acc + n.valorTributosTotal, 0);
-    const totalCbsIbs = filteredInvoices.reduce((acc, n) => acc + n.valorCbs + n.valorIbs, 0);
-    return {
-      count: filteredInvoices.length,
-      totalValue: Math.round(totalValue * 100) / 100,
-      totalTaxes: Math.round(totalTaxes * 100) / 100,
-      totalCbsIbs: Math.round(totalCbsIbs * 100) / 100,
-      totalItems: filteredItems.length,
-    };
-  }, [filteredInvoices, filteredItems]);
+  const stats = useMemo(
+    () => computeNfeSummaryStats(filteredInvoices, includeCancelled, filteredItems.length),
+    [filteredInvoices, includeCancelled, filteredItems.length],
+  );
 
   const hasData = invoices.length > 0;
 
@@ -405,7 +411,7 @@ export function XmlNfePage() {
                 <span>
                   <strong>Exemplo fictício carregado:</strong> 2 NF-e demonstrativas contendo tags de{' '}
                   <strong>CBS e IBS</strong> (NT 2025.002) e{' '}
-                  <strong>1 nota cancelada (cStat 101)</strong> para demonstrar a auditoria fiscal.
+                  <strong>1 nota cancelada (cStat 101)</strong>, automaticamente excluída dos totais.
                 </span>
               </div>
               <button
@@ -418,12 +424,51 @@ export function XmlNfePage() {
             </div>
           )}
 
+          {stats.cancelledCount > 0 && (
+            <div
+              role="status"
+              className={`flex flex-col gap-2 rounded-2xl border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${
+                includeCancelled
+                  ? 'border-amber-300 bg-amber-50/90 text-amber-950'
+                  : 'border-rose-200 bg-rose-50/70 text-rose-950'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    includeCancelled
+                      ? 'bg-amber-200 text-amber-950'
+                      : 'bg-rose-200/80 text-rose-950'
+                  }`}
+                >
+                  {includeCancelled
+                    ? `Inclui ${stats.cancelledCount} ${stats.cancelledCount === 1 ? 'cancelada' : 'canceladas'}`
+                    : `${stats.excludedCancelledCount} ${stats.excludedCancelledCount === 1 ? 'cancelada excluída' : 'canceladas excluídas'} dos totais`}
+                </span>
+                <span>
+                  {includeCancelled
+                    ? 'Atenção: os totais, resumos e exportações abaixo incluem notas canceladas/denegadas.'
+                    : 'Notas canceladas ou denegadas (SEFAZ) não somam em Valor Total, Tributos, Itens nem exportações.'}
+                </span>
+              </div>
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={includeCancelled}
+                  onChange={(e) => setIncludeCancelled(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                />
+                <span>Incluir canceladas nos totais</span>
+              </label>
+            </div>
+          )}
+
           {/* KPIs */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-600">
-                <span className="inline-flex items-center gap-1.5">
-                  Notas Carregadas
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  {includeCancelled ? 'Notas (inclui canceladas)' : 'Notas Válidas'}
                   {isFiltered && (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
                       Filtrado
@@ -434,14 +479,21 @@ export function XmlNfePage() {
               </div>
               <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.count}</p>
               <p className="mt-1 text-xs text-slate-500">
-                {invoices.length}/200 arquivos carregados
+                {stats.excludedCancelledCount > 0
+                  ? `${invoices.length}/200 arquivos (${stats.excludedCancelledCount} cancelada excluída)`
+                  : `${invoices.length}/200 arquivos carregados`}
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center gap-1.5">
                   Valor Total (NF-e)
+                  {stats.includesCancelled && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold normal-case text-amber-900">
+                      Inclui canceladas
+                    </span>
+                  )}
                   {isFiltered && (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
                       Filtrado
@@ -453,13 +505,22 @@ export function XmlNfePage() {
               <p className="mt-2.5 text-2xl font-bold text-emerald-600">
                 {formatBRL(stats.totalValue)}
               </p>
-              <p className="mt-1 text-xs text-slate-400">Soma do valor total das notas</p>
+              <p className="mt-1 text-xs text-slate-400">
+                {stats.includesCancelled
+                  ? 'Inclui notas canceladas (opção ativa)'
+                  : 'Soma das notas válidas'}
+              </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center gap-1.5">
                   Tributos Destacados
+                  {stats.includesCancelled && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold normal-case text-amber-900">
+                      Inclui canceladas
+                    </span>
+                  )}
                   {isFiltered && (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
                       Filtrado
@@ -480,7 +541,7 @@ export function XmlNfePage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center gap-1.5">
                   Itens / Produtos
                   {isFiltered && (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-800">
@@ -491,7 +552,11 @@ export function XmlNfePage() {
                 <Package className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.totalItems}</p>
-              <p className="mt-1 text-xs text-slate-400">Com NCM, CFOP e unitário</p>
+              <p className="mt-1 text-xs text-slate-400">
+                {stats.includesCancelled
+                  ? 'Itens de todas as notas (inclui canceladas)'
+                  : 'Itens de notas válidas (NCM/CFOP)'}
+              </p>
             </div>
           </div>
 
@@ -508,9 +573,9 @@ export function XmlNfePage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                disabled={filteredInvoices.length === 0}
+                disabled={activeInvoices.length === 0}
                 onClick={async () => {
-                  await exportNfeToExcel(filteredInvoices);
+                  await exportNfeToExcel(filteredInvoices, { includeCancelled });
                   trackExportDownload('xml-nfe-excel', 'xlsx');
                   showToast('Planilha Excel de NF-e gerada com sucesso!');
                 }}
@@ -522,9 +587,9 @@ export function XmlNfePage() {
               </button>
               <button
                 type="button"
-                disabled={filteredInvoices.length === 0}
+                disabled={activeInvoices.length === 0}
                 onClick={() => {
-                  exportNfeToCsv(filteredInvoices);
+                  exportNfeToCsv(filteredInvoices, { includeCancelled });
                   trackExportDownload('xml-nfe-excel', 'csv');
                   showToast('CSV de NF-e baixado com sucesso!');
                 }}
@@ -535,13 +600,21 @@ export function XmlNfePage() {
               </button>
               <button
                 type="button"
-                disabled={filteredInvoices.length === 0}
+                disabled={activeInvoices.length === 0}
                 onClick={async () => {
                   const summary = [
                     'Resumo XML NF-e — Utilia',
-                    `• Notas fiscais: ${stats.count} (${stats.totalItems} itens)`,
+                    `• Notas fiscais: ${stats.count} (${stats.totalItems} itens)${
+                      stats.excludedCancelledCount > 0
+                        ? ` — ${stats.excludedCancelledCount} cancelada(s) excluída(s)`
+                        : stats.includesCancelled
+                          ? ' — inclui canceladas'
+                          : ''
+                    }`,
                     `• Valor total: ${formatBRL(stats.totalValue)}`,
-                    `• Tributos destacados: ${formatBRL(stats.totalTaxes)}`,
+                    `• Tributos destacados: ${formatBRL(stats.totalTaxes)}${
+                      stats.totalCbsIbs > 0 ? ` (CBS+IBS: ${formatBRL(stats.totalCbsIbs)})` : ''
+                    }`,
                     'Processado localmente em https://useutilia.com.br/ferramentas/xml-nfe-excel',
                   ].join('\n');
                   const ok = await copyToClipboard(summary);
@@ -652,7 +725,7 @@ export function XmlNfePage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Emitente, CNPJ, NF, NCM..."
+                  placeholder="Filtrar NF, CNPJ, NCM..."
                   title="Buscar por emitente, CNPJ, número da NF, NCM ou produto"
                   aria-label="Buscar notas fiscais ou itens"
                   className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
@@ -762,15 +835,34 @@ export function XmlNfePage() {
                         </td>
                       </tr>
                     ) : (
-                      filteredInvoices.map((n) => (
-                      <tr key={n.id} className="hover:bg-slate-50/70">
+                      filteredInvoices.map((n) => {
+                        const cancelled = isCancelledOrDeniedNfe(n);
+                        const excluded = cancelled && !includeCancelled;
+                        return (
+                      <tr
+                        key={n.id}
+                        className={excluded ? 'bg-rose-50/35 text-slate-500' : 'hover:bg-slate-50/70'}
+                      >
                         <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-600">
                           {n.dataEmissao}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
                           <span className="font-semibold text-slate-900">{n.numero}</span>
                           <span className="ml-1.5 text-xs text-slate-400">Sér. {n.serie}</span>
-                          <div className="text-[11px] text-slate-400">{n.modelo}</div>
+                          <div className="flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
+                            <span>{n.modelo}</span>
+                            {cancelled && (
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                  excluded
+                                    ? 'bg-rose-100 text-rose-800'
+                                    : 'bg-amber-100 text-amber-900'
+                                }`}
+                              >
+                                {excluded ? `${n.statusLabel} • fora dos totais` : `${n.statusLabel} • incluída`}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <div className="font-medium text-slate-900">{n.emitenteNome}</div>
@@ -782,10 +874,18 @@ export function XmlNfePage() {
                           <div className="font-medium text-slate-700">{n.destinatarioNome}</div>
                           <div className="text-xs text-slate-400">{n.destinatarioDoc}</div>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
+                        <td
+                          className={`whitespace-nowrap px-4 py-3 text-right tabular-nums ${
+                            excluded ? 'line-through text-slate-400' : 'text-slate-600'
+                          }`}
+                        >
                           {formatBRL(n.valorTributosTotal)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-emerald-700">
+                        <td
+                          className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${
+                            excluded ? 'line-through text-slate-400' : 'text-emerald-700'
+                          }`}
+                        >
                           {formatBRL(n.valorTotal)}
                         </td>
                         <td className="px-3 py-3 text-center">
@@ -802,7 +902,8 @@ export function XmlNfePage() {
                           </button>
                         </td>
                       </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

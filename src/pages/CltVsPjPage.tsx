@@ -697,16 +697,36 @@ export function CltVsPjPage() {
                     <span>Líquido no mês faturado</span>
                     <span className="tabular-nums">{formatBRL(comparison.pj.monthlyNet)}</span>
                   </div>
+                  <div className="mt-2 space-y-1 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-[11px] text-slate-600">
+                    <div className="flex justify-between">
+                      <span>
+                        {comparison.pj.billedMonths} meses faturados ({comparison.pj.billedMonths} ×{' '}
+                        {formatBRL(comparison.pj.monthlyNet)})
+                      </span>
+                      <span className="font-semibold tabular-nums text-slate-800">
+                        {formatBRL(comparison.pj.annualBilledNetSubtotal)}
+                      </span>
+                    </div>
+                    {comparison.pj.unbilledMonths > 0 && (
+                      <div className="flex justify-between text-rose-700">
+                        <span>
+                          {comparison.pj.unbilledMonths} mês de férias (custos fixos continuam:{' '}
+                          {formatBRL(comparison.pj.fixedMonthlyCosts)})
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          -{formatBRL(comparison.pj.annualUnbilledFixedCosts)}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-t border-slate-100 pt-1 text-slate-800 font-semibold">
+                      <span>Total líquido anual (12 meses)</span>
+                      <span className="tabular-nums">{formatBRL(comparison.pj.totalAnnualNet)}</span>
+                    </div>
+                  </div>
                   <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-slate-900">
-                    <span>Equivalente PJ / mês (base 12m)</span>
+                    <span>Equivalente PJ / mês (total anual ÷ 12)</span>
                     <span className="text-emerald-700 tabular-nums">
                       {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-xs text-slate-600">
-                    <span>Total líquido anual estimado</span>
-                    <span className="font-semibold tabular-nums">
-                      {formatBRL(comparison.pj.totalAnnualNet)}
                     </span>
                   </div>
                 </div>
@@ -748,10 +768,10 @@ export function CltVsPjPage() {
                         {formatBRL(comparison.pj.cashMonthlyEquivalent)}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
-                        {formatBRL(comparison.clt.cashMonthlyEquivalent * 12)}
+                        {formatBRL(comparison.clt.cashAnnualEquivalent)}
                       </td>
                       <td className="px-5 py-2.5 text-right tabular-nums text-slate-600">
-                        {formatBRL(comparison.pj.cashMonthlyEquivalent * 12)}
+                        {formatBRL(comparison.pj.cashAnnualEquivalent)}
                       </td>
                     </tr>
                     <tr>
@@ -765,10 +785,10 @@ export function CltVsPjPage() {
                         {formatBRL(comparison.pj.wealthMonthlyEquivalent + comparison.pj.vacation13thProvisionMonthly)}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
-                        {formatBRL(comparison.clt.wealthMonthlyEquivalent * 12)}
+                        {formatBRL(comparison.clt.wealthAnnualEquivalent)}
                       </td>
                       <td className="px-5 py-2.5 text-right tabular-nums text-slate-600">
-                        {formatBRL((comparison.pj.wealthMonthlyEquivalent + comparison.pj.vacation13thProvisionMonthly) * 12)}
+                        {formatBRL(comparison.pj.wealthAnnualEquivalent + comparison.pj.vacation13thProvisionAnnual)}
                       </td>
                     </tr>
                     <tr>
@@ -776,7 +796,8 @@ export function CltVsPjPage() {
                         Benefícios indiretos (VR/VA/Saúde CLT)
                         {comparison.pj.healthPlanCost > 0 && (
                           <span className="block text-[11px] font-normal text-slate-600">
-                            No PJ, o plano de saúde ({formatBRL(comparison.pj.healthPlanCost)}/mês) já foi abatido como custo acima.
+                            No PJ, o plano de saúde ({formatBRL(comparison.pj.healthPlanCost)}/mês × 12 ={' '}
+                            {formatBRL(comparison.pj.healthPlanCost * 12)}/ano) já foi abatido como custo acima.
                           </span>
                         )}
                       </td>
@@ -787,7 +808,7 @@ export function CltVsPjPage() {
                         R$ 0,00
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
-                        {formatBRL(comparison.clt.indirectBenefitsMonthly * 12)}
+                        {formatBRL(comparison.clt.indirectBenefitsAnnual)}
                       </td>
                       <td className="px-5 py-2.5 text-right tabular-nums text-slate-500">
                         R$ 0,00
