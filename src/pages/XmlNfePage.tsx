@@ -27,7 +27,6 @@ import { getToolById } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
-import { decodeFileBuffer } from '../utils/extrato/encoding';
 import { analyzeNfeBatch } from '../utils/nfe/nfeAnalyzer';
 import {
   aggregateNfeByCfop,
@@ -36,12 +35,13 @@ import {
   exportNfeToExcel,
 } from '../utils/nfe/nfeExporter';
 import { NfeInvoice, parseNfeXml } from '../utils/nfe/nfeParser';
-import {
-  extractXmlsFromZip,
-  MAX_XML_BATCH_BYTES,
-  MAX_XML_SINGLE_BYTES,
-} from '../utils/nfe/nfeZip';
+import { prepareNfeXmlBatchInWorker } from '../utils/nfe/nfeWorkerClient';
 import { getSampleNfeInvoices } from '../utils/nfe/sampleNfe';
+import {
+  PROCESSING_LIMITS,
+  validateFileBatch,
+  yieldToMainThread,
+} from '../utils/processingLimits';
 
 const NFE_META = getToolById('xml-nfe-excel');
 const NFE_FAQ: FaqEntry[] = NFE_META.faq;
@@ -82,51 +82,57 @@ export function XmlNfePage() {
     }
 
     setErrorMsg(null);
-    if (zipFiles.length > 0) setIsReadingZip(true);
+    setIsReadingZip(true);
 
-    const xmlPayloads: { name: string; buffer: ArrayBuffer }[] = [];
     const errors: string[] = [];
-    let batchBytes = 0;
-
-    try {
-      for (const file of directXmls) {
-        if (invoices.length + xmlPayloads.length >= 200) {
-          errors.push('Limite de segurança: processe no máximo 200 arquivos XML por lote.');
-          break;
-        }
-        if (file.size > MAX_XML_SINGLE_BYTES) {
-          errors.push(`O arquivo "${file.name}" ultrapassa o limite de 5 MB por XML.`);
-          continue;
-        }
-        if (batchBytes + file.size > MAX_XML_BATCH_BYTES) {
-          errors.push('O lote ultrapassa 40 MB no total. Processe em lotes menores.');
-          break;
-        }
-        batchBytes += file.size;
-        xmlPayloads.push({ name: file.name, buffer: await file.arrayBuffer() });
-      }
-
-      for (const zipFile of zipFiles) {
-        const remaining = 200 - (invoices.length + xmlPayloads.length);
-        const extracted = await extractXmlsFromZip(zipFile, remaining, batchBytes);
-        if (extracted.warnings.length > 0) errors.push(...extracted.warnings);
-        for (const item of extracted.files) {
-          batchBytes += item.buffer.byteLength;
-          xmlPayloads.push(item);
-        }
-      }
-    } finally {
-      setIsReadingZip(false);
-    }
+    const limits = PROCESSING_LIMITS.xmlNfe;
+    const directValidated = validateFileBatch(directXmls, invoices.length, 0, limits);
+    const zipValidated = validateFileBatch(
+      zipFiles,
+      0,
+      0,
+      { ...limits, maxFiles: 20 },
+      { allowZipUpTo: limits.maxZipBytes },
+    );
+    errors.push(...directValidated.errors, ...zipValidated.errors);
 
     const parsed: NfeInvoice[] = [];
-    for (const payload of xmlPayloads) {
-      try {
-        const { text } = decodeFileBuffer(payload.buffer);
-        parsed.push(parseNfeXml(text, payload.name));
-      } catch (err) {
-        errors.push(err instanceof Error ? err.message : `Erro ao ler ${payload.name}`);
+    const deadline = Date.now() + limits.maxProcessingMs;
+
+    try {
+      const remainingSlots = Math.max(0, limits.maxFiles - invoices.length);
+      const prepared = await prepareNfeXmlBatchInWorker(
+        directValidated.accepted,
+        zipValidated.accepted,
+        remainingSlots,
+        0,
+        limits.maxProcessingMs,
+      );
+      if (prepared.warnings.length > 0) errors.push(...prepared.warnings);
+
+      for (let i = 0; i < prepared.xmlEntries.length; i++) {
+        if (Date.now() > deadline) {
+          errors.push(
+            `Tempo limite de segurança (${Math.round(limits.maxProcessingMs / 1000)}s) atingido. Processe em lotes menores.`,
+          );
+          break;
+        }
+        const entry = prepared.xmlEntries[i];
+        try {
+          parsed.push(parseNfeXml(entry.text, entry.name));
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : `Erro ao ler ${entry.name}`);
+        }
+        if ((i + 1) % 20 === 0) await yieldToMainThread();
       }
+    } catch (err) {
+      errors.push(
+        err instanceof Error
+          ? err.message
+          : 'Erro ao processar o lote de arquivos XML/ZIP.',
+      );
+    } finally {
+      setIsReadingZip(false);
     }
 
     if (errors.length > 0) setErrorMsg(errors.slice(0, 5).join(' | '));

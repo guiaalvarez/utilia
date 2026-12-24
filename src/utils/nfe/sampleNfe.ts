@@ -125,6 +125,9 @@ const SAMPLE_NFE_2 = `<?xml version="1.0" encoding="UTF-8"?>
   </NFe>
 </nfeProc>`;
 
+export const SAMPLE_NFE_XML_1 = SAMPLE_NFE_1;
+export const SAMPLE_NFE_XML_2 = SAMPLE_NFE_2;
+
 export function getSampleNfeInvoices(): NfeInvoice[] {
   return [
     parseNfeXml(SAMPLE_NFE_1, 'NFe_48210_TechSupply.xml'),

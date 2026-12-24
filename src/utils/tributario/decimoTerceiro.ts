@@ -1,4 +1,6 @@
 import { calculateNetSalary } from './calculators';
+import { roundCurrency, subCurrency, sumCurrency } from './money';
+import { DEFAULT_TAX_YEAR } from './taxConfigs';
 
 export interface DecimoTerceiroInput {
   grossSalary: number;
@@ -6,9 +8,11 @@ export interface DecimoTerceiroInput {
   averageExtras: number;
   dependents: number;
   applyIr2026Exemption: boolean;
+  taxYear?: number;
 }
 
 export interface DecimoTerceiroResult {
+  taxYear: number;
   baseSalary: number;
   monthsWorked: number;
   totalGross: number;
@@ -21,31 +25,29 @@ export interface DecimoTerceiroResult {
   totalNet: number;
 }
 
-function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
-
 export function calculateDecimoTerceiro(input: DecimoTerceiroInput): DecimoTerceiroResult {
-  const grossSalary = Math.max(0, input.grossSalary);
-  const averageExtras = Math.max(0, input.averageExtras);
-  const baseSalary = round2(grossSalary + averageExtras);
+  const grossSalary = roundCurrency(Math.max(0, input.grossSalary));
+  const averageExtras = roundCurrency(Math.max(0, input.averageExtras));
+  const baseSalary = sumCurrency(grossSalary, averageExtras);
   const monthsWorked = Math.min(12, Math.max(1, Math.round(input.monthsWorked)));
 
-  const totalGross = round2((baseSalary / 12) * monthsWorked);
-  const firstInstallment = round2(totalGross / 2);
+  const totalGross = roundCurrency((baseSalary / 12) * monthsWorked);
+  const firstInstallment = roundCurrency(totalGross / 2);
 
   const taxRes = calculateNetSalary(
     totalGross,
     Math.max(0, Math.floor(input.dependents)),
     0,
     input.applyIr2026Exemption,
+    input.taxYear ?? DEFAULT_TAX_YEAR,
   );
 
-  const totalDiscounts = round2(taxRes.inss + taxRes.irrf);
-  const totalNet = round2(Math.max(0, totalGross - totalDiscounts));
-  const secondInstallment = round2(Math.max(0, totalNet - firstInstallment));
+  const totalDiscounts = sumCurrency(taxRes.inss, taxRes.irrf);
+  const totalNet = Math.max(0, subCurrency(totalGross, totalDiscounts));
+  const secondInstallment = Math.max(0, subCurrency(totalNet, firstInstallment));
 
   return {
+    taxYear: taxRes.taxYear,
     baseSalary,
     monthsWorked,
     totalGross,

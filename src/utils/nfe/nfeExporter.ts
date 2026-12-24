@@ -159,7 +159,7 @@ function buildFilename(ext: 'xlsx' | 'csv'): string {
   return `Utilia_NFe_${yyyy}-${mm}-${dd}.${ext}`;
 }
 
-export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
+export async function buildNfeExcelWorkbook(invoices: NfeInvoice[]) {
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
 
@@ -427,6 +427,11 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
   wsAudit['!cols'] = [{ wch: 12 }, { wch: 24 }, { wch: 12 }, { wch: 30 }, { wch: 64 }];
   XLSX.utils.book_append_sheet(wb, wsAudit, 'Auditoria Fiscal');
 
+  return { XLSX, wb };
+}
+
+export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
+  const { XLSX, wb } = await buildNfeExcelWorkbook(invoices);
   XLSX.writeFile(wb, buildFilename('xlsx'));
 }
 

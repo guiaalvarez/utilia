@@ -28,8 +28,9 @@ import {
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { exportToCsv, exportToExcel } from '../utils/extrato/exporter';
-import { processBankFile } from '../utils/extrato/fileProcessor';
+import { processBankFilesInWorker } from '../utils/extrato/extratoWorkerClient';
 import { analyzeExtratoInsights } from '../utils/extrato/financialInsights';
+import { PROCESSING_LIMITS, validateFileBatch } from '../utils/processingLimits';
 import { getSampleParseResult } from '../utils/extrato/sampleData';
 import {
   applyUserRulesToTransactions,
@@ -110,27 +111,29 @@ export function LimpaExtratoPage() {
         return;
       }
 
-      if (loadedFiles.length + validFiles.length > 20) {
-        setErrorMessage('Limite de segurança: selecione no máximo 20 extratos por vez para evitar travamento do navegador.');
-        return;
-      }
-      const oversized = validFiles.find((f) => f.size > 15 * 1024 * 1024);
-      if (oversized) {
-        setErrorMessage(`O arquivo "${oversized.name}" ultrapassa o limite de 15 MB por arquivo.`);
-        return;
-      }
-      const batchBytes = validFiles.reduce((acc, f) => acc + f.size, 0);
-      if (batchBytes > 30 * 1024 * 1024) {
-        setErrorMessage('O lote selecionado ultrapassa 30 MB no total. Divida em lotes menores para processar com folga.');
+      const validated = validateFileBatch(
+        validFiles,
+        loadedFiles.length,
+        0,
+        PROCESSING_LIMITS.limpaExtrato,
+      );
+
+      if (validated.accepted.length === 0) {
+        setErrorMessage(
+          validated.errors[0] ?? 'Nenhum arquivo válido encontrado dentro dos limites de segurança.',
+        );
         return;
       }
 
-      const results = await Promise.all(validFiles.map((f) => processBankFile(f)));
+      const batchOutput = await processBankFilesInWorker(
+        validated.accepted,
+        PROCESSING_LIMITS.limpaExtrato.maxProcessingMs,
+      );
       const newSummaries: LoadedFileSummary[] = [];
       const newTransactions: Transaction[] = [];
-      const warnings: string[] = [];
+      const warnings: string[] = [...validated.errors, ...batchOutput.errors];
 
-      for (const res of results) {
+      for (const res of batchOutput.results) {
         if (res.transactions.length > 0) {
           newSummaries.push(res.fileSummary);
           newTransactions.push(...res.transactions);
@@ -140,7 +143,7 @@ export function LimpaExtratoPage() {
         }
       }
 
-      if (warnings.length > 0) setErrorMessage(warnings.join(' | '));
+      if (warnings.length > 0) setErrorMessage(warnings.slice(0, 5).join(' | '));
 
       if (newTransactions.length > 0) {
         const existingFitKeys = new Set(
@@ -174,8 +177,12 @@ export function LimpaExtratoPage() {
             : `${deduped.length} lançamentos importados com sucesso.`,
         );
       }
-    } catch {
-      setErrorMessage('Ocorreu um erro ao ler o arquivo. Verifique se o OFX ou CSV é válido.');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Ocorreu um erro ao ler o arquivo. Verifique se o OFX ou CSV é válido.',
+      );
     } finally {
       setIsProcessing(false);
     }

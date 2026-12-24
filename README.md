@@ -1,40 +1,42 @@
 # Utilia
 
-Hub gratuito e **100% client-side** de ferramentas financeiras, tributárias e de documentos para o Brasil. Todos os arquivos e cálculos rodam localmente na memória do navegador, sem envio de dados para servidores — reforçado tecnicamente por `Content-Security-Policy` restritivo (`script-src 'self'`, `connect-src 'self' blob:`).
+Hub gratuito e **100% client-side** de ferramentas financeiras, tributárias e de documentos para o Brasil. Todos os arquivos e cálculos rodam localmente na memória do navegador (incluindo Web Workers dedicados para lotes pesados), sem envio de dados para servidores — reforçado tecnicamente por `Content-Security-Policy` restritivo (`script-src 'self'`, `worker-src 'self'`, `connect-src 'self' blob:`).
 
 🌐 **Site em produção:** https://useutilia.com.br  
 📘 **Metodologia e registro de atualizações:** https://useutilia.com.br/metodologia
 
-## Ferramentas incluídas (10 ferramentas)
+## Ferramentas incluídas (10 ferramentas + 3 hubs por público)
 
 ### Reforma 2027 & Fiscal
-- **Simulador Reforma Tributária 2027** (`/ferramentas/reforma-tributaria`) — Projeção 2026–2033 com CBS oficial de 10,4% em 2027–2028 (Cartilha RFB 18/12/2026), IBS 0,1% inicial e estimativa editável 2033, decomposição por tributo, saldo credor, Split Payment e comparador Simples Nacional Híbrido (B2B).
-- **XML de NF-e para Excel** (`/ferramentas/xml-nfe-excel`) — Extrai notas fiscais NF-e/NFC-e em lote com resumo tributário (incluindo novas tags **CBS/IBS** da NT 2025.002) e itens detalhados (NCM/CFOP).
-- **CLT vs PJ & Salário Líquido 2026** (`/ferramentas/clt-vs-pj`) — Comparador anualizado (INSS 2026 Portaria Interministerial MPS/MF nº 13/2026, IRRF 2026 Lei nº 15.270/2025, Simples Nacional Anexo III/V/Fator R, MEI, Lucro Presumido) com ponto de equilíbrio.
-- **LimpaExtrato** (`/ferramentas/limpa-extrato`) — Converte e categoriza extratos bancários OFX (SGML/ISO-8859-1 e XML), OFC e CSV para Excel (`.xlsx`) e CSV BR protegido contra *formula injection*.
+- **Simulador Reforma Tributária 2027** (`/ferramentas/reforma-tributaria`) — Projeção 2026–2033 com **CBS de referência de 10,5%**, **CBS efetiva de 10,4% em 2027–2028** e **IBS inicial de 0,1%** (Cartilha RFB 18/12/2026 e LC nº 214/2025), presets por CNAE, comparação de regimes/margens, cenários salvos localmente e exportação Excel/PDF.
+- **XML de NF-e para Excel** (`/ferramentas/xml-nfe-excel`) — Extrai lotes de NF-e/NFC-e (`.xml` e `.zip` em Web Worker com defesa anti zip-bomb), filtros por CFOP/NCM/CST e planilha `.xlsx` com **6 abas** (`Notas Fiscais`, `Itens das Notas`, `Por Fornecedor`, `Por CFOP`, `Resumo Mensal` e `Auditoria Fiscal`), incluindo tags **CBS/IBS** (NT 2025.002).
+- **CLT vs PJ & Salário Líquido** (`/ferramentas/clt-vs-pj`) — Comparador anualizado (tabelas versionadas `2025`/`2026`, Simples Nacional Anexo III/V/Fator R, MEI, Lucro Presumido), ponto de equilíbrio e calculadora **"Qual proposta PJ pedir?"**.
+- **LimpaExtrato** (`/ferramentas/limpa-extrato`) — Converte e categoriza extratos bancários OFX (SGML/ISO-8859-1 e XML), OFC e CSV em Web Worker para Excel (`.xlsx`) e CSV BR protegido contra *formula injection*, com regras locais personalizadas e organizador financeiro local.
 
 ### Trabalhista, Finanças & Documentos PDF
-- **Calculadora de Rescisão CLT** (`/ferramentas/rescisao-clt`) — Verbas rescisórias, aviso prévio proporcional (Lei 12.506/2011), INSS/IRRF 2026 e FGTS (40%/20%).
-- **Calculadora de Férias CLT** (`/ferramentas/ferias-clt`) — 1/3 constitucional, venda de 10 dias (abono pecuniário isento), adiantamento do 13º e descontos 2026.
-- **Calculadora de 13º Salário** (`/ferramentas/decimo-terceiro`) — 1ª e 2ª parcelas líquidas (integral ou proporcional) com tributação exclusiva.
-- **Simulador de Juros Compostos** (`/ferramentas/juros-compostos`) — Taxa equivalente composta, aportes mensais, gráfico de evolução e renda passiva estimada.
-- **PDF Privado** (`/ferramentas/pdf-privado`) — Juntar e dividir arquivos PDF localmente via `pdf-lib`.
-- **Gerador de Recibo em PDF** (`/ferramentas/gerador-recibo-pdf`) — Recibos de pagamento em 1 ou 2 vias A4 com valor por extenso automático e validação de CPF/CNPJ.
+- **Calculadora de Rescisão CLT** (`/ferramentas/rescisao-clt`) — Verbas rescisórias com seleção automática da tabela tributária (`2025`/`2026`) pela data de desligamento, aviso prévio proporcional (Lei 12.506/2011), comparador de datas, FGTS (40%/20%) e estimativa de Seguro-Desemprego.
+- **Calculadora de Férias CLT** (`/ferramentas/ferias-clt`) — 1/3 constitucional, venda de 10 dias (abono pecuniário isento), adiantamento do 13º, calendário de períodos aquisitivo/concessivo e descontos oficiais.
+- **Calculadora de 13º Salário** (`/ferramentas/decimo-terceiro`) — 1ª e 2ª parcelas líquidas (integral ou proporcional) com tributação exclusiva e calendário legal.
+- **Simulador de Juros Compostos** (`/ferramentas/juros-compostos`) — Taxa equivalente composta, IR regressivo (Lei 11.033/2004), ganho real (IPCA) e modo Meta Inversa líquida.
+- **PDF Privado** (`/ferramentas/pdf-privado`) — Juntar, dividir, rotacionar páginas e converter imagens (JPG/PNG/WebP) em PDF localmente via `pdf-lib`.
+- **Gerador de Recibo em PDF** (`/ferramentas/gerador-recibo-pdf`) — Recibos e cobranças com QR Code Pix validado (EMVCo), 1 ou 2 vias A4, valor por extenso e validação de CPF/CNPJ.
 
-## Stack e Engenharia
+## Arquitetura, Precisão e Engenharia
 
-- React 19 + TypeScript + Vite + Tailwind CSS v4 (`React.lazy` code-splitting por rota)
-- `xlsx`, `papaparse`, `pdf-lib`, `lucide-react`, `@vercel/analytics`
-- Vitest + jsdom (`56` testes automatizados executados também via GitHub Actions CI)
-- Headers de segurança e CSP restritivo configurados em `vercel.json`
-- SEO estático por rota (`canonical`, `og:image`, `WebApplication`, `BreadcrumbList`, `FAQPage`, `404.html` real e `sitemap.xml` com 16 URLs)
+- **Stack:** React 19 + TypeScript + Vite 8 (Rolldown) + Tailwind CSS v4 (`React.lazy` code-splitting por rota)
+- **Tabelas Tributárias por Vigência (`src/utils/tributario/taxConfigs.ts`):** estrutura `TaxYearConfig` / `TAX_CONFIGS` (`2025` e `2026`, pronta para `2027`), aplicando automaticamente as faixas da data de referência em cálculos históricos.
+- **Precisão Monetária (`src/utils/tributario/money.ts`):** aritmética em centavos inteiros e soma exata em pontos-base no INSS progressivo com truncamento final de 2 casas (padrão eSocial/RFB: teto oficial `R$ 988,09` em 2026 e `R$ 951,63` em 2025).
+- **Web Workers & Limites Consistentes (`src/utils/processingLimits.ts`):** descompactação `.zip`/decodificação de XMLs NF-e e parsing de extratos OFX/CSV fora da thread principal, com limites de quantidade, tamanho individual/total, tempo máximo (timeout) e isolamento de arquivos corrompidos.
+- **Segurança & CSP (`vercel.json`):** `Content-Security-Policy` estrito (`script-src 'self'`, `worker-src 'self'`, `connect-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'none'`), compatível com Vercel Web Analytics em mesma origem (`/_vercel/insights/*`).
+- **SEO Unificado (`src/data/seoCatalog.json` + `scripts/postbuild-seo.mjs`):** fonte única para UI e HTML estático por rota (`canonical`, `og:image`, `WebApplication`, `BreadcrumbList`, `FAQPage`, `404.html` e `sitemap.xml` com 19 URLs).
+- **Testes Automatizados:** **91 testes** em 11 arquivos via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo 3 níveis: unitário/precisão monetária, fronteiras de faixas/limites, integração ponta a ponta (XML → `.xlsx` com 6 abas) e regressão com casos de referência independentes.
 
 ## Comandos locais
 
 ```bash
 npm install
 npm run dev      # servidor de desenvolvimento
-npm test         # executa todos os testes Vitest
+npm test         # executa os 91 testes Vitest
 npm run build    # build + geração de HTMLs SEO, 404.html, JSON-LD, sitemap.xml e robots.txt
 ```
 

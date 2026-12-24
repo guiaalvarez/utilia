@@ -127,8 +127,17 @@ export function RescisaoCltPage() {
       averageSalaryLast3Months: avg > 0 ? avg : parsedGross ?? 0,
       monthsWorked: result.totalMonthsApprox,
       requestNumber: unemploymentReq,
+      taxYear: result.appliedTaxYear,
     });
-  }, [result.hasUnemploymentInsurance, result.totalMonthsApprox, grossError, avgSalaryLast3, parsedGross, unemploymentReq]);
+  }, [
+    result.hasUnemploymentInsurance,
+    result.totalMonthsApprox,
+    result.appliedTaxYear,
+    grossError,
+    avgSalaryLast3,
+    parsedGross,
+    unemploymentReq,
+  ]);
 
   const dateComparison = useMemo(() => {
     if (grossError || result.datesInverted) return [];
@@ -408,6 +417,17 @@ export function RescisaoCltPage() {
 
           {/* Resultado */}
           <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
+            {(result.appliedTaxYear !== 2026 || result.taxYearFallback) && (
+              <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs font-medium text-sky-900">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+                <span>
+                  {result.taxYearFallback
+                    ? `Tabela oficial de ${result.requestedTaxYear} ainda não cadastrada: aplicando automaticamente as faixas oficiais de ${result.appliedTaxYear}.`
+                    : `Cálculo histórico: aplicando automaticamente as tabelas oficiais de INSS, IRRF e Seguro-Desemprego vigentes em ${result.appliedTaxYear} (conforme a data de desligamento).`}
+                </span>
+              </div>
+            )}
+
             {result.datesInverted && (
               <div
                 role="alert"

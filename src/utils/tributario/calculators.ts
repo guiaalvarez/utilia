@@ -1,3 +1,21 @@
+import {
+  fromCents,
+  mulCentsByBpsExact,
+  mulCurrency,
+  percentOf,
+  roundCurrency,
+  subCurrency,
+  sumCurrency,
+  toCents,
+  truncateBpsScaledToReais,
+} from './money';
+import {
+  DEFAULT_TAX_YEAR,
+  getTaxYearConfig,
+  TAX_CONFIG_2026,
+  TaxYearConfig,
+} from './taxConfigs';
+
 export type PjRegime =
   | 'simples-anexo-3'
   | 'simples-fator-r'
@@ -13,6 +31,7 @@ export interface InssBracketBreakdown {
 }
 
 export interface NetSalaryResult {
+  taxYear: number;
   grossSalary: number;
   inss: number;
   inssEffectiveRate: number;
@@ -44,9 +63,11 @@ export interface CltVsPjInput {
   pjIncludeVacation13thProvision?: boolean; // provisão mensal de férias + 13º no PJ
   pjBilledMonthsPerYear: number; // 11 (férias sem faturar) ou 12
   applyIr2026Exemption: boolean;
+  taxYear?: number;
 }
 
 export interface CltVsPjResult {
+  taxYear: number;
   clt: {
     monthlyNetSalary: number;
     monthlyInss: number;
@@ -93,82 +114,92 @@ export interface PjProposalScenarios {
   conservative: { pjMonthly: number; description: string };
 }
 
-// Faixas progressivas oficiais do INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 9/1/2026)
-const INSS_BRACKETS = [
-  { upTo: 1621.0, rate: 0.075, label: 'Até R$ 1.621,00' },
-  { upTo: 2902.84, rate: 0.09, label: 'De R$ 1.621,01 a R$ 2.902,84' },
-  { upTo: 4354.27, rate: 0.12, label: 'De R$ 2.902,85 a R$ 4.354,27' },
-  { upTo: 8475.55, rate: 0.14, label: 'De R$ 4.354,28 a R$ 8.475,55' },
-];
+export const INSS_CEILING = TAX_CONFIG_2026.inssCeiling;
+export const MIN_WAGE = TAX_CONFIG_2026.minimumWage;
 
-export const INSS_CEILING = 8475.55;
-export const MIN_WAGE = 1621.0;
-const DEPENDENT_DEDUCTION = 189.59;
-const SIMPLIFIED_IRRF_DEDUCTION = 607.2; // 25% da faixa isenta base (R$ 2.428,80)
-
-// Tabela progressiva mensal do IRRF
-const IRRF_BRACKETS = [
-  { upTo: 2428.8, rate: 0, deduction: 0 },
-  { upTo: 2826.65, rate: 0.075, deduction: 182.16 },
-  { upTo: 3751.05, rate: 0.15, deduction: 394.16 },
-  { upTo: 4664.68, rate: 0.225, deduction: 675.49 },
-  { upTo: Infinity, rate: 0.275, deduction: 908.73 },
-];
-
-function round2(v: number): number {
-  return Math.round(v * 100) / 100;
-}
-
-export function calculateProgressiveInss(gross: number): {
+/**
+ * Calcula o INSS progressivo mensal utilizando aritmética exata em centavos × pontos-base.
+ *
+ * Regra de precisão (eSocial / IN RFB nº 2.110/2022):
+ * Cada faixa é calculada sem arredondamento intermediário em escala inteira
+ * (`baseCents * rateBps`), acumulada com precisão exata e truncada para 2 casas
+ * decimais apenas no total final — garantindo o teto oficial exato (ex.: R$ 988,09 em 2026
+ * e R$ 951,63 em 2025).
+ */
+export function calculateProgressiveInss(
+  gross: number,
+  yearOrDate?: number | string | Date,
+): {
   total: number;
   brackets: InssBracketBreakdown[];
+  taxYear: number;
 } {
-  if (gross <= 0) return { total: 0, brackets: [] };
+  const config = getTaxYearConfig(yearOrDate ?? DEFAULT_TAX_YEAR);
+  const grossCents = toCents(Math.max(0, gross));
+  if (grossCents <= 0) return { total: 0, brackets: [], taxYear: config.year };
 
-  let previousLimit = 0;
-  let total = 0;
+  let previousLimitCents = 0;
+  let totalScaled = 0;
   const brackets: InssBracketBreakdown[] = [];
 
-  for (const b of INSS_BRACKETS) {
-    if (gross <= previousLimit) break;
-    const taxableInBracket = Math.min(gross, b.upTo) - previousLimit;
-    const tax = round2(taxableInBracket * b.rate);
-    total += tax;
+  for (const b of config.inssBrackets) {
+    if (grossCents <= previousLimitCents) break;
+    const bracketCeilingCents = toCents(b.upTo);
+    const taxableCents = Math.min(grossCents, bracketCeilingCents) - previousLimitCents;
+    const bracketScaled = mulCentsByBpsExact(taxableCents, b.rateBps);
+    totalScaled += bracketScaled;
+
     brackets.push({
       faixa: b.label,
-      aliquota: b.rate * 100,
-      base: round2(taxableInBracket),
-      valor: tax,
+      aliquota: b.rateBps / 100,
+      base: fromCents(taxableCents),
+      valor: truncateBpsScaledToReais(bracketScaled),
     });
-    previousLimit = b.upTo;
+    previousLimitCents = bracketCeilingCents;
   }
 
-  return { total: round2(total), brackets };
+  return {
+    total: truncateBpsScaledToReais(totalScaled),
+    brackets,
+    taxYear: config.year,
+  };
 }
 
-function calcRawIrrf(base: number): number {
-  if (base <= 0) return 0;
-  for (const b of IRRF_BRACKETS) {
-    if (base <= b.upTo) {
-      return Math.max(0, round2(base * b.rate - b.deduction));
+function calcRawIrrf(base: number, config: TaxYearConfig): number {
+  const baseCents = toCents(base);
+  if (baseCents <= 0) return 0;
+
+  for (const b of config.irrfBrackets) {
+    const limitCents = Number.isFinite(b.upTo) ? toCents(b.upTo) : Number.POSITIVE_INFINITY;
+    if (baseCents <= limitCents) {
+      if (b.rateBps === 0) return 0;
+      const grossTax = roundCurrency(mulCentsByBpsExact(baseCents, b.rateBps) / 1_000_000);
+      return Math.max(0, subCurrency(grossTax, b.deduction));
     }
   }
   return 0;
 }
 
 /**
- * Redutor adicional da Lei 15.270/2025 (vigente em 2026):
+ * Redutor adicional da Lei nº 15.270/2025 (vigente a partir de 2026):
  * Isenção total para rendimentos tributáveis até R$ 5.000,00/mês e redução gradual até R$ 7.350,00/mês.
+ * Em anos anteriores (ex.: 2025), `config.irrfReduction` é `null` e retorna 0.
  */
-function calcIrrf2026Reduction(grossTaxable: number, taxBeforeReduction: number): number {
-  if (taxBeforeReduction <= 0) return 0;
-  if (grossTaxable <= 5000) {
-    return taxBeforeReduction;
+function calcIrrfReduction(
+  grossTaxable: number,
+  taxBeforeReduction: number,
+  config: TaxYearConfig,
+): number {
+  const rule = config.irrfReduction;
+  if (!rule || taxBeforeReduction <= 0) return 0;
+  const grossCents = toCents(grossTaxable);
+  if (grossCents <= toCents(rule.fullExemptionUpTo)) {
+    return roundCurrency(taxBeforeReduction);
   }
-  if (grossTaxable <= 7350) {
-    // Redução linear: R$ 978,62 - (0,133145 * rendimento), limitada ao imposto devido
-    const reduction = Math.max(0, 978.62 - 0.133145 * grossTaxable);
-    return round2(Math.min(taxBeforeReduction, reduction));
+  if (grossCents <= toCents(rule.gradualReductionUpTo)) {
+    const grossReais = fromCents(grossCents);
+    const reduction = Math.max(0, rule.fixedOffset - rule.slope * grossReais);
+    return roundCurrency(Math.min(taxBeforeReduction, reduction));
   }
   return 0;
 }
@@ -178,30 +209,34 @@ export function calculateNetSalary(
   dependents = 0,
   otherDiscounts = 0,
   applyIr2026Exemption = true,
+  yearOrDate?: number | string | Date,
 ): NetSalaryResult {
-  const gross = Math.max(0, grossSalary);
-  const { total: inss, brackets: inssBrackets } = calculateProgressiveInss(gross);
+  const config = getTaxYearConfig(yearOrDate ?? DEFAULT_TAX_YEAR);
+  const gross = roundCurrency(Math.max(0, grossSalary));
+  const { total: inss, brackets: inssBrackets } = calculateProgressiveInss(gross, config.year);
 
-  const legalDeduction = round2(inss + Math.max(0, dependents) * DEPENDENT_DEDUCTION);
-  const useSimplified = SIMPLIFIED_IRRF_DEDUCTION > legalDeduction;
+  const depCount = Math.max(0, Math.floor(dependents));
+  const legalDeduction = sumCurrency(inss, mulCurrency(config.dependentDeduction, depCount));
+  const useSimplified = toCents(config.simplifiedDeduction) > toCents(legalDeduction);
   const irrfDeductionMethod: 'Simplificado' | 'Legal' = useSimplified ? 'Simplificado' : 'Legal';
-  const irrfDeductionAmount = useSimplified ? SIMPLIFIED_IRRF_DEDUCTION : legalDeduction;
+  const irrfDeductionAmount = useSimplified ? config.simplifiedDeduction : legalDeduction;
 
-  const irrfBase = Math.max(0, round2(gross - irrfDeductionAmount));
-  const irrfBeforeReduction = calcRawIrrf(irrfBase);
+  const irrfBase = Math.max(0, subCurrency(gross, irrfDeductionAmount));
+  const irrfBeforeReduction = calcRawIrrf(irrfBase, config);
   const irrf2026Reduction = applyIr2026Exemption
-    ? calcIrrf2026Reduction(gross, irrfBeforeReduction)
+    ? calcIrrfReduction(gross, irrfBeforeReduction, config)
     : 0;
-  const irrf = Math.max(0, round2(irrfBeforeReduction - irrf2026Reduction));
+  const irrf = Math.max(0, subCurrency(irrfBeforeReduction, irrf2026Reduction));
 
-  const extra = Math.max(0, otherDiscounts);
-  const totalDiscounts = round2(inss + irrf + extra);
-  const netSalary = Math.max(0, round2(gross - totalDiscounts));
+  const extra = roundCurrency(Math.max(0, otherDiscounts));
+  const totalDiscounts = sumCurrency(inss, irrf, extra);
+  const netSalary = Math.max(0, subCurrency(gross, totalDiscounts));
 
   return {
+    taxYear: config.year,
     grossSalary: gross,
     inss,
-    inssEffectiveRate: gross > 0 ? round2((inss / gross) * 100) : 0,
+    inssEffectiveRate: percentOf(inss, gross),
     inssBrackets,
     irrfBase,
     irrfDeductionMethod,
@@ -209,11 +244,11 @@ export function calculateNetSalary(
     irrfBeforeReduction,
     irrf2026Reduction,
     irrf,
-    irrfEffectiveRate: gross > 0 ? round2((irrf / gross) * 100) : 0,
+    irrfEffectiveRate: percentOf(irrf, gross),
     otherDiscounts: extra,
     netSalary,
     totalDiscounts,
-    netPercentage: gross > 0 ? round2((netSalary / gross) * 100) : 0,
+    netPercentage: percentOf(netSalary, gross),
   };
 }
 
@@ -249,46 +284,50 @@ function getSimplesEffectiveRate(annualRevenue: number, anexo: 'III' | 'V'): num
 }
 
 export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
+  const config = getTaxYearConfig(input.taxYear ?? DEFAULT_TAX_YEAR);
+
   // --- CLT ---
   const cltNet = calculateNetSalary(
     input.cltGross,
     input.cltDependents,
     0,
     input.applyIr2026Exemption,
+    config.year,
   );
-  const monthlyFgts = round2(input.cltGross * 0.08);
-  const monthlyThirteenthProportional = round2(cltNet.netSalary / 12);
+  const monthlyFgts = mulCurrency(input.cltGross, 0.08);
+  const monthlyThirteenthProportional = roundCurrency(cltNet.netSalary / 12);
   // 1/3 constitucional de férias (estimativa líquida aproximada)
-  const vacationThirdGross = round2(input.cltGross / 3);
-  const monthlyVacationBonusProportional = round2((vacationThirdGross * 0.85) / 12);
+  const vacationThirdGross = roundCurrency(input.cltGross / 3);
+  const monthlyVacationBonusProportional = roundCurrency((vacationThirdGross * 0.85) / 12);
 
-  const totalMonthlyEquivalent = round2(
-    cltNet.netSalary +
-      input.cltBenefits +
-      monthlyThirteenthProportional +
-      monthlyVacationBonusProportional +
-      (input.includeFgts ? monthlyFgts : 0),
+  const cltBenefits = roundCurrency(Math.max(0, input.cltBenefits));
+  const totalMonthlyEquivalent = sumCurrency(
+    cltNet.netSalary,
+    cltBenefits,
+    monthlyThirteenthProportional,
+    monthlyVacationBonusProportional,
+    input.includeFgts ? monthlyFgts : 0,
   );
-  const totalAnnualEquivalent = round2(totalMonthlyEquivalent * 12);
+  const totalAnnualEquivalent = mulCurrency(totalMonthlyEquivalent, 12);
 
   // --- PJ ---
-  const pjGross = Math.max(0, input.pjGross);
-  const annualRevenue = pjGross * input.pjBilledMonthsPerYear;
+  const pjGross = roundCurrency(Math.max(0, input.pjGross));
+  const annualRevenue = mulCurrency(pjGross, input.pjBilledMonthsPerYear);
 
   let taxRate = 0;
   let taxAmount = 0;
-  let proLabore = MIN_WAGE;
+  let proLabore = config.minimumWage;
   let inssProLabore = 0;
   let irrfProLabore = 0;
-  const meiLimitExceeded = input.pjRegime === 'mei' && annualRevenue > 81000;
+  const meiLimitExceeded = input.pjRegime === 'mei' && annualRevenue > config.meiAnnualLimit;
   const simplesLimitExceeded =
     (input.pjRegime === 'simples-anexo-3' ||
       input.pjRegime === 'simples-fator-r' ||
       input.pjRegime === 'simples-anexo-5') &&
-    annualRevenue > 4_800_000;
+    annualRevenue > config.simplesAnnualLimit;
 
   if (input.pjRegime === 'mei') {
-    taxAmount = 86.05; // DAS MEI serviços 2026 (R$ 81,05 INSS + R$ 5,00 ISS)
+    taxAmount = config.meiServicesDas;
     taxRate = pjGross > 0 ? taxAmount / pjGross : 0;
     proLabore = 0;
     inssProLabore = 0;
@@ -296,69 +335,78 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   } else {
     if (input.pjRegime === 'simples-anexo-3') {
       taxRate = getSimplesEffectiveRate(annualRevenue, 'III');
-      proLabore = MIN_WAGE;
+      proLabore = config.minimumWage;
     } else if (input.pjRegime === 'simples-fator-r') {
       taxRate = getSimplesEffectiveRate(annualRevenue, 'III');
-      proLabore = Math.max(MIN_WAGE, round2(pjGross * 0.28));
+      proLabore = Math.max(config.minimumWage, mulCurrency(pjGross, 0.28));
     } else if (input.pjRegime === 'simples-anexo-5') {
       taxRate = getSimplesEffectiveRate(annualRevenue, 'V');
-      proLabore = MIN_WAGE;
+      proLabore = config.minimumWage;
     } else {
       // Lucro Presumido serviços (PIS 0,65% + COFINS 3% + IRPJ 4,8% + CSLL 2,88% + ISS ~3% = ~14,33%)
       taxRate = 0.1433;
-      proLabore = MIN_WAGE;
+      proLabore = config.minimumWage;
     }
 
-    taxAmount = round2(pjGross * taxRate);
-    // Contribuinte individual (sócio): 11% sobre pró-labore limitado ao teto do INSS
-    inssProLabore = round2(Math.min(proLabore, INSS_CEILING) * 0.11);
+    taxAmount = mulCurrency(pjGross, taxRate);
+    // Contribuinte individual (sócio): 11% sobre pró-labore limitado ao teto do INSS da vigência
+    inssProLabore = mulCurrency(Math.min(proLabore, config.inssCeiling), 0.11);
     const proLaboreIrBase = Math.max(
       0,
-      round2(proLabore - Math.max(inssProLabore, SIMPLIFIED_IRRF_DEDUCTION)),
+      subCurrency(proLabore, Math.max(inssProLabore, config.simplifiedDeduction)),
     );
-    const rawIr = calcRawIrrf(proLaboreIrBase);
-    const redIr = input.applyIr2026Exemption ? calcIrrf2026Reduction(proLabore, rawIr) : 0;
-    irrfProLabore = Math.max(0, round2(rawIr - redIr));
+    const rawIr = calcRawIrrf(proLaboreIrBase, config);
+    const redIr = input.applyIr2026Exemption ? calcIrrfReduction(proLabore, rawIr, config) : 0;
+    irrfProLabore = Math.max(0, subCurrency(rawIr, redIr));
   }
 
-  const accountingCost = input.pjRegime === 'mei' ? 0 : Math.max(0, input.pjAccountingCost);
-  const healthPlanCost = Math.max(0, input.pjHealthPlan ?? 0);
-  const privatePensionCost = Math.max(0, input.pjPrivatePension ?? 0);
-  const otherCosts = Math.max(0, input.pjOtherCosts);
-  const fixedMonthlyCosts = accountingCost + healthPlanCost + otherCosts;
+  const accountingCost =
+    input.pjRegime === 'mei' ? 0 : roundCurrency(Math.max(0, input.pjAccountingCost));
+  const healthPlanCost = roundCurrency(Math.max(0, input.pjHealthPlan ?? 0));
+  const privatePensionCost = roundCurrency(Math.max(0, input.pjPrivatePension ?? 0));
+  const otherCosts = roundCurrency(Math.max(0, input.pjOtherCosts));
+  const fixedMonthlyCosts = sumCurrency(accountingCost, healthPlanCost, otherCosts);
 
   const monthlyNet = Math.max(
     0,
-    round2(pjGross - taxAmount - inssProLabore - irrfProLabore - fixedMonthlyCosts),
-  );
-  // Se fatura 11 meses (1 mês de descanso), despesas fixas (contabilidade/saúde/outros) continuam no 12º mês
-  const totalAnnualNet = Math.max(
-    0,
-    round2(
-      monthlyNet * input.pjBilledMonthsPerYear -
-        (12 - input.pjBilledMonthsPerYear) * fixedMonthlyCosts,
+    subCurrency(
+      pjGross,
+      sumCurrency(taxAmount, inssProLabore, irrfProLabore, fixedMonthlyCosts),
     ),
   );
-  const monthlyEquivalentAnnualized = round2(totalAnnualNet / 12);
+  // Se fatura 11 meses (1 mês de descanso), despesas fixas continuam no 12º mês
+  const totalAnnualNet = Math.max(
+    0,
+    subCurrency(
+      mulCurrency(monthlyNet, input.pjBilledMonthsPerYear),
+      mulCurrency(fixedMonthlyCosts, 12 - input.pjBilledMonthsPerYear),
+    ),
+  );
+  const monthlyEquivalentAnnualized = roundCurrency(totalAnnualNet / 12);
 
   // Provisão recomendada de 13º + 1/3 férias para o PJ (1,333 / 12 ≈ 11,11% do líquido mensal)
   const vacation13thProvisionMonthly = input.pjIncludeVacation13thProvision
-    ? round2(monthlyEquivalentAnnualized * ((1 + 1 / 3) / 13.3333))
+    ? roundCurrency(monthlyEquivalentAnnualized * ((1 + 1 / 3) / 13.3333))
     : 0;
-  const pjWealthMonthly = round2(Math.min(monthlyEquivalentAnnualized, privatePensionCost));
+  const pjWealthMonthly = roundCurrency(Math.min(monthlyEquivalentAnnualized, privatePensionCost));
   const pjCashMonthly = Math.max(
     0,
-    round2(monthlyEquivalentAnnualized - pjWealthMonthly - vacation13thProvisionMonthly),
+    subCurrency(
+      monthlyEquivalentAnnualized,
+      sumCurrency(pjWealthMonthly, vacation13thProvisionMonthly),
+    ),
   );
 
-  const cltCashMonthly = round2(
-    cltNet.netSalary + monthlyThirteenthProportional + monthlyVacationBonusProportional,
+  const cltCashMonthly = sumCurrency(
+    cltNet.netSalary,
+    monthlyThirteenthProportional,
+    monthlyVacationBonusProportional,
   );
   const cltWealthMonthly = input.includeFgts ? monthlyFgts : 0;
-  const cltIndirectBenefits = round2(input.cltBenefits);
+  const cltIndirectBenefits = cltBenefits;
 
-  const monthlyDiff = round2(monthlyEquivalentAnnualized - totalMonthlyEquivalent);
-  const annualDiff = round2(totalAnnualNet - totalAnnualEquivalent);
+  const monthlyDiff = subCurrency(monthlyEquivalentAnnualized, totalMonthlyEquivalent);
+  const annualDiff = subCurrency(totalAnnualNet, totalAnnualEquivalent);
 
   let winner: 'CLT' | 'PJ' | 'EMPATE' = 'EMPATE';
   if (Math.abs(monthlyDiff) >= 50) {
@@ -367,14 +415,15 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
 
   const baseCompare = Math.min(totalMonthlyEquivalent, monthlyEquivalentAnnualized);
   const diffPercent =
-    baseCompare > 0 ? round2((Math.abs(monthlyDiff) / baseCompare) * 100) : 0;
+    baseCompare > 0 ? roundCurrency((Math.abs(monthlyDiff) / baseCompare) * 100) : 0;
 
   return {
+    taxYear: config.year,
     clt: {
       monthlyNetSalary: cltNet.netSalary,
       monthlyInss: cltNet.inss,
       monthlyIrrf: cltNet.irrf,
-      monthlyBenefits: input.cltBenefits,
+      monthlyBenefits: cltBenefits,
       monthlyFgts,
       monthlyThirteenthProportional,
       monthlyVacationBonusProportional,
@@ -386,7 +435,7 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
     },
     pj: {
       grossMonthly: pjGross,
-      taxRate: round2(taxRate * 100),
+      taxRate: roundCurrency(taxRate * 100),
       taxAmount,
       proLabore,
       inssProLabore,
@@ -429,7 +478,10 @@ export function findPjBreakEvenMonthly(input: CltVsPjInput, targetMultiplier = 1
 
   let lo = 0;
   let hi = Math.max(target * 2.5, 10000);
-  while (compareCltVsPj({ ...input, pjGross: hi }).pj.monthlyEquivalentAnnualized < target && hi < 5_000_000) {
+  while (
+    compareCltVsPj({ ...input, pjGross: hi }).pj.monthlyEquivalentAnnualized < target &&
+    hi < 5_000_000
+  ) {
     hi *= 2;
   }
 
@@ -440,7 +492,7 @@ export function findPjBreakEvenMonthly(input: CltVsPjInput, targetMultiplier = 1
     else hi = mid;
   }
 
-  return Math.round(((lo + hi) / 2) / 10) * 10;
+  return Math.round((lo + hi) / 2 / 10) * 10;
 }
 
 /**
@@ -459,11 +511,13 @@ export function calculatePjProposalScenarios(input: CltVsPjInput): PjProposalSce
     },
     probable: {
       pjMonthly: probableVal,
-      description: 'Empata o pacote CLT faturando 11 meses/ano (preserva 30 dias de férias sem emitir NF).',
+      description:
+        'Empata o pacote CLT faturando 11 meses/ano (preserva 30 dias de férias sem emitir NF).',
     },
     conservative: {
       pjMonthly: conservativeVal,
-      description: 'Cobre 11 meses faturados + 15% de margem para risco contratual, aviso e imprevistos.',
+      description:
+        'Cobre 11 meses faturados + 15% de margem para risco contratual, aviso e imprevistos.',
     },
   };
 }

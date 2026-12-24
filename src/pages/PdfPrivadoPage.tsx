@@ -35,6 +35,11 @@ import {
   parsePageRanges,
   rotatePdfPages,
 } from '../utils/pdf/pdfTools';
+import {
+  PROCESSING_LIMITS,
+  validateFileBatch,
+  withProcessingTimeout,
+} from '../utils/processingLimits';
 
 const PDF_FAQ: FaqEntry[] = [
   {
@@ -107,23 +112,19 @@ export function PdfPrivadoPage() {
         setErrorMsg('Envie imagens nos formatos JPG, PNG ou WebP.');
         return;
       }
-      if (imageFiles.length + imgs.length > 30) {
-        setErrorMsg('Limite de segurança: selecione no máximo 30 imagens por PDF.');
+      const existingImgBytes = imageFiles.reduce((a, i) => a + i.sizeBytes, 0);
+      const validatedImgs = validateFileBatch(
+        imgs,
+        imageFiles.length,
+        existingImgBytes,
+        PROCESSING_LIMITS.pdfImages,
+      );
+      if (validatedImgs.accepted.length === 0) {
+        setErrorMsg(validatedImgs.errors[0] ?? 'Nenhuma imagem válida dentro dos limites.');
         return;
       }
-      const oversized = imgs.find((f) => f.size > 25 * 1024 * 1024);
-      if (oversized) {
-        setErrorMsg(`A imagem "${oversized.name}" ultrapassa o limite de 25 MB.`);
-        return;
-      }
-      const totalBytes =
-        imageFiles.reduce((a, i) => a + i.sizeBytes, 0) + imgs.reduce((a, f) => a + f.size, 0);
-      if (totalBytes > 100 * 1024 * 1024) {
-        setErrorMsg('O conjunto de imagens ultrapassa 100 MB no total.');
-        return;
-      }
-      setErrorMsg(null);
-      const queued: QueuedImage[] = imgs.map((f) => ({
+      setErrorMsg(validatedImgs.errors.length > 0 ? validatedImgs.errors.slice(0, 3).join(' | ') : null);
+      const queued: QueuedImage[] = validatedImgs.accepted.map((f) => ({
         id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         file: f,
         fileName: f.name,
@@ -140,37 +141,53 @@ export function PdfPrivadoPage() {
       return;
     }
 
-    if (mode === 'merge' && mergeFiles.length + pdfs.length > 30) {
-      setErrorMsg('Limite de segurança: selecione no máximo 30 arquivos PDF por operação.');
-      return;
-    }
-    const oversized = pdfs.find((f) => f.size > 50 * 1024 * 1024);
-    if (oversized) {
-      setErrorMsg(`O arquivo "${oversized.name}" ultrapassa o limite de 50 MB por PDF no navegador.`);
-      return;
-    }
-    const totalBytes = pdfs.reduce((acc, f) => acc + f.size, 0);
-    if (totalBytes > 100 * 1024 * 1024) {
-      setErrorMsg('Os PDFs selecionados ultrapassam 100 MB no total. Processe em lotes menores para evitar falta de memória.');
+    const existingPdfBytes =
+      mode === 'merge' ? mergeFiles.reduce((acc, f) => acc + f.sizeBytes, 0) : 0;
+    const validatedPdfs = validateFileBatch(
+      pdfs,
+      mode === 'merge' ? mergeFiles.length : 0,
+      existingPdfBytes,
+      PROCESSING_LIMITS.pdfPrivado,
+    );
+    if (validatedPdfs.accepted.length === 0) {
+      setErrorMsg(validatedPdfs.errors[0] ?? 'Nenhum PDF válido dentro dos limites de segurança.');
       return;
     }
 
     setErrorMsg(null);
     setIsBusy(true);
+    const errors: string[] = [...validatedPdfs.errors];
     try {
-      const inspected = await Promise.all(pdfs.map((f) => inspectPdfFile(f)));
-      if (mode === 'merge') {
-        setMergeFiles((prev) => [...prev, ...inspected]);
-        showToast(`${inspected.length} PDF(s) adicionados à fila.`);
-      } else {
-        const chosen = inspected[0];
-        setSplitFile(chosen);
-        setRangeSpec(chosen.pageCount > 1 ? `1-${Math.min(2, chosen.pageCount)}` : '1');
-        setRotateRange('1');
-        showToast(`PDF carregado (${chosen.pageCount} páginas).`);
+      const inspected: InspectedPdf[] = [];
+      for (const pdfFile of validatedPdfs.accepted) {
+        try {
+          const item = await withProcessingTimeout(
+            inspectPdfFile(pdfFile),
+            PROCESSING_LIMITS.pdfPrivado.maxProcessingMs,
+            `leitura do PDF "${pdfFile.name}"`,
+          );
+          inspected.push(item);
+        } catch (err) {
+          errors.push(
+            err instanceof Error && err.name === 'ProcessingTimeoutError'
+              ? err.message
+              : `O arquivo "${pdfFile.name}" parece corrompido ou protegido e foi ignorado.`,
+          );
+        }
       }
-    } catch {
-      setErrorMsg('Não foi possível ler um dos arquivos PDF. Verifique se não está corrompido.');
+      if (errors.length > 0) setErrorMsg(errors.slice(0, 4).join(' | '));
+      if (inspected.length > 0) {
+        if (mode === 'merge') {
+          setMergeFiles((prev) => [...prev, ...inspected]);
+          showToast(`${inspected.length} PDF(s) adicionados à fila.`);
+        } else {
+          const chosen = inspected[0];
+          setSplitFile(chosen);
+          setRangeSpec(chosen.pageCount > 1 ? `1-${Math.min(2, chosen.pageCount)}` : '1');
+          setRotateRange('1');
+          showToast(`PDF carregado (${chosen.pageCount} páginas).`);
+        }
+      }
     } finally {
       setIsBusy(false);
     }
@@ -225,10 +242,14 @@ export function PdfPrivadoPage() {
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const totalPages = await mergePdfFiles(mergeFiles);
+      const totalPages = await withProcessingTimeout(
+        mergePdfFiles(mergeFiles),
+        PROCESSING_LIMITS.pdfPrivado.maxProcessingMs,
+        'unificação de PDFs',
+      );
       showToast(`PDF unificado baixado com sucesso (${totalPages} páginas)!`);
-    } catch {
-      setErrorMsg('Erro ao unificar os arquivos PDF.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Erro ao unificar os arquivos PDF.');
     } finally {
       setIsBusy(false);
     }
@@ -239,7 +260,11 @@ export function PdfPrivadoPage() {
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const count = await extractPdfPages(splitFile, rangeSpec);
+      const count = await withProcessingTimeout(
+        extractPdfPages(splitFile, rangeSpec),
+        PROCESSING_LIMITS.pdfPrivado.maxProcessingMs,
+        'extração de páginas do PDF',
+      );
       showToast(`Novo PDF baixado com ${count} ${count === 1 ? 'página' : 'páginas'}!`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Erro ao extrair páginas.');
@@ -263,10 +288,14 @@ export function PdfPrivadoPage() {
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const count = await rotatePdfPages(
-        splitFile,
-        rotateAngle,
-        rotateScope === 'custom' ? rotateRange : undefined,
+      const count = await withProcessingTimeout(
+        rotatePdfPages(
+          splitFile,
+          rotateAngle,
+          rotateScope === 'custom' ? rotateRange : undefined,
+        ),
+        PROCESSING_LIMITS.pdfPrivado.maxProcessingMs,
+        'rotação do PDF',
       );
       showToast(`PDF rotacionado em ${rotateAngle}° (${count} ${count === 1 ? 'página' : 'páginas'})!`);
     } catch (err) {
@@ -281,9 +310,13 @@ export function PdfPrivadoPage() {
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const count = await imagesToPdf(
-        imageFiles.map((i) => i.file),
-        imagePageMode,
+      const count = await withProcessingTimeout(
+        imagesToPdf(
+          imageFiles.map((i) => i.file),
+          imagePageMode,
+        ),
+        PROCESSING_LIMITS.pdfImages.maxProcessingMs,
+        'conversão de imagens para PDF',
       );
       showToast(`PDF gerado a partir de ${count} ${count === 1 ? 'imagem' : 'imagens'}!`);
     } catch (err) {

@@ -132,12 +132,12 @@ const REFERENCE_TABLES: ReferenceTable[] = [
 const CHANGELOG_ENTRIES = [
   {
     date: '24/12/2026',
-    title: 'Lotes .zip no XML NF-e, regras no LimpaExtrato, QR Pix, IR/IPCA e Seguro-Desemprego 2026',
+    title: 'Tabelas tributárias por vigência (2025/2026), motor monetário em centavos, Web Workers e testes em 3 níveis',
     items: [
-      'XML NF-e para Excel agora aceita lotes compactados em .zip (descompactados 100% localmente), filtra por CFOP/NCM/CST e gera 6 abas no Excel (Notas, Itens com CST/CSOSN, Por Fornecedor, Por CFOP, Resumo Mensal e Auditoria Fiscal).',
-      'Catálogo de descrições, FAQs e metadados de SEO unificados em fonte única (seoCatalog.json) e padronização de comunicação da CBS (ref. 10,5%, efetiva 10,4% em 2027–2028 + IBS inicial 0,1%).',
-      'LimpaExtrato ganhou regras personalizadas salvas no navegador (reaplicadas todo mês) e gráfico visual por categoria e por mês.',
-      'PDF Privado expandido com abas de Rotacionar Páginas e Imagens → PDF (JPG, PNG e WebP).',
+      'Tabelas de INSS, IRRF, MEI e Seguro-Desemprego migradas para arquitetura versionada por ano de vigência (TAX_CONFIGS 2025 e 2026), permitindo cálculo histórico automático na Rescisão CLT conforme a data de desligamento.',
+      'Motor de precisão monetária em centavos inteiros (money.ts): INSS progressivo agora soma as faixas em escala inteira exata com truncamento final de 2 casas (padrão eSocial/RFB), atingindo exatamente os tetos oficiais de R$ 988,09 (2026) e R$ 951,63 (2025).',
+      'Processamento em lote de ZIP/XML NF-e e extratos OFX/CSV movido para Web Workers dedicados (CSP worker-src \'self\'), com limites consistentes de quantidade, tamanho, tempo máximo (timeout) e isolamento de arquivos corrompidos.',
+      'Lotes .zip no XML NF-e, filtros CFOP/NCM/CST, 6 abas no Excel, catálogo SEO unificado (seoCatalog.json), regras locais no LimpaExtrato, QR Pix no Recibo, IR/IPCA nos Juros Compostos e suíte automatizada em 3 níveis (unitário, fronteiras, integração .xlsx e regressão).',
       'Gerador de Recibo em PDF ganhou modo Cobrança com QR Code Pix (BR Code oficial do Banco Central), além de salvamento local opcional do emitente e numeração sequencial.',
       'Juros Compostos atualizado com tabela regressiva de IR da renda fixa, desconto de inflação (ganho real) e modo Meta Inversa; CLT vs PJ ganhou gráfico do ponto de equilíbrio.',
       'Rescisão CLT passou a estimar Seguro-Desemprego pela tabela oficial 2026 (MTE/CODEFAT); Férias e 13º ganharam calendários visuais de prazos legais; Home ganhou barra discreta de Favoritos e Recentes salvos no navegador.',

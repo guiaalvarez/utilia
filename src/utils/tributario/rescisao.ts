@@ -1,4 +1,11 @@
 import { calculateNetSalary, calculateProgressiveInss } from './calculators';
+import { mulCurrency, roundCurrency, subCurrency, sumCurrency } from './money';
+import {
+  DEFAULT_TAX_YEAR,
+  getTaxYearConfig,
+  resolveTaxYearConfig,
+  TAX_CONFIG_2026,
+} from './taxConfigs';
 
 export type RescisaoReason =
   | 'sem-justa-causa'
@@ -20,6 +27,8 @@ export interface RescisaoInput {
   dependents: number;
   applyIr2026Exemption: boolean;
   alreadyReceivedYearThirteenth?: boolean;
+  /** Opcional: força ano da tabela INSS/IRRF. Quando omitido, usa automaticamente o ano da data de desligamento. */
+  taxYear?: number;
 }
 
 export interface RescisaoLineItem {
@@ -30,6 +39,9 @@ export interface RescisaoLineItem {
 }
 
 export interface RescisaoResult {
+  appliedTaxYear: number;
+  requestedTaxYear: number;
+  taxYearFallback: boolean;
   datesInverted: boolean;
   tenureImplausible: boolean;
   workedDaysInMonth: number;
@@ -57,10 +69,6 @@ export const RESCISAO_REASON_LABELS: Record<RescisaoReason, string> = {
   'justa-causa': 'Demissão por justa causa',
   'termino-experiencia': 'Término de contrato de experiência no prazo',
 };
-
-function round2(v: number): number {
-  return Math.round(v * 100) / 100;
-}
 
 function parseIsoDateUTC(iso: string): Date | null {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -129,6 +137,7 @@ function calcProportionalVacationMonths(admission: Date, projectedEnd: Date): nu
 export type UnemploymentRequestNumber = 1 | 2 | 3;
 
 export interface SeguroDesempregoResult {
+  taxYear: number;
   eligible: boolean;
   reasonIfIneligible: string | null;
   installments: number;
@@ -138,23 +147,21 @@ export interface SeguroDesempregoResult {
   bracketLabel: string;
 }
 
-// Tabela oficial do Seguro-Desemprego 2026 (MTE / CODEFAT, vigência a partir de 11/01/2026)
-export const SEGURO_DESEMPREGO_2026 = {
-  minWage: 1621.0,
-  bracket1Max: 2222.17,
-  bracket1Rate: 0.8,
-  bracket2Max: 3703.99,
-  bracket2Base: 1777.74,
-  bracket2Rate: 0.5,
-  ceiling: 2518.65,
-};
+export const SEGURO_DESEMPREGO_2026 = TAX_CONFIG_2026.seguroDesemprego;
 
-export function calculateSeguroDesemprego2026(input: {
+function formatPtCurrency(v: number): string {
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function calculateSeguroDesemprego(input: {
   averageSalaryLast3Months: number;
   monthsWorked: number;
   requestNumber: UnemploymentRequestNumber;
+  taxYear?: number | string | Date;
 }): SeguroDesempregoResult {
-  const avg = Math.max(0, input.averageSalaryLast3Months);
+  const config = getTaxYearConfig(input.taxYear ?? DEFAULT_TAX_YEAR);
+  const sd = config.seguroDesemprego;
+  const avg = roundCurrency(Math.max(0, input.averageSalaryLast3Months));
   const months = Math.max(0, Math.floor(input.monthsWorked));
   const req = input.requestNumber;
 
@@ -164,7 +171,8 @@ export function calculateSeguroDesemprego2026(input: {
 
   if (req === 1) {
     if (months < 12) {
-      reasonIfIneligible = 'Na 1ª solicitação, a lei exige no mínimo 12 meses trabalhados nos últimos 18 meses.';
+      reasonIfIneligible =
+        'Na 1ª solicitação, a lei exige no mínimo 12 meses trabalhados nos últimos 18 meses.';
     } else if (months < 24) {
       installments = 4;
       installmentsReason = `4 parcelas: 1ª solicitação com 12 a 23 meses trabalhados (${months} meses informados).`;
@@ -174,7 +182,8 @@ export function calculateSeguroDesemprego2026(input: {
     }
   } else if (req === 2) {
     if (months < 9) {
-      reasonIfIneligible = 'Na 2ª solicitação, a lei exige no mínimo 9 meses trabalhados nos últimos 12 meses.';
+      reasonIfIneligible =
+        'Na 2ª solicitação, a lei exige no mínimo 9 meses trabalhados nos últimos 12 meses.';
     } else if (months < 12) {
       installments = 3;
       installmentsReason = `3 parcelas: 2ª solicitação com 9 a 11 meses trabalhados (${months} meses informados).`;
@@ -187,7 +196,8 @@ export function calculateSeguroDesemprego2026(input: {
     }
   } else {
     if (months < 6) {
-      reasonIfIneligible = 'A partir da 3ª solicitação, a lei exige no mínimo 6 meses trabalhados imediatamente antes da dispensa.';
+      reasonIfIneligible =
+        'A partir da 3ª solicitação, a lei exige no mínimo 6 meses trabalhados imediatamente antes da dispensa.';
     } else if (months < 12) {
       installments = 3;
       installmentsReason = `3 parcelas: 3ª+ solicitação com 6 a 11 meses trabalhados (${months} meses informados).`;
@@ -202,6 +212,7 @@ export function calculateSeguroDesemprego2026(input: {
 
   if (installments === 0 || avg <= 0) {
     return {
+      taxYear: config.year,
       eligible: false,
       reasonIfIneligible: reasonIfIneligible ?? 'Informe um salário maior que zero.',
       installments: 0,
@@ -214,32 +225,38 @@ export function calculateSeguroDesemprego2026(input: {
 
   let installmentAmount = 0;
   let bracketLabel = '';
-  if (avg <= SEGURO_DESEMPREGO_2026.bracket1Max) {
-    installmentAmount = Math.max(
-      SEGURO_DESEMPREGO_2026.minWage,
-      round2(avg * SEGURO_DESEMPREGO_2026.bracket1Rate),
-    );
-    bracketLabel = 'Faixa 1 (80% da média, piso de R$ 1.621,00)';
-  } else if (avg <= SEGURO_DESEMPREGO_2026.bracket2Max) {
-    const excess = avg - SEGURO_DESEMPREGO_2026.bracket1Max;
-    installmentAmount = round2(
-      SEGURO_DESEMPREGO_2026.bracket2Base + excess * SEGURO_DESEMPREGO_2026.bracket2Rate,
-    );
-    bracketLabel = 'Faixa 2 (R$ 1.777,74 + 50% do excedente de R$ 2.222,17)';
+  if (avg <= sd.bracket1Max) {
+    installmentAmount = Math.max(sd.minWage, mulCurrency(avg, sd.bracket1Rate));
+    bracketLabel = `Faixa 1 (80% da média, piso de R$ ${formatPtCurrency(sd.minWage)})`;
+  } else if (avg <= sd.bracket2Max) {
+    const excess = subCurrency(avg, sd.bracket1Max);
+    installmentAmount = sumCurrency(sd.bracket2Base, mulCurrency(excess, sd.bracket2Rate));
+    bracketLabel = `Faixa 2 (R$ ${formatPtCurrency(sd.bracket2Base)} + 50% do excedente de R$ ${formatPtCurrency(sd.bracket1Max)})`;
   } else {
-    installmentAmount = SEGURO_DESEMPREGO_2026.ceiling;
-    bracketLabel = 'Faixa 3 — Teto oficial 2026 (R$ 2.518,65)';
+    installmentAmount = sd.ceiling;
+    bracketLabel = `Faixa 3 — Teto oficial ${config.year} (R$ ${formatPtCurrency(sd.ceiling)})`;
   }
 
   return {
+    taxYear: config.year,
     eligible: true,
     reasonIfIneligible: null,
     installments,
     installmentsReason,
     installmentAmount,
-    totalEstimated: round2(installmentAmount * installments),
+    totalEstimated: mulCurrency(installmentAmount, installments),
     bracketLabel,
   };
+}
+
+/** Alias retrocompatível para chamadas existentes. */
+export function calculateSeguroDesemprego2026(input: {
+  averageSalaryLast3Months: number;
+  monthsWorked: number;
+  requestNumber: UnemploymentRequestNumber;
+  taxYear?: number | string | Date;
+}): SeguroDesempregoResult {
+  return calculateSeguroDesemprego(input);
 }
 
 export interface RescisaoDateComparisonItem {
@@ -310,19 +327,22 @@ export function compareRescisaoDates(input: RescisaoInput): RescisaoDateComparis
       dateBR: formatBrUTC(c.date),
       netRescisao: res.netRescisao,
       totalWithFgts: res.totalWithFgts,
-      diffNetVsSelected: round2(res.netRescisao - currentResult.netRescisao),
-      diffTotalVsSelected: round2(res.totalWithFgts - currentResult.totalWithFgts),
+      diffNetVsSelected: subCurrency(res.netRescisao, currentResult.netRescisao),
+      diffTotalVsSelected: subCurrency(res.totalWithFgts, currentResult.totalWithFgts),
       note: c.note,
     };
   });
 }
 
 export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
-  const salary = Math.max(0, input.grossSalary);
+  const salary = roundCurrency(Math.max(0, input.grossSalary));
   const admission = parseIsoDateUTC(input.admissionDate) ?? new Date(Date.UTC(2024, 0, 10));
   const dismissalRaw = parseIsoDateUTC(input.dismissalDate) ?? new Date(Date.UTC(2026, 11, 22));
   const datesInverted = dismissalRaw < admission;
   const dismissal = datesInverted ? admission : dismissalRaw;
+
+  const resolvedTax = resolveTaxYearConfig(input.taxYear ?? dismissal);
+  const taxYear = resolvedTax.config.year;
 
   const fullYearsWorked = calcFullYears(admission, dismissal);
   const tenureImplausible = fullYearsWorked > 50 || admission.getUTCFullYear() < 1950;
@@ -336,7 +356,9 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     Date.UTC(dismissal.getUTCFullYear(), dismissal.getUTCMonth() + 1, 0),
   ).getUTCDate();
   const workedDaysInMonth = Math.min(30, dismissal.getUTCDate());
-  const salaryBalance = round2((salary / Math.min(30, daysInDismissalMonth)) * workedDaysInMonth);
+  const salaryBalance = roundCurrency(
+    (salary / Math.min(30, daysInDismissalMonth)) * workedDaysInMonth,
+  );
 
   // Lei 12.506/2011: 30 dias + 3 dias por ano completo trabalhado (máximo 90 dias)
   const legalNoticeDays = Math.min(90, 30 + fullYearsWorked * 3);
@@ -363,9 +385,9 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   // 2. Aviso prévio indenizado (ou 50% no acordo mútuo)
   let noticeAmount = 0;
   if (hasIndemnifiedNotice) {
-    const fullNoticeValue = round2((salary / 30) * legalNoticeDays);
+    const fullNoticeValue = roundCurrency((salary / 30) * legalNoticeDays);
     if (input.reason === 'acordo-mutuo') {
-      noticeAmount = round2(fullNoticeValue * 0.5);
+      noticeAmount = mulCurrency(fullNoticeValue, 0.5);
       items.push({
         label: 'Aviso prévio indenizado (50%)',
         detail: `Metade de ${legalNoticeDays} dias (Art. 484-A CLT — isento de INSS/IRRF)`,
@@ -399,7 +421,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   }
   const thirteenthMonths = avosDismissalYear + avosNextYear;
   const thirteenthAmount =
-    thirteenthMonths > 0 ? round2((salary / 12) * thirteenthMonths) : 0;
+    thirteenthMonths > 0 ? roundCurrency((salary / 12) * thirteenthMonths) : 0;
 
   if (thirteenthAmount > 0) {
     const thirteenthDetail =
@@ -418,8 +440,8 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
 
   // 4. Férias vencidas + 1/3 (todos os motivos, se houver)
   if (input.expiredVacationsCount > 0) {
-    const expiredBase = round2(salary * input.expiredVacationsCount);
-    const expiredThird = round2(expiredBase / 3);
+    const expiredBase = mulCurrency(salary, input.expiredVacationsCount);
+    const expiredThird = roundCurrency(expiredBase / 3);
     items.push({
       label: `Férias vencidas (${input.expiredVacationsCount} ${input.expiredVacationsCount === 1 ? 'período' : 'períodos'})`,
       detail: 'Indenizadas na rescisão (isento de INSS/IRRF)',
@@ -438,8 +460,8 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   const proportionalVacationMonths =
     input.reason === 'justa-causa' ? 0 : calcProportionalVacationMonths(admission, projectedEnd);
   if (proportionalVacationMonths > 0) {
-    const vacBase = round2((salary / 12) * proportionalVacationMonths);
-    const vacThird = round2(vacBase / 3);
+    const vacBase = roundCurrency((salary / 12) * proportionalVacationMonths);
+    const vacThird = roundCurrency(vacBase / 3);
     items.push({
       label: 'Férias proporcionais',
       detail: `${proportionalVacationMonths}/12 avos${hasIndemnifiedNotice ? ' (com projeção do aviso)' : ''}`,
@@ -454,18 +476,18 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     });
   }
 
-  // --- DESCONTOS ---
-  // INSS & IRRF sobre Saldo de Salário
+  // --- DESCONTOS (aplicando a tabela vigente no ano da data de desligamento) ---
   const salaryTaxes = calculateNetSalary(
     salaryBalance,
     input.dependents,
     0,
     input.applyIr2026Exemption,
+    taxYear,
   );
   if (salaryTaxes.inss > 0) {
     items.push({
       label: 'INSS sobre saldo de salário',
-      detail: `Tabela progressiva (${salaryTaxes.inssEffectiveRate.toFixed(2).replace('.', ',')}% efetiva)`,
+      detail: `Tabela ${taxYear} (${salaryTaxes.inssEffectiveRate.toFixed(2).replace('.', ',')}% efetiva)`,
       amount: salaryTaxes.inss,
       kind: 'desconto',
     });
@@ -473,7 +495,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   if (salaryTaxes.irrf > 0) {
     items.push({
       label: 'IRRF sobre saldo de salário',
-      detail: `Dedução ${salaryTaxes.irrfDeductionMethod}`,
+      detail: `Tabela ${taxYear} • Dedução ${salaryTaxes.irrfDeductionMethod}`,
       amount: salaryTaxes.irrf,
       kind: 'desconto',
     });
@@ -481,17 +503,18 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
 
   // INSS & IRRF exclusivos sobre 13º proporcional
   if (thirteenthAmount > 0) {
-    const thirteenthInss = calculateProgressiveInss(thirteenthAmount).total;
+    const thirteenthInss = calculateProgressiveInss(thirteenthAmount, taxYear).total;
     const thirteenthTaxes = calculateNetSalary(
       thirteenthAmount,
       input.dependents,
       0,
       input.applyIr2026Exemption,
+      taxYear,
     );
     if (thirteenthInss > 0) {
       items.push({
         label: 'INSS sobre 13º proporcional',
-        detail: 'Tributação exclusiva separada do saldo',
+        detail: `Tributação exclusiva (tabela ${taxYear})`,
         amount: thirteenthInss,
         kind: 'desconto',
       });
@@ -499,7 +522,7 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     if (thirteenthTaxes.irrf > 0) {
       items.push({
         label: 'IRRF sobre 13º proporcional',
-        detail: 'Tributação exclusiva na fonte',
+        detail: `Tributação exclusiva na fonte (tabela ${taxYear})`,
         amount: thirteenthTaxes.irrf,
         kind: 'desconto',
       });
@@ -511,48 +534,57 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
     items.push({
       label: 'Desconto de aviso prévio não cumprido',
       detail: '30 dias descontados pela empresa no pedido de demissão',
-      amount: round2(salary),
+      amount: salary,
       kind: 'desconto',
     });
   }
 
-  const totalProventos = round2(
-    items.filter((i) => i.kind === 'provento').reduce((acc, i) => acc + i.amount, 0),
+  const totalProventos = sumCurrency(
+    ...items.filter((i) => i.kind === 'provento').map((i) => i.amount),
   );
-  const totalDescontos = round2(
-    items.filter((i) => i.kind === 'desconto').reduce((acc, i) => acc + i.amount, 0),
+  const totalDescontos = sumCurrency(
+    ...items.filter((i) => i.kind === 'desconto').map((i) => i.amount),
   );
-  const netRescisao = Math.max(0, round2(totalProventos - totalDescontos));
+  const netRescisao = Math.max(0, subCurrency(totalProventos, totalDescontos));
 
   // --- FGTS ---
   // Inclui depósito de 8% sobre saldo + 13º + aviso indenizado na base da multa
-  const fgtsRescisaoDeposit = round2((salaryBalance + thirteenthAmount + noticeAmount) * 0.08);
+  const fgtsRescisaoDeposit = mulCurrency(
+    sumCurrency(salaryBalance, thirteenthAmount, noticeAmount),
+    0.08,
+  );
   const estimatedExistingFgts =
     input.fgtsBalance > 0
-      ? round2(input.fgtsBalance)
-      : round2(salary * 0.08 * totalMonthsApprox);
-  const fgtsTotalBase = round2(estimatedExistingFgts + fgtsRescisaoDeposit);
+      ? roundCurrency(input.fgtsBalance)
+      : mulCurrency(mulCurrency(salary, 0.08), totalMonthsApprox);
+  const fgtsTotalBase = sumCurrency(estimatedExistingFgts, fgtsRescisaoDeposit);
 
   let fgtsPenaltyRate = 0;
   let fgtsWithdrawable = 0;
 
   if (input.reason === 'sem-justa-causa') {
     fgtsPenaltyRate = 40;
-    fgtsWithdrawable = round2(fgtsTotalBase + fgtsTotalBase * 0.4);
+    fgtsWithdrawable = sumCurrency(fgtsTotalBase, mulCurrency(fgtsTotalBase, 0.4));
   } else if (input.reason === 'acordo-mutuo') {
     fgtsPenaltyRate = 20;
     // No acordo mútuo, saca 80% do saldo total + multa de 20%
-    fgtsWithdrawable = round2((fgtsTotalBase + fgtsTotalBase * 0.2) * 0.8);
+    fgtsWithdrawable = mulCurrency(
+      sumCurrency(fgtsTotalBase, mulCurrency(fgtsTotalBase, 0.2)),
+      0.8,
+    );
   } else if (input.reason === 'termino-experiencia') {
     fgtsPenaltyRate = 0;
     fgtsWithdrawable = fgtsTotalBase;
   }
 
-  const fgtsPenaltyAmount = round2(fgtsTotalBase * (fgtsPenaltyRate / 100));
-  const totalWithFgts = round2(netRescisao + fgtsWithdrawable);
+  const fgtsPenaltyAmount = mulCurrency(fgtsTotalBase, fgtsPenaltyRate / 100);
+  const totalWithFgts = sumCurrency(netRescisao, fgtsWithdrawable);
   const hasUnemploymentInsurance = input.reason === 'sem-justa-causa';
 
   return {
+    appliedTaxYear: taxYear,
+    requestedTaxYear: resolvedTax.requestedYear,
+    taxYearFallback: resolvedTax.isFallback,
     datesInverted,
     tenureImplausible,
     workedDaysInMonth,
