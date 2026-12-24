@@ -180,7 +180,7 @@ export function CltVsPjPage() {
         category="Tributário & Renda"
         title="CLT vs PJ &"
         highlight="Salário Líquido 2026"
-        description="Simule propostas de emprego comparando salário líquido real, benefícios, FGTS, 13º, férias, Simples Nacional (Anexo III, V, Fator R) e MEI — tudo calculado instantaneamente no navegador."
+        description="Simule propostas de emprego comparando salário líquido real, benefícios, FGTS, 13º, férias, Simples Nacional (Anexo III, V, Fator R) e MEI."
       />
 
       {/* Seletor de Modo + Toggle IRRF 2026 */}

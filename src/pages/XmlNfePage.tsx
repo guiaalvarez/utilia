@@ -247,7 +247,7 @@ export function XmlNfePage() {
         category="Planilhas & Notas"
         title="Converter XML de NF-e"
         highlight="para Excel em Lote"
-        description="Extraia notas fiscais eletrônicas (NF-e e NFC-e), tributos (ICMS, IPI, PIS, COFINS) e todos os itens (NCM e CFOP) em planilhas .xlsx prontas — sem enviar nenhum XML para servidores."
+        description="Extraia notas fiscais eletrônicas (NF-e e NFC-e), tributos (ICMS, IPI, PIS, COFINS, CBS e IBS) e todos os itens (NCM e CFOP) em planilhas .xlsx prontas."
         compact={hasData}
       />
 

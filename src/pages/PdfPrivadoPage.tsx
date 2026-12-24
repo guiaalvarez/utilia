@@ -327,7 +327,7 @@ export function PdfPrivadoPage() {
         category="Documentos PDF"
         title="PDF Privado —"
         highlight="Juntar, Dividir, Girar e Imagens → PDF"
-        description="Unifique contratos e boletos, extraia ou rotacione páginas e transforme fotos (JPG/PNG) em PDF. Tudo roda 100% no seu navegador com zero envio de arquivos."
+        description="Unifique contratos e boletos, extraia ou rotacione páginas e transforme fotos (JPG/PNG) em PDF de forma simples e rápida."
       />
 
       {toast && (

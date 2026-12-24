@@ -70,7 +70,7 @@ export function Layout({ children }: LayoutProps) {
             </div>
             <div className="flex flex-col">
               <span className="text-lg font-bold tracking-tight text-slate-900 leading-none">
-                Utilia<span className="text-emerald-600">.</span>
+                Utilia
               </span>
               <span className="mt-0.5 text-[11px] font-medium text-slate-500">
                 Finanças, Tributos & Documentos
@@ -325,9 +325,7 @@ export function Layout({ children }: LayoutProps) {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-emerald-400">
                   <LayoutGrid className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span>
-                  Utilia<span className="text-emerald-600">.</span>
-                </span>
+                <span>Utilia</span>
               </Link>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
                 Hub gratuito de ferramentas financeiras, tributárias e de documentos para o Brasil.
@@ -388,21 +386,19 @@ export function Layout({ children }: LayoutProps) {
               </h3>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
                 Projeto independente mantido por{' '}
-                <strong className="font-semibold text-slate-800">{SITE_MAINTAINER}</strong>. O
-                processamento local pode ser conferido a qualquer momento na aba{' '}
-                <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">
-                  Network
-                </code>{' '}
-                do navegador.
+                <strong className="font-semibold text-slate-800">{SITE_MAINTAINER}</strong>, com
+                fórmulas abertas na página de{' '}
+                <Link to="/metodologia" className="font-medium text-emerald-700 underline hover:text-emerald-800">
+                  Metodologia
+                </Link>
+                .
               </p>
             </div>
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-600 sm:flex-row">
             <span>{`© ${year} ${SITE_MAINTAINER}. Todos os direitos reservados.`}</span>
-            <span className="text-slate-500">
-              Processamento 100% no navegador • Sem cadastro
-            </span>
+            <span className="text-slate-500">Ferramentas gratuitas • Sem cadastro</span>
           </div>
         </div>
       </footer>

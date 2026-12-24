@@ -138,8 +138,8 @@ export function HomePage() {
                 e juros compostos ou gere recibos e junte PDFs — sem criar conta.
               </p>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                Seus arquivos e valores ficam apenas no navegador (auditável no DevTools); coletamos
-                apenas estatísticas anônimas de visitação
+                Seus arquivos e valores ficam apenas no seu aparelho, sem envio para servidores;
+                coletamos apenas estatísticas anônimas de visitação
                 {ADSENSE_ENABLED ? ' e exibimos anúncios discretos após os resultados' : ''} —{' '}
                 <Link
                   to="/privacidade"

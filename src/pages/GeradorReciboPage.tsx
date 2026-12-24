@@ -299,7 +299,7 @@ export function GeradorReciboPage() {
         category="Documentos PDF"
         title="Gerador de Recibo"
         highlight="em PDF Grátis"
-        description="Crie recibos profissionais de pagamento ou aluguel com valor por extenso automático e opção de 2 vias na mesma folha A4 — gerado 100% no seu navegador."
+        description="Crie recibos profissionais de pagamento ou aluguel com valor por extenso automático, QR Code Pix e opção de 2 vias na mesma folha A4."
       />
 
       <div className="mx-auto max-w-6xl space-y-6">

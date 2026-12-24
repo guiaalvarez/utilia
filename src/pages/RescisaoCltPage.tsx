@@ -156,7 +156,7 @@ export function RescisaoCltPage() {
         category="Tributário & Renda"
         title="Calculadora de"
         highlight="Rescisão CLT"
-        description="Simule todas as verbas rescisórias (saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF e multa de 40% ou 20% do FGTS) direto no navegador."
+        description="Simule todas as verbas rescisórias (saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF, multa do FGTS e seguro-desemprego)."
       />
 
       <div className="mx-auto max-w-5xl space-y-6">
@@ -474,7 +474,7 @@ export function RescisaoCltPage() {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                 <span className="text-[11px] text-slate-400">
-                  Cálculo local e privado • Tabela INSS/IRRF 2026
+                  Tabelas INSS, IRRF e Seguro-Desemprego 2026
                 </span>
                 <button
                   type="button"
