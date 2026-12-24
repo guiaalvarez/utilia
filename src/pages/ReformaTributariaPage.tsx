@@ -186,9 +186,9 @@ export function ReformaTributariaPage() {
   const [purchaseCreditProfile, setPurchaseCreditProfile] =
     useState<PurchaseCreditProfile>('padrao');
 
-  // Modo 1: Transição 2027–2033
+  // Modo 1: Transição 2027–2033 (alinhado ao preset inicial "Prestador de Serviços B2B")
   const [monthlyRevenue, setMonthlyRevenue] = useState('50000,00');
-  const [creditablePurchases, setCreditablePurchases] = useState('12000,00');
+  const [creditablePurchases, setCreditablePurchases] = useState('10000,00');
   const [currentRegime, setCurrentRegime] = useState<CurrentTaxRegime>('presumido-servicos');
   const [subnationalRateStr, setSubnationalRateStr] = useState('5');
 
@@ -529,6 +529,7 @@ export function ReformaTributariaPage() {
 
       <div className="mx-auto max-w-5xl space-y-6">
         {mode === 'transicao' ? (
+          <div className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Formulário Transição */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
@@ -550,7 +551,10 @@ export function ReformaTributariaPage() {
                   <CurrencyInput
                     id="ref-revenue"
                     value={monthlyRevenue}
-                    onChange={setMonthlyRevenue}
+                    onChange={(v) => {
+                      setMonthlyRevenue(v);
+                      setActivePresetId(null);
+                    }}
                     error={revenueError}
                     size="lg"
                   />
@@ -563,7 +567,10 @@ export function ReformaTributariaPage() {
                   <CurrencyInput
                     id="ref-purchases"
                     value={creditablePurchases}
-                    onChange={setCreditablePurchases}
+                    onChange={(v) => {
+                      setCreditablePurchases(v);
+                      setActivePresetId(null);
+                    }}
                     error={purchasesError}
                   />
                   <p className="mt-1 text-xs text-slate-600">
@@ -582,6 +589,7 @@ export function ReformaTributariaPage() {
                       const next = e.target.value as CurrentTaxRegime;
                       setCurrentRegime(next);
                       setSubnationalRateStr(next.endsWith('comercio') ? '18' : '5');
+                      setActivePresetId(null);
                     }}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
@@ -603,7 +611,10 @@ export function ReformaTributariaPage() {
                   <select
                     id="ref-sector"
                     value={sectorReduction}
-                    onChange={(e) => setSectorReduction(e.target.value as SectorReduction)}
+                    onChange={(e) => {
+                      setSectorReduction(e.target.value as SectorReduction);
+                      setActivePresetId(null);
+                    }}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
                     {(Object.keys(SECTOR_REDUCTION_SHORT) as SectorReduction[]).map((k) => (
@@ -862,9 +873,6 @@ export function ReformaTributariaPage() {
                 )}
               </div>
 
-              {/* Gráfico empilhado 2026-2033 */}
-              {transitionReady && <TransitionChart timeline={transition.timeline} />}
-
               {/* Decomposição por Imposto (Atual x 2027 x 2033) */}
               {transitionReady && (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -875,7 +883,7 @@ export function ReformaTributariaPage() {
                     </span>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[480px] text-left text-xs">
+                    <table className="w-full min-w-[440px] text-left text-xs">
                       <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
                         <tr>
                           <th className="px-4 py-2.5 font-semibold">Tributo</th>
@@ -950,73 +958,77 @@ export function ReformaTributariaPage() {
                   </div>
                 </div>
               )}
-
-              {/* Cronograma ano a ano 2026-2033 */}
-              {transitionReady && (
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 sm:px-5">
-                    <span>Cronograma Financeiro (2026 → 2033)</span>
-                    <span className="text-[11px] font-normal normal-case text-slate-500 sm:hidden">
-                      ← deslize →
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[580px] text-left text-xs">
-                      <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
-                        <tr>
-                          <th className="px-4 py-2.5 font-semibold">Ano</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">Legado</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">CBS</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">IBS</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">Total/mês</th>
-                          <th className="px-4 py-2.5 text-right font-semibold">Vs. Atual</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {transition.timeline.map((row) => (
-                          <tr
-                            key={row.year}
-                            className={row.year === 2027 ? 'bg-amber-50/50' : 'hover:bg-slate-50/60'}
-                          >
-                            <td className="px-4 py-2.5">
-                              <span className="font-bold text-slate-900 tabular-nums">{row.year}</span>
-                              <span className="block text-[11px] text-slate-600">{row.phase}</span>
-                            </td>
-                            <td className="px-3 py-2.5 text-right text-slate-700 tabular-nums">
-                              {formatBRL(row.legacyTax)}
-                            </td>
-                            <td className="px-3 py-2.5 text-right text-slate-700 tabular-nums">
-                              {formatBRL(row.cbsTax)}
-                            </td>
-                            <td className="px-3 py-2.5 text-right text-slate-700 tabular-nums">
-                              {formatBRL(row.ibsTax)}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
-                              {formatBRL(row.totalTax)}
-                            </td>
-                            <td
-                              className={`px-4 py-2.5 text-right font-semibold tabular-nums ${
-                                row.diffVsCurrent > 0
-                                  ? 'text-rose-600'
-                                  : row.diffVsCurrent < 0
-                                    ? 'text-emerald-700'
-                                    : 'text-slate-600'
-                              }`}
-                            >
-                              {row.diffVsCurrent > 0 ? '+' : ''}
-                              {formatBRL(row.diffVsCurrent)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <p className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-600">
-                    <strong>Por que 2033 tem um degrau maior que 2032?</strong> Pelo Art. 128 do ADCT, ICMS e ISS caem 10% ao ano entre 2029 e 2032 (chegando a 60% legado + 40% IBS em 2032) e os 60% finais migram integralmente para o IBS em 2033.
-                  </p>
-                </div>
-              )}
             </div>
+          </div>
+
+          {/* Gráfico empilhado 2026-2033 em largura total */}
+          {transitionReady && <TransitionChart timeline={transition.timeline} />}
+
+          {/* Cronograma ano a ano 2026-2033 em largura total (sem corte no desktop) */}
+          {transitionReady && (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 sm:px-5">
+                <span>Cronograma Financeiro da Transição (2026 → 2033)</span>
+                <span className="text-[11px] font-normal normal-case text-slate-500 md:hidden">
+                  ← deslize →
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-5 py-2.5 font-semibold">Ano e Fase</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Legado</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">CBS</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">IBS</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Total/mês</th>
+                      <th className="whitespace-nowrap px-5 py-2.5 text-right font-semibold">Vs. Atual</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {transition.timeline.map((row) => (
+                      <tr
+                        key={row.year}
+                        className={row.year === 2027 ? 'bg-amber-50/50' : 'hover:bg-slate-50/60'}
+                      >
+                        <td className="px-5 py-2.5">
+                          <span className="font-bold text-slate-900 tabular-nums">{row.year}</span>
+                          <span className="block text-[11px] text-slate-600">{row.phase}</span>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                          {formatBRL(row.legacyTax)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                          {formatBRL(row.cbsTax)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                          {formatBRL(row.ibsTax)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
+                          {formatBRL(row.totalTax)}
+                        </td>
+                        <td
+                          className={`whitespace-nowrap px-5 py-2.5 text-right font-semibold tabular-nums ${
+                            row.diffVsCurrent > 0
+                              ? 'text-rose-600'
+                              : row.diffVsCurrent < 0
+                                ? 'text-emerald-700'
+                                : 'text-slate-600'
+                          }`}
+                        >
+                          {row.diffVsCurrent > 0 ? '+' : ''}
+                          {formatBRL(row.diffVsCurrent)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="border-t border-slate-100 bg-slate-50/60 px-5 py-2.5 text-xs text-slate-600">
+                <strong>Por que 2033 tem um degrau maior que 2032?</strong> Pelo Art. 128 do ADCT, ICMS e ISS caem 10% ao ano entre 2029 e 2032 (chegando a 60% legado + 40% IBS em 2032) e os 60% finais migram integralmente para o IBS em 2033.
+              </p>
+            </div>
+          )}
           </div>
         ) : (
           /* MODO 2: SIMPLES NACIONAL HÍBRIDO */
@@ -1118,7 +1130,10 @@ export function ReformaTributariaPage() {
                   <select
                     id="simp-sector"
                     value={sectorReduction}
-                    onChange={(e) => setSectorReduction(e.target.value as SectorReduction)}
+                    onChange={(e) => {
+                      setSectorReduction(e.target.value as SectorReduction);
+                      setActivePresetId(null);
+                    }}
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
                     {(Object.keys(SECTOR_REDUCTION_SHORT) as SectorReduction[]).map((k) => (
