@@ -180,8 +180,12 @@ export async function exportSimplesToExcel(
       ['Gerado em', new Date().toLocaleDateString('pt-BR')],
       ['Status da Simulação', result.simulationStatusLabel],
       [
-        'RBT12 Utilizado',
+        'RBT12 (faixa DAS)',
         `${formatBRL(result.rbt12)} (${result.rbt12Mode === 'manual' ? 'Manual efetivo' : 'Estimado 12× mensal'})`,
+      ],
+      [
+        'RBA (ano-calendário — sublimite/teto)',
+        `${formatBRL(result.rba)} (${result.rbaIsEstimated ? 'Estimada' : 'Manual efetiva'})`,
       ],
       [
         'Horizonte Analisado',
@@ -354,8 +358,8 @@ export async function exportReformaToPdf(
     drawKeyVal('Status da simulacao:', result.simulationStatusLabel, !result.isConclusive);
     drawKeyVal('Faturamento mensal base:', formatBRL(result.monthlyRevenue));
     drawKeyVal(
-      'RBT12 utilizado:',
-      `${formatBRL(result.rbt12)} (${result.rbt12Mode === 'manual' ? 'manual efetivo' : 'estimado 12x'})`,
+      'RBT12 (faixa DAS) / RBA (limites):',
+      `RBT12 ${formatBRL(result.rbt12)} | RBA ${formatBRL(result.rba)}`,
     );
     drawKeyVal('Anexo do Simples:', SIMPLES_ANEXO_LABELS[meta.anexo]);
     drawKeyVal('Perfil de clientes:', meta.clientType.toUpperCase());

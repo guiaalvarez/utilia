@@ -171,9 +171,12 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
       ...baseInput,
       rbt12Mode: 'manual',
       rbt12Manual: 3_600_000,
+      rbaManual: 3_600_000,
       analysisHorizon: 'ano-corrente',
     });
     expect(resCurrent.rbt12).toBe(3_600_000);
+    expect(resCurrent.rba).toBe(3_600_000);
+    expect(resCurrent.rbaIsEstimated).toBe(false);
     expect(resCurrent.sublimitExceeded).toBe(false);
     expect(resCurrent.sublimitImmediateEffect).toBe(false);
     expect(resCurrent.sublimitEffectTiming).toBe('nenhum');
@@ -188,6 +191,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
       ...baseInput,
       rbt12Mode: 'manual',
       rbt12Manual: 3_600_000,
+      rbaManual: 3_600_000,
       analysisHorizon: 'ano-seguinte',
     });
     expect(resNext.sublimitExceeded).toBe(false);
@@ -202,6 +206,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         ...baseInput,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-corrente',
       });
       expect(current.sublimitExceeded).toBe(true);
@@ -222,6 +227,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         ...baseInput,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-seguinte',
       });
       expect(nextMissing.externalSubnationalAppliesNow).toBe(true);
@@ -237,6 +243,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         ...baseInput,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-seguinte',
         externalSubnationalRate: 5,
       });
@@ -256,6 +263,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
       ...baseInput,
       rbt12Mode: 'manual',
       rbt12Manual: 4_320_000,
+      rbaManual: 4_320_000,
       analysisHorizon: 'ano-corrente',
     });
     expect(at432.sublimitExceeded).toBe(true);
@@ -271,6 +279,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         ...baseInput,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-corrente',
       });
       expect(aboveMissing.sublimitImmediateEffect).toBe(true);
@@ -287,6 +296,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         ...baseInput,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-corrente',
         externalSubnationalRate: 0,
       });
@@ -300,6 +310,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         ...baseInput,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-corrente',
         externalSubnationalRate: 5,
       });
@@ -316,6 +327,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
       monthlyRevenue: 400_000,
       rbt12Mode: 'manual',
       rbt12Manual: 4_800_000,
+      rbaManual: 4_800_000,
       analysisHorizon: 'ano-corrente',
       externalSubnationalRate: 5,
     });
@@ -332,6 +344,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         monthlyRevenue: 400_000,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-corrente',
         externalSubnationalRate: 5,
       });
@@ -349,6 +362,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         monthlyRevenue: 400_000,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-seguinte',
         externalSubnationalRate: 5,
       });
@@ -364,6 +378,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
       monthlyRevenue: 480_000,
       rbt12Mode: 'manual',
       rbt12Manual: 5_760_000,
+      rbaManual: 5_760_000,
       analysisHorizon: 'ano-corrente',
       externalSubnationalRate: 5,
     });
@@ -379,6 +394,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
         monthlyRevenue: 480_000,
         rbt12Mode: 'manual',
         rbt12Manual: rbt12Val,
+        rbaManual: rbt12Val,
         analysisHorizon: 'ano-corrente',
         externalSubnationalRate: 5,
       });
@@ -392,17 +408,19 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
     }
   });
 
-  it('diferencia faturamento constante (estimado 12×) de faturamento variável (RBT12 manual) e funciona em B2B e B2C', () => {
-    // Caso 1: Mês de pico (R$ 400k), mas RBT12 efetivo dos últimos 12 meses é R$ 2.400.000 (dentro da 5ª faixa e do sublimite!)
+  it('diferencia faturamento constante (estimado 12×) de faturamento variável (RBT12 + RBA manuais) e funciona em B2B e B2C', () => {
+    // Caso 1: Mês de pico (R$ 400k), mas RBT12 e RBA efetivos são R$ 2.400.000 (dentro da 5ª faixa e do sublimite!)
     const seasonalLowRbt12 = calculateSimplesHibrido({
       ...baseInput,
       monthlyRevenue: 400_000,
       rbt12Mode: 'manual',
       rbt12Manual: 2_400_000,
+      rbaManual: 2_400_000,
       clientType: 'b2c',
     });
     expect(seasonalLowRbt12.rbt12Mode).toBe('manual');
     expect(seasonalLowRbt12.rbt12).toBe(2_400_000);
+    expect(seasonalLowRbt12.rba).toBe(2_400_000);
     expect(seasonalLowRbt12.sublimitExceeded).toBe(false);
     expect(seasonalLowRbt12.simplesCeilingExceeded).toBe(false);
     expect(seasonalLowRbt12.simulationStatus).toBe('completa');
@@ -410,12 +428,13 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
     expect(seasonalLowRbt12.hibridoClientCredit).toBe(0);
     expect(seasonalLowRbt12.recommended).toBe('POR_DENTRO');
 
-    // Caso 2: Mês fraco (R$ 100k), mas RBT12 efetivo dos últimos 12 meses é R$ 4.500.000 (> R$ 4,32M -> sublimite imediato!)
+    // Caso 2: Mês fraco (R$ 100k), mas RBT12 e RBA efetivos são R$ 4.500.000 (> R$ 4,32M -> sublimite imediato!)
     const seasonalHighRbt12 = calculateSimplesHibrido({
       ...baseInput,
       monthlyRevenue: 100_000,
       rbt12Mode: 'manual',
       rbt12Manual: 4_500_000,
+      rbaManual: 4_500_000,
       clientType: 'b2c',
       analysisHorizon: 'ano-corrente',
     });
@@ -431,6 +450,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
       monthlyRevenue: 100_000,
       rbt12Mode: 'manual',
       rbt12Manual: 4_500_000,
+      rbaManual: 4_500_000,
       clientType: 'b2c',
       analysisHorizon: 'ano-corrente',
       externalSubnationalRate: 5,
@@ -447,7 +467,101 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
       rbt12Mode: 'estimado-mensal',
     });
     expect(estimated.rbt12).toBe(600_000);
+    expect(estimated.rba).toBe(600_000);
+    expect(estimated.rbaIsEstimated).toBe(true);
     expect(estimated.simulationStatus).toBe('estimada');
     expect(estimated.estimatedPremises.length).toBeGreaterThan(0);
+  });
+
+  it('separa estritamente RBT12 (faixa DAS) de RBA/RBAA (sublimite e exclusão) em cenários cruzados reais', () => {
+    // Cenário cruzado 1: RBT12 = R$ 4,5M (6ª faixa do DAS), mas RBA = R$ 2,8M (NÃO ultrapassou sublimite no ano!)
+    const highRbt12LowRba = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 200_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 4_500_000,
+      rbaManual: 2_800_000,
+      previousYearSublimitExceeded: false,
+      analysisHorizon: 'ano-corrente',
+    });
+    expect(highRbt12LowRba.rbt12).toBe(4_500_000);
+    expect(highRbt12LowRba.rba).toBe(2_800_000);
+    expect(highRbt12LowRba.sublimitExceeded).toBe(false);
+    expect(highRbt12LowRba.externalSubnationalAppliesNow).toBe(false);
+    expect(highRbt12LowRba.requiresExternalSubnationalRate).toBe(false);
+    expect(highRbt12LowRba.porDentroExternalSubnationalTax).toBe(0);
+    expect(highRbt12LowRba.simulationStatus).toBe('completa');
+    // 6ª faixa federal em R$ 4,5M (18,6%) + teto ISS 5ª faixa (5%) = 23,6% dentro do DAS (Art. 24 Res. CGSN 140/2018)
+    expect(highRbt12LowRba.dasEffectiveRate).toBe(23.6);
+
+    // Cenário cruzado 2: RBT12 = R$ 3,0M (5ª faixa), mas RBA = R$ 4,5M (> R$ 4,32M -> sublimite imediato no mês subsequente!)
+    const lowRbt12HighRbaMissing = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 200_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 3_000_000,
+      rbaManual: 4_500_000,
+      analysisHorizon: 'ano-corrente',
+    });
+    expect(lowRbt12HighRbaMissing.sublimitExceeded).toBe(true);
+    expect(lowRbt12HighRbaMissing.sublimitImmediateEffect).toBe(true);
+    expect(lowRbt12HighRbaMissing.externalSubnationalAppliesNow).toBe(true);
+    expect(lowRbt12HighRbaMissing.requiresExternalSubnationalRate).toBe(true);
+    expect(lowRbt12HighRbaMissing.recommended).toBe('INDETERMINADO');
+
+    // Mesmo cenário 2 com ISS externo de 5%: o DAS da 5ª faixa EXCLUI o percentual interno de ISS (33,5%) para evitar bitributação!
+    const lowRbt12HighRbaFilled = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 200_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 3_000_000,
+      rbaManual: 4_500_000,
+      analysisHorizon: 'ano-corrente',
+      externalSubnationalRate: 5,
+    });
+    // 5ª faixa Anexo III em 3M: eff = (3M*0.21 - 125.640)/3M = 16,812%; sem ISS (33,5%) -> federal = 16,812% * 66,5% = 11,18%
+    expect(lowRbt12HighRbaFilled.dasEffectiveRate).toBe(11.18);
+    expect(lowRbt12HighRbaFilled.porDentroExternalSubnationalTax).toBe(10_000); // 5% de 200k
+    expect(lowRbt12HighRbaFilled.simulationStatus).toBe('completa');
+
+    // Cenário cruzado 3: RBT12 = R$ 2,0M e RBA = R$ 1,2M, mas empresa já excedeu R$ 3,6M no ano anterior (RBAA)
+    const prevYearSublimit = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 150_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 2_000_000,
+      rbaManual: 1_200_000,
+      previousYearSublimitExceeded: true,
+      analysisHorizon: 'ano-corrente',
+    });
+    expect(prevYearSublimit.sublimitExceeded).toBe(true);
+    expect(prevYearSublimit.externalSubnationalAppliesNow).toBe(true);
+    expect(prevYearSublimit.requiresExternalSubnationalRate).toBe(true);
+    expect(prevYearSublimit.recommended).toBe('INDETERMINADO');
+
+    // Cenário cruzado 4: RBT12 = R$ 3,2M, mas RBA = R$ 4,9M -> exclusão disparada pela RBA (> R$ 4,8M)!
+    const lowRbt12CeilingRba = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 400_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 3_200_000,
+      rbaManual: 4_900_000,
+      externalSubnationalRate: 5,
+    });
+    expect(lowRbt12CeilingRba.simplesCeilingExceeded).toBe(true);
+    expect(lowRbt12CeilingRba.recommended).toBe('NAO_APLICAVEL');
+    expect(lowRbt12CeilingRba.simulationStatus).toBe('simples-nao-aplicavel');
+
+    // Cenário cruzado 5: RBT12 = R$ 4,9M, mas RBA = R$ 2,0M -> não disparou limite geral no ano corrente!
+    const highRbt12SafeRba = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 200_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 4_900_000,
+      rbaManual: 2_000_000,
+    });
+    expect(highRbt12SafeRba.simplesCeilingExceeded).toBe(false);
+    expect(highRbt12SafeRba.sublimitExceeded).toBe(false);
+    expect(highRbt12SafeRba.simulationStatus).toBe('completa');
   });
 });

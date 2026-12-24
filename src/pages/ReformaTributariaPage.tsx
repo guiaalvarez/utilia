@@ -198,6 +198,8 @@ export function ReformaTributariaPage() {
   const [simplesRevenue, setSimplesRevenue] = useState('25000,00');
   const [simplesRbt12Mode, setSimplesRbt12Mode] = useState<SimplesRbt12Mode>('estimado-mensal');
   const [simplesRbt12ManualStr, setSimplesRbt12ManualStr] = useState('300000,00');
+  const [simplesRbaManualStr, setSimplesRbaManualStr] = useState('300000,00');
+  const [simplesPrevYearSublimit, setSimplesPrevYearSublimit] = useState(false);
   const [simplesHorizon, setSimplesHorizon] = useState<SimplesAnalysisHorizon>('ano-corrente');
   const [simplesPurchases, setSimplesPurchases] = useState('5000,00');
   const [simplesAnexo, setSimplesAnexo] = useState<SimplesAnexoReforma>('anexo3');
@@ -293,6 +295,7 @@ export function ReformaTributariaPage() {
 
   const parsedSimplesRev = parseMoneyInput(simplesRevenue);
   const parsedSimplesRbt12Manual = parseMoneyInput(simplesRbt12ManualStr);
+  const parsedSimplesRbaManual = parseMoneyInput(simplesRbaManualStr);
   const parsedSimplesPurchRaw = parseMoneyInput(simplesPurchases);
   const parsedSimplesPurch = parsedSimplesPurchRaw ?? 0;
   const parsedSimplesExternalSubRate =
@@ -311,6 +314,16 @@ export function ReformaTributariaPage() {
         : parsedSimplesRbt12Manual === null || parsedSimplesRbt12Manual < 0
           ? 'Informe o RBT12 efetivo dos últimos 12 meses (R$ 0,00 ou maior).'
           : parsedSimplesRbt12Manual > MAX_CURRENCY_VALUE
+            ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+            : null
+      : null;
+  const simplesRbaError =
+    simplesRbt12Mode === 'manual'
+      ? simplesRbaManualStr.includes('-')
+        ? 'Valores negativos não são permitidos na RBA.'
+        : parsedSimplesRbaManual === null || parsedSimplesRbaManual < 0
+          ? 'Informe a RBA acumulada no ano-calendário (R$ 0,00 ou maior).'
+          : parsedSimplesRbaManual > MAX_CURRENCY_VALUE
             ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
             : null
       : null;
@@ -358,6 +371,7 @@ export function ReformaTributariaPage() {
   const simplesReady =
     !simplesRevError &&
     !simplesRbt12Error &&
+    !simplesRbaError &&
     !simplesPurchError &&
     !simplesExternalSubRateError &&
     !cbsError &&
@@ -454,6 +468,11 @@ export function ReformaTributariaPage() {
           simplesRbt12Mode === 'manual' && parsedSimplesRbt12Manual !== null
             ? parsedSimplesRbt12Manual
             : undefined,
+        rbaManual:
+          simplesRbt12Mode === 'manual' && parsedSimplesRbaManual !== null
+            ? parsedSimplesRbaManual
+            : undefined,
+        previousYearSublimitExceeded: simplesPrevYearSublimit,
         analysisHorizon: simplesHorizon,
         externalSubnationalRate: parsedSimplesExternalSubRate ?? undefined,
         cbsRefRate: parsedCbsRef ?? 10.5,
@@ -470,6 +489,8 @@ export function ReformaTributariaPage() {
       simplesPeriod,
       simplesRbt12Mode,
       parsedSimplesRbt12Manual,
+      parsedSimplesRbaManual,
+      simplesPrevYearSublimit,
       simplesHorizon,
       parsedSimplesExternalSubRate,
       parsedCbsRef,
@@ -504,7 +525,7 @@ export function ReformaTributariaPage() {
           ? [
               'Simulação Simples Nacional na Reforma Tributária — Utilia',
               `• Status: ${simples.simulationStatusLabel}`,
-              `• Faturamento mensal: ${formatBRL(simples.monthlyRevenue)} | RBT12 (${simples.rbt12Mode === 'manual' ? 'manual efetivo' : 'estimado 12×'}): ${formatBRL(simples.rbt12)}`,
+              `• Faturamento mensal: ${formatBRL(simples.monthlyRevenue)} | RBT12: ${formatBRL(simples.rbt12)} | RBA (ano): ${formatBRL(simples.rba)}`,
               `• Horizonte analisado: ${simples.analysisHorizon === 'ano-corrente' ? 'Ano-calendário atual (mês subsequente)' : 'Ano-calendário seguinte (1º/jan)'}`,
               `• Diagnóstico: ${simples.summaryReason}`,
               'Simulado em https://useutilia.com.br/ferramentas/reforma-tributaria',
@@ -1602,19 +1623,19 @@ export function ReformaTributariaPage() {
                   />
                 </div>
 
-                {/* Apuração do RBT12: Estimado (12x) vs Manual Efetivo */}
+                {/* Apuração de RBT12 (faixa DAS) e RBA (sublimite e exclusão): Estimado (12x) vs Manual Efetivo */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-800">
-                      RBT12 (últimos 12 meses) para faixa, sublimite e teto
+                      RBT12 (faixa DAS) e RBA (sublimite / teto)
                     </span>
                     <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 tabular-nums">
-                      {formatBRL(simples.rbt12)}
+                      RBT12 {formatBRL(simples.rbt12)} • RBA {formatBRL(simples.rba)}
                     </span>
                   </div>
                   <div
                     role="radiogroup"
-                    aria-label="Método de cálculo do RBT12"
+                    aria-label="Método de apuração de RBT12 e RBA"
                     className="grid grid-cols-2 gap-1.5"
                   >
                     <button
@@ -1636,7 +1657,9 @@ export function ReformaTributariaPage() {
                       aria-checked={simplesRbt12Mode === 'manual'}
                       onClick={() => {
                         if (simplesRbt12Mode !== 'manual' && parsedSimplesRev) {
-                          setSimplesRbt12ManualStr((parsedSimplesRev * 12).toFixed(2).replace('.', ','));
+                          const annualStr = (parsedSimplesRev * 12).toFixed(2).replace('.', ',');
+                          setSimplesRbt12ManualStr(annualStr);
+                          setSimplesRbaManualStr(annualStr);
                         }
                         setSimplesRbt12Mode('manual');
                       }}
@@ -1646,31 +1669,58 @@ export function ReformaTributariaPage() {
                           : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'
                       }`}
                     >
-                      Informar RBT12 efetivo
+                      Informar RBT12 e RBA reais
                     </button>
                   </div>
 
                   {simplesRbt12Mode === 'manual' ? (
-                    <div>
-                      <label
-                        htmlFor="simp-rbt12-manual"
-                        className="block text-xs font-semibold text-slate-700"
-                      >
-                        RBT12 efetivo realizado nos últimos 12 meses (R$)
+                    <div className="space-y-3">
+                      <div>
+                        <label
+                          htmlFor="simp-rbt12-manual"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          RBT12 — últimos 12 meses anteriores (define faixa/alíquota do DAS)
+                        </label>
+                        <CurrencyInput
+                          id="simp-rbt12-manual"
+                          value={simplesRbt12ManualStr}
+                          onChange={setSimplesRbt12ManualStr}
+                          error={simplesRbt12Error}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="simp-rba-manual"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          RBA — acumulado no ano-calendário, jan até o mês (verifica sublimite R$ 3,6M e teto R$ 4,8M)
+                        </label>
+                        <CurrencyInput
+                          id="simp-rba-manual"
+                          value={simplesRbaManualStr}
+                          onChange={setSimplesRbaManualStr}
+                          error={simplesRbaError}
+                        />
+                      </div>
+                      <label className="flex cursor-pointer items-start gap-2 text-[11px] font-medium leading-snug text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={simplesPrevYearSublimit}
+                          onChange={(e) => setSimplesPrevYearSublimit(e.target.checked)}
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-emerald-600"
+                        />
+                        <span>
+                          A empresa já ultrapassou R$ 3,6 milhões no ano-calendário anterior (RBAA) — impedimento de {simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} no DAS ativo desde 1º/jan
+                        </span>
                       </label>
-                      <CurrencyInput
-                        id="simp-rbt12-manual"
-                        value={simplesRbt12ManualStr}
-                        onChange={setSimplesRbt12ManualStr}
-                        error={simplesRbt12Error}
-                      />
-                      <p className="mt-1 text-[11px] leading-snug text-slate-600">
-                        Usa sua receita efetivamente acumulada nos 12 meses anteriores (sem presumir faturamento constante) para faixa do DAS, sublimite (R$ 3,6M) e limite geral (R$ 4,8M).
+                      <p className="text-[11px] leading-snug text-slate-600">
+                        Separação conforme LC nº 123/2006 e Manual do Simples Nacional (RFB): o <strong>RBT12</strong> define a faixa do DAS (Art. 18, §1º), enquanto a <strong>RBA</strong> determina o sublimite (Art. 20, §1º-A) e a exclusão (Art. 3º, §§ 9º/9º-A).
                       </p>
                     </div>
                   ) : (
                     <p className="text-[11px] leading-snug text-slate-600">
-                      <strong>Premissa estimada:</strong> projeta RBT12 como 12× o faturamento do mês. Para receitas variáveis ou sazonais, selecione <em>Informar RBT12 efetivo</em>.
+                      <strong>Premissa estimada:</strong> projeta RBT12 = RBA = 12× o faturamento mensal. Se seu faturamento varia ao longo do ano, selecione <em>Informar RBT12 e RBA reais</em>.
                     </p>
                   )}
                 </div>
@@ -1962,7 +2012,8 @@ export function ReformaTributariaPage() {
                         {simples.simulationStatusLabel}
                       </span>
                       <span className="text-xs text-slate-300 tabular-nums">
-                        RBT12: <strong className="text-white">{formatBRL(simples.rbt12)}</strong>
+                        RBA: <strong className="text-white">{formatBRL(simples.rba)}</strong> • RBT12:{' '}
+                        <strong className="text-white">{formatBRL(simples.rbt12)}</strong>
                       </span>
                     </div>
 
@@ -2013,7 +2064,8 @@ export function ReformaTributariaPage() {
                         {simples.simulationStatusLabel}
                       </span>
                       <span className="text-xs text-slate-300 tabular-nums">
-                        RBT12: <strong className="text-white">{formatBRL(simples.rbt12)}</strong>
+                        RBA: <strong className="text-white">{formatBRL(simples.rba)}</strong> • RBT12:{' '}
+                        <strong className="text-white">{formatBRL(simples.rbt12)}</strong>
                       </span>
                     </div>
 
@@ -2067,8 +2119,8 @@ export function ReformaTributariaPage() {
                         {simples.simulationStatusLabel}
                       </span>
                       <span className="text-[11px] text-slate-300 tabular-nums">
-                        RBT12 ({simples.rbt12Mode === 'manual' ? 'efetivo' : '12× est.'}):{' '}
-                        <strong className="text-white">{formatBRL(simples.rbt12)}</strong>
+                        RBT12: <strong className="text-white">{formatBRL(simples.rbt12)}</strong> • RBA:{' '}
+                        <strong className="text-white">{formatBRL(simples.rba)}</strong>
                       </span>
                     </div>
 
