@@ -117,18 +117,32 @@ export function compareRegimesForReforma(input: ReformaTransitionInput): RegimeC
 
   const pres = calculateReformaTransition({ ...input, currentRegime: presRegime });
   const real = calculateReformaTransition({ ...input, currentRegime: realRegime });
-  const simples = calculateSimplesHibrido({
+  const simplesCurrentYear = calculateSimplesHibrido({
     monthlyRevenue: input.monthlyRevenue,
     anexo: isComercio ? 'anexo1' : 'anexo3',
     creditablePurchases: input.creditablePurchases,
     clientType: 'b2b',
     sectorReduction: input.sectorReduction,
     purchaseCreditProfile: input.purchaseCreditProfile,
+    analysisHorizon: 'ano-corrente',
+    externalSubnationalRate: input.currentSubnationalRate,
+    cbsRefRate: input.cbsRefRate,
+    ibsRefRate: input.ibsRefRate,
+  });
+  const simplesNextYear = calculateSimplesHibrido({
+    monthlyRevenue: input.monthlyRevenue,
+    anexo: isComercio ? 'anexo1' : 'anexo3',
+    creditablePurchases: input.creditablePurchases,
+    clientType: 'b2b',
+    sectorReduction: input.sectorReduction,
+    purchaseCreditProfile: input.purchaseCreditProfile,
+    analysisHorizon: 'ano-seguinte',
+    externalSubnationalRate: input.currentSubnationalRate,
     cbsRefRate: input.cbsRefRate,
     ibsRefRate: input.ibsRefRate,
   });
 
-  const withinSimplesCeiling = input.monthlyRevenue * 12 <= 4_800_000;
+  const withinSimplesCeiling = !simplesCurrentYear.simplesCeilingExceeded;
 
   return [
     {
@@ -149,13 +163,17 @@ export function compareRegimesForReforma(input: ReformaTransitionInput): RegimeC
     },
     {
       regimeLabel: isComercio ? 'Simples Nacional (Anexo I)' : 'Simples Nacional (Anexo III)',
-      currentMonthly: simples.porDentroDasTotal,
-      tax2027Monthly: simples.porDentroDasTotal,
-      tax2033Monthly: simples.porDentroDasTotal,
-      effective2033: simples.dasEffectiveRate,
-      note: withinSimplesCeiling
-        ? 'DAS unificado (inclui IRPJ/CSLL/CPP); transfere crédito reduzido no B2B.'
-        : 'Atenção: faturamento anual excede o teto de R$ 4,8M do Simples.',
+      currentMonthly: simplesCurrentYear.porDentroTotalTax,
+      tax2027Monthly: simplesNextYear.porDentroTotalTax,
+      tax2033Monthly: simplesNextYear.porDentroTotalTax,
+      effective2033: simplesNextYear.porDentroEffectiveBurdenPercent,
+      note: !withinSimplesCeiling
+        ? simplesCurrentYear.simplesImmediateExclusion
+          ? 'Não aplicável: excede R$ 5,76M (exclusão já no mês subsequente — Art. 3º, §9º LC 123/2006).'
+          : 'Excede o teto de R$ 4,8M (exclusão a partir de 1º/jan do ano seguinte — Art. 3º, §9º-A LC 123/2006).'
+        : simplesNextYear.externalSubnationalAppliesNow
+          ? `Inclui ${isComercio ? 'ICMS' : 'ISS'} externo fora do DAS após sublimite de R$ 3,6M (Art. 20, §1º-A LC 123/2006).`
+          : 'DAS unificado (inclui IRPJ/CSLL/CPP); transfere crédito reduzido no B2B.',
     },
   ];
 }

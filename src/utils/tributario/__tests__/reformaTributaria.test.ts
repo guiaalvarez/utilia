@@ -152,3 +152,302 @@ describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 21
     expect(saude.tax2033Monthly).toBe(3180);
   });
 });
+
+describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5,76M), RBT12 Manual e Estados (LC 123/2006)', () => {
+  const baseInput = {
+    monthlyRevenue: 300_000,
+    anexo: 'anexo3' as const,
+    creditablePurchases: 60_000,
+    clientType: 'b2b' as const,
+    sectorReduction: 'padrao' as const,
+    pricingMode: 'manter-margem' as const,
+    simplesPeriod: '2026' as const,
+    cbsRefRate: 10.5,
+    ibsRefRate: 16.0,
+  };
+
+  it('R$ 3.600.000,00 (exatamente no sublimite): permanece na 5ª faixa com ICMS/ISS dentro do DAS em ambos os horizontes', () => {
+    const resCurrent = calculateSimplesHibrido({
+      ...baseInput,
+      rbt12Mode: 'manual',
+      rbt12Manual: 3_600_000,
+      analysisHorizon: 'ano-corrente',
+    });
+    expect(resCurrent.rbt12).toBe(3_600_000);
+    expect(resCurrent.sublimitExceeded).toBe(false);
+    expect(resCurrent.sublimitImmediateEffect).toBe(false);
+    expect(resCurrent.sublimitEffectTiming).toBe('nenhum');
+    expect(resCurrent.externalSubnationalAppliesNow).toBe(false);
+    expect(resCurrent.requiresExternalSubnationalRate).toBe(false);
+    expect(resCurrent.porDentroExternalSubnationalTax).toBe(0);
+    expect(resCurrent.simulationStatus).toBe('completa');
+    expect(resCurrent.isConclusive).toBe(true);
+    expect(['POR_DENTRO', 'HIBRIDO', 'EMPATE']).toContain(resCurrent.recommended);
+
+    const resNext = calculateSimplesHibrido({
+      ...baseInput,
+      rbt12Mode: 'manual',
+      rbt12Manual: 3_600_000,
+      analysisHorizon: 'ano-seguinte',
+    });
+    expect(resNext.sublimitExceeded).toBe(false);
+    expect(resNext.externalSubnationalAppliesNow).toBe(false);
+    expect(resNext.simulationStatus).toBe('completa');
+  });
+
+  it('R$ 3.600.000,01 e R$ 3.600.001,00 (excesso ≤ 20%): mantém ICMS/ISS no DAS no ano corrente (Art. 20 §1º-A I + Art. 24 CGSN 140) e cobra por fora apenas no ano seguinte', () => {
+    for (const rbt12Val of [3_600_000.01, 3_600_001]) {
+      // Ano corrente: ICMS/ISS NÃO sai do DAS ainda (Art. 20, §1º-A, I LC 123/2006)
+      const current = calculateSimplesHibrido({
+        ...baseInput,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-corrente',
+      });
+      expect(current.sublimitExceeded).toBe(true);
+      expect(current.sublimitImmediateEffect).toBe(false);
+      expect(current.sublimitEffectTiming).toBe('ano-seguinte');
+      expect(current.externalSubnationalAppliesNow).toBe(false);
+      expect(current.subnationalRemainsInDasThisYear).toBe(true);
+      expect(current.porDentroExternalSubnationalTax).toBe(0);
+      expect(current.requiresExternalSubnationalRate).toBe(false);
+      expect(current.simulationStatus).toBe('completa');
+      expect(current.isConclusive).toBe(true);
+      expect(current.recommended).not.toBe('INDETERMINADO');
+      // Anexo III 6ª faixa federal (~15%) + teto ISS 5ª faixa (5%) = ~20% dentro do DAS
+      expect(current.dasEffectiveRate).toBeGreaterThanOrEqual(19.9);
+
+      // Ano seguinte sem alíquota externa: BLOQUEIA recomendação e exige informação adicional
+      const nextMissing = calculateSimplesHibrido({
+        ...baseInput,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-seguinte',
+      });
+      expect(nextMissing.externalSubnationalAppliesNow).toBe(true);
+      expect(nextMissing.requiresExternalSubnationalRate).toBe(true);
+      expect(nextMissing.externalSubnationalRateApplied).toBeNull();
+      expect(nextMissing.simulationStatus).toBe('pendente-informacao');
+      expect(nextMissing.isConclusive).toBe(false);
+      expect(nextMissing.recommended).toBe('INDETERMINADO');
+      expect(nextMissing.missingFields.length).toBeGreaterThan(0);
+
+      // Ano seguinte com alíquota externa de 5% ISS: calcula fora do DAS e libera recomendação
+      const nextComplete = calculateSimplesHibrido({
+        ...baseInput,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-seguinte',
+        externalSubnationalRate: 5,
+      });
+      expect(nextComplete.externalSubnationalAppliesNow).toBe(true);
+      expect(nextComplete.requiresExternalSubnationalRate).toBe(false);
+      expect(nextComplete.externalSubnationalRateApplied).toBe(5);
+      expect(nextComplete.porDentroExternalSubnationalTax).toBe(15_000); // 5% de 300k
+      expect(nextComplete.simulationStatus).toBe('completa');
+      expect(nextComplete.isConclusive).toBe(true);
+      expect(['POR_DENTRO', 'HIBRIDO', 'EMPATE']).toContain(nextComplete.recommended);
+    }
+  });
+
+  it('R$ 4.320.000,00 (exatamente 20% acima do sublimite): efeito ainda no ano seguinte; R$ 4.320.000,01 e R$ 4.320.001,00: efeito imediato no mês subsequente', () => {
+    // Exatamente R$ 4.320.000,00 (+20%): ainda dentro da tolerância -> ano seguinte
+    const at432 = calculateSimplesHibrido({
+      ...baseInput,
+      rbt12Mode: 'manual',
+      rbt12Manual: 4_320_000,
+      analysisHorizon: 'ano-corrente',
+    });
+    expect(at432.sublimitExceeded).toBe(true);
+    expect(at432.sublimitImmediateEffect).toBe(false);
+    expect(at432.sublimitEffectTiming).toBe('ano-seguinte');
+    expect(at432.externalSubnationalAppliesNow).toBe(false);
+    expect(at432.porDentroExternalSubnationalTax).toBe(0);
+    expect(at432.isConclusive).toBe(true);
+
+    // 1 centavo e 1 real acima de R$ 4.320.000,00: excesso > 20% -> efeito JÁ no mês subsequente
+    for (const rbt12Val of [4_320_000.01, 4_320_001]) {
+      const aboveMissing = calculateSimplesHibrido({
+        ...baseInput,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-corrente',
+      });
+      expect(aboveMissing.sublimitImmediateEffect).toBe(true);
+      expect(aboveMissing.sublimitEffectTiming).toBe('mes-subsequente');
+      expect(aboveMissing.externalSubnationalAppliesNow).toBe(true);
+      expect(aboveMissing.requiresExternalSubnationalRate).toBe(true);
+      expect(aboveMissing.externalSubnationalRateApplied).toBeNull();
+      expect(aboveMissing.simulationStatus).toBe('pendente-informacao');
+      expect(aboveMissing.recommended).toBe('INDETERMINADO');
+      expect(aboveMissing.isConclusive).toBe(false);
+
+      // Com alíquota externa explicitamente informada (inclusive 0% isento/imune) -> conclusivo
+      const aboveWithZero = calculateSimplesHibrido({
+        ...baseInput,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-corrente',
+        externalSubnationalRate: 0,
+      });
+      expect(aboveWithZero.requiresExternalSubnationalRate).toBe(false);
+      expect(aboveWithZero.externalSubnationalRateApplied).toBe(0);
+      expect(aboveWithZero.porDentroExternalSubnationalTax).toBe(0);
+      expect(aboveWithZero.simulationStatus).toBe('completa');
+      expect(aboveWithZero.isConclusive).toBe(true);
+
+      const aboveWith5 = calculateSimplesHibrido({
+        ...baseInput,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-corrente',
+        externalSubnationalRate: 5,
+      });
+      expect(aboveWith5.porDentroExternalSubnationalTax).toBe(15_000);
+      expect(aboveWith5.porDentroTotalTax).toBeCloseTo(aboveWith5.porDentroDasTotal + 15_000, 2);
+      expect(aboveWith5.simulationStatus).toBe('completa');
+      expect(['POR_DENTRO', 'HIBRIDO', 'EMPATE']).toContain(aboveWith5.recommended);
+    }
+  });
+
+  it('R$ 4.800.000,00 (exatamente no teto geral): ainda enquadrado no Simples; R$ 4.800.000,01 e R$ 4.800.001,00: exclusão no ano seguinte e bloqueio de recomendação', () => {
+    const at480 = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 400_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 4_800_000,
+      analysisHorizon: 'ano-corrente',
+      externalSubnationalRate: 5,
+    });
+    expect(at480.simplesCeilingExceeded).toBe(false);
+    expect(at480.simplesExclusionEffectTiming).toBe('nenhum');
+    expect(at480.simplesApplicableInPeriod).toBe(true);
+    expect(at480.simulationStatus).toBe('completa');
+    expect(at480.isConclusive).toBe(true);
+    expect(['POR_DENTRO', 'HIBRIDO', 'EMPATE']).toContain(at480.recommended);
+
+    for (const rbt12Val of [4_800_000.01, 4_800_001]) {
+      const aboveCurrent = calculateSimplesHibrido({
+        ...baseInput,
+        monthlyRevenue: 400_000,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-corrente',
+        externalSubnationalRate: 5,
+      });
+      expect(aboveCurrent.simplesCeilingExceeded).toBe(true);
+      expect(aboveCurrent.simplesImmediateExclusion).toBe(false);
+      expect(aboveCurrent.simplesExclusionEffectTiming).toBe('ano-seguinte');
+      expect(aboveCurrent.simplesApplicableInPeriod).toBe(true); // permanece apenas até 31/12
+      expect(aboveCurrent.simulationStatus).toBe('simples-nao-aplicavel');
+      expect(aboveCurrent.recommended).toBe('NAO_APLICAVEL');
+      expect(aboveCurrent.isConclusive).toBe(false);
+      expect(aboveCurrent.simplesCeilingWarning).toContain('Art. 3º, §9º-A');
+
+      const aboveNext = calculateSimplesHibrido({
+        ...baseInput,
+        monthlyRevenue: 400_000,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-seguinte',
+        externalSubnationalRate: 5,
+      });
+      expect(aboveNext.simplesApplicableInPeriod).toBe(false);
+      expect(aboveNext.simulationStatus).toBe('simples-nao-aplicavel');
+      expect(aboveNext.recommended).toBe('NAO_APLICAVEL');
+    }
+  });
+
+  it('R$ 5.760.000,00 (exatamente +20% do teto): exclusão ano seguinte; R$ 5.760.000,01 e R$ 5.760.001,00: exclusão imediata no mês subsequente', () => {
+    const at576 = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 480_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 5_760_000,
+      analysisHorizon: 'ano-corrente',
+      externalSubnationalRate: 5,
+    });
+    expect(at576.simplesCeilingExceeded).toBe(true);
+    expect(at576.simplesImmediateExclusion).toBe(false);
+    expect(at576.simplesExclusionEffectTiming).toBe('ano-seguinte');
+    expect(at576.recommended).toBe('NAO_APLICAVEL');
+    expect(at576.simulationStatus).toBe('simples-nao-aplicavel');
+
+    for (const rbt12Val of [5_760_000.01, 5_760_001]) {
+      const above576 = calculateSimplesHibrido({
+        ...baseInput,
+        monthlyRevenue: 480_000,
+        rbt12Mode: 'manual',
+        rbt12Manual: rbt12Val,
+        analysisHorizon: 'ano-corrente',
+        externalSubnationalRate: 5,
+      });
+      expect(above576.simplesCeilingExceeded).toBe(true);
+      expect(above576.simplesImmediateExclusion).toBe(true);
+      expect(above576.simplesExclusionEffectTiming).toBe('mes-subsequente');
+      expect(above576.simplesApplicableInPeriod).toBe(false);
+      expect(above576.simulationStatus).toBe('simples-nao-aplicavel');
+      expect(above576.recommended).toBe('NAO_APLICAVEL');
+      expect(above576.simplesCeilingWarning).toContain('Art. 3º, §9º');
+    }
+  });
+
+  it('diferencia faturamento constante (estimado 12×) de faturamento variável (RBT12 manual) e funciona em B2B e B2C', () => {
+    // Caso 1: Mês de pico (R$ 400k), mas RBT12 efetivo dos últimos 12 meses é R$ 2.400.000 (dentro da 5ª faixa e do sublimite!)
+    const seasonalLowRbt12 = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 400_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 2_400_000,
+      clientType: 'b2c',
+    });
+    expect(seasonalLowRbt12.rbt12Mode).toBe('manual');
+    expect(seasonalLowRbt12.rbt12).toBe(2_400_000);
+    expect(seasonalLowRbt12.sublimitExceeded).toBe(false);
+    expect(seasonalLowRbt12.simplesCeilingExceeded).toBe(false);
+    expect(seasonalLowRbt12.simulationStatus).toBe('completa');
+    expect(seasonalLowRbt12.porDentroClientCredit).toBe(0);
+    expect(seasonalLowRbt12.hibridoClientCredit).toBe(0);
+    expect(seasonalLowRbt12.recommended).toBe('POR_DENTRO');
+
+    // Caso 2: Mês fraco (R$ 100k), mas RBT12 efetivo dos últimos 12 meses é R$ 4.500.000 (> R$ 4,32M -> sublimite imediato!)
+    const seasonalHighRbt12 = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 100_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 4_500_000,
+      clientType: 'b2c',
+      analysisHorizon: 'ano-corrente',
+    });
+    expect(seasonalHighRbt12.rbt12).toBe(4_500_000);
+    expect(seasonalHighRbt12.sublimitImmediateEffect).toBe(true);
+    expect(seasonalHighRbt12.requiresExternalSubnationalRate).toBe(true);
+    expect(seasonalHighRbt12.simulationStatus).toBe('pendente-informacao');
+    expect(seasonalHighRbt12.recommended).toBe('INDETERMINADO');
+
+    // Mesmo caso 2 agora com ISS externo 5% informado (B2C)
+    const seasonalHighRbt12Filled = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 100_000,
+      rbt12Mode: 'manual',
+      rbt12Manual: 4_500_000,
+      clientType: 'b2c',
+      analysisHorizon: 'ano-corrente',
+      externalSubnationalRate: 5,
+    });
+    expect(seasonalHighRbt12Filled.porDentroExternalSubnationalTax).toBe(5_000);
+    expect(seasonalHighRbt12Filled.simulationStatus).toBe('completa');
+    expect(seasonalHighRbt12Filled.porDentroClientCredit).toBe(0);
+    expect(['POR_DENTRO', 'HIBRIDO']).toContain(seasonalHighRbt12Filled.recommended);
+
+    // Caso 3: Modo estimado (12× mensal) sinaliza explicitamente `simulationStatus: 'estimada'`
+    const estimated = calculateSimplesHibrido({
+      ...baseInput,
+      monthlyRevenue: 50_000,
+      rbt12Mode: 'estimado-mensal',
+    });
+    expect(estimated.rbt12).toBe(600_000);
+    expect(estimated.simulationStatus).toBe('estimada');
+    expect(estimated.estimatedPremises.length).toBeGreaterThan(0);
+  });
+});

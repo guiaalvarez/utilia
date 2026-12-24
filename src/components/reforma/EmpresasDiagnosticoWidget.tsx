@@ -176,12 +176,33 @@ export function EmpresasDiagnosticoWidget() {
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
               <span className="text-[11px] font-bold uppercase text-slate-600">Simples Nacional (DAS)</span>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
-                {formatBRL(simples.porDentroDasTotal)}/mês
-              </p>
-              <p className="mt-0.5 text-xs text-slate-600">
-                Alíquota efetiva {formatPercentBR(simples.dasEffectiveRate, 2)}
-              </p>
+              {simples.simplesCeilingExceeded ? (
+                <>
+                  <p className="mt-1 text-base font-bold text-rose-700">Não aplicável (&gt; R$ 4,8M)</p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    {simples.simplesImmediateExclusion
+                      ? 'Exclusão no mês subsequente (> R$ 5,76M)'
+                      : 'Exclusão em 1º/jan seguinte (LC 123/2006)'}
+                  </p>
+                </>
+              ) : simples.requiresExternalSubnationalRate ? (
+                <>
+                  <p className="mt-1 text-base font-bold text-amber-800">Requer alíquota externa</p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Sublimite &gt; R$ 4,32M: informe {regime.endsWith('comercio') ? 'ICMS' : 'ISS'} no simulador completo
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                    {formatBRL(simples.porDentroTotalTax)}/mês
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Alíquota efetiva {formatPercentBR(simples.dasEffectiveRate, 2)}
+                    {simples.subnationalRemainsInDasThisYear ? ' (sublimite: efeito ano seg.)' : ''}
+                  </p>
+                </>
+              )}
             </div>
           </div>
 

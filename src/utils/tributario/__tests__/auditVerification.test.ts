@@ -336,18 +336,21 @@ describe('Auditoria Matemática Independente — Reforma Tributária (EC 132, LC
     expect(res.tax2033PorForaMonthly).toBe(9453.88);
   });
 
-  it('FIX #6 (ALTO): uses exact LC 123/2006 6th-bracket consumption shares (ICMS/ISS outside DAS above R$ 3,6M)', () => {
+  it('FIX #6 (ALTO): uses exact LC 123/2006 6th-bracket consumption shares when ICMS/ISS is outside DAS (ano seguinte or > R$ 4,32M)', () => {
     const anexo3F6 = calculateSimplesHibrido({
-      monthlyRevenue: 350000, // RBT12 = 4.200.000 (6ª faixa)
+      monthlyRevenue: 350000, // RBT12 = 4.200.000 (6ª faixa -> efeito do sublimite no ano seguinte)
       anexo: 'anexo3',
       creditablePurchases: 50000,
       clientType: 'b2b',
       sectorReduction: 'padrao',
       pricingMode: 'manter-margem',
+      analysisHorizon: 'ano-seguinte',
+      externalSubnationalRate: 0,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
     expect(anexo3F6.sublimitExceeded).toBe(true);
+    expect(anexo3F6.externalSubnationalAppliesNow).toBe(true);
     // Anexo III Faixa 6: PIS 3,47% + COFINS 16,03% = 19,50% (ISS fora do DAS!)
     expect(anexo3F6.dasConsumptionSharePercent).toBe(19.5);
     expect(anexo3F6.porDentroClientCredit).toBe(11992.5);
@@ -359,6 +362,8 @@ describe('Auditoria Matemática Independente — Reforma Tributária (EC 132, LC
       clientType: 'b2b',
       sectorReduction: 'padrao',
       pricingMode: 'manter-margem',
+      analysisHorizon: 'ano-seguinte',
+      externalSubnationalRate: 0,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
@@ -372,6 +377,8 @@ describe('Auditoria Matemática Independente — Reforma Tributária (EC 132, LC
       clientType: 'b2b',
       sectorReduction: 'padrao',
       pricingMode: 'manter-margem',
+      analysisHorizon: 'ano-seguinte',
+      externalSubnationalRate: 0,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });

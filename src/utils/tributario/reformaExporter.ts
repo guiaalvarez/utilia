@@ -178,6 +178,17 @@ export async function exportSimplesToExcel(
     rows: [
       [{ value: 'Relatório Simples Nacional Híbrido — Reforma Tributária (Utilia)', bold: true }, ''],
       ['Gerado em', new Date().toLocaleDateString('pt-BR')],
+      ['Status da Simulação', result.simulationStatusLabel],
+      [
+        'RBT12 Utilizado',
+        `${formatBRL(result.rbt12)} (${result.rbt12Mode === 'manual' ? 'Manual efetivo' : 'Estimado 12× mensal'})`,
+      ],
+      [
+        'Horizonte Analisado',
+        result.analysisHorizon === 'ano-corrente'
+          ? 'Ano-calendário em curso (mês subsequente)'
+          : 'Ano-calendário seguinte (a partir de 1º/jan)',
+      ],
       ['Anexo', SIMPLES_ANEXO_LABELS[meta.anexo]],
       ['Perfil de Clientes', isB2C ? 'B2C (Consumidor Final)' : 'B2B (Empresas)'],
       [
@@ -340,7 +351,12 @@ export async function exportReformaToPdf(
   } else {
     const { result, meta } = params;
     drawSectionTitle('1. Parametros — Simples Nacional Hibrido');
+    drawKeyVal('Status da simulacao:', result.simulationStatusLabel, !result.isConclusive);
     drawKeyVal('Faturamento mensal base:', formatBRL(result.monthlyRevenue));
+    drawKeyVal(
+      'RBT12 utilizado:',
+      `${formatBRL(result.rbt12)} (${result.rbt12Mode === 'manual' ? 'manual efetivo' : 'estimado 12x'})`,
+    );
     drawKeyVal('Anexo do Simples:', SIMPLES_ANEXO_LABELS[meta.anexo]);
     drawKeyVal('Perfil de clientes:', meta.clientType.toUpperCase());
     drawKeyVal(

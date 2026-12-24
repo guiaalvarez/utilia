@@ -16,7 +16,79 @@ export type SimplesTablePeriod = '2026' | '2027-2028';
 
 export type SimplesPricingMode = 'manter-margem' | 'mesmo-preco';
 
+export type SimplesRbt12Mode = 'estimado-mensal' | 'manual';
+
+export type SimplesAnalysisHorizon = 'ano-corrente' | 'ano-seguinte';
+
+export type SimplesEffectTiming = 'nenhum' | 'ano-seguinte' | 'mes-subsequente';
+
+export type SimplesRecommendation =
+  | 'POR_DENTRO'
+  | 'HIBRIDO'
+  | 'EMPATE'
+  | 'INDETERMINADO'
+  | 'NAO_APLICAVEL';
+
+export type SimplesSimulationStatus =
+  | 'completa'
+  | 'estimada'
+  | 'pendente-informacao'
+  | 'simples-nao-aplicavel';
+
 export type TaxBaseMode = 'receita-informada' | 'base-liquida-por-fora';
+
+/**
+ * Limites legais oficiais do Simples Nacional (Lei Complementar nº 123/2006 e Resolução CGSN nº 140/2018).
+ */
+export const SIMPLES_LEGAL_THRESHOLDS = {
+  /** Sublimite nacional obrigatório para recolhimento de ICMS/ISS no DAS (Art. 13-A e Art. 19 LC 123/2006). */
+  sublimit: 3_600_000,
+  /** Faixa de tolerância de 20% sobre o sublimite (Art. 20, §1º-A LC 123/2006; Art. 12 Res. CGSN 140/2018). */
+  sublimitTolerance20: 4_320_000,
+  /** Limite geral de receita bruta anual de EPP no Simples Nacional (Art. 3º, II LC 123/2006). */
+  generalCeiling: 4_800_000,
+  /** Faixa de tolerância de 20% sobre o limite geral (Art. 3º, §§ 9º e 9º-A e Art. 31, IV LC 123/2006; Art. 81 Res. CGSN 140/2018). */
+  generalCeilingTolerance20: 5_760_000,
+} as const;
+
+export interface LegalReferenceEntry {
+  device: string;
+  summary: string;
+  url: string;
+}
+
+export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
+  {
+    device: 'LC nº 123/2006 — Art. 3º, II, §§ 9º e 9º-A; Art. 30, IV; Art. 31, IV',
+    summary:
+      'Limite geral de R$ 4.800.000,00 para permanência no Simples Nacional; excesso até 20% (até R$ 5.760.000,00) exclui a partir de 1º/jan do ano subsequente; excesso > 20% exclui já no mês subsequente.',
+    url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
+  },
+  {
+    device: 'LC nº 123/2006 — Art. 13-A, Art. 19 e Art. 20, §§ 1º e 1º-A',
+    summary:
+      'Sublimite de R$ 3.600.000,00 para recolhimento de ICMS e ISS dentro do DAS; excesso até 20% (até R$ 4.320.000,00) impede recolhimento no DAS a partir do ano-calendário subsequente; excesso > 20% impede já no mês subsequente.',
+    url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
+  },
+  {
+    device: 'LC nº 123/2006 — Art. 18, §§ 1º, 5º-G e 16-A',
+    summary:
+      'Apuração da alíquota efetiva pelo RBT12 (últimos 12 meses), teto legal de 5% para o ISS dentro do DAS e acréscimo de 20% sobre a parcela que exceder R$ 4.800.000,00 durante a permanência residual no ano.',
+    url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
+  },
+  {
+    device: 'Resolução CGSN nº 140/2018 — Arts. 12, 21, 24 e 81',
+    summary:
+      'Regulamentação operacional do sublimite (efeitos temporais da RBA), cálculo pelo RBT12, apuração na 6ª faixa com ICMS/ISS ainda no DAS pelo limite da 5ª faixa (Art. 24) e comunicação/efeitos de exclusão (Art. 81).',
+    url: 'https://www8.receita.fazenda.gov.br/SimplesNacional/Documentos/Pagina.aspx?id=3',
+  },
+  {
+    device: 'LC nº 214/2025 — Art. 41 (Simples Nacional Híbrido)',
+    summary:
+      'Faculdade de apurar e recolher CBS e IBS pelo regime regular (por fora do DAS) com transferência integral de créditos ao adquirente B2B, mantidos os demais tributos no DAS.',
+    url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
+  },
+];
 
 export const CURRENT_REGIME_LABELS: Record<CurrentTaxRegime, string> = {
   'presumido-servicos': 'Lucro Presumido — Serviços (PIS/COFINS 3,65% + ISS)',
@@ -161,7 +233,21 @@ export interface SimplesHibridoInput {
   pricingMode?: SimplesPricingMode;
   /** Período de vigência da repartição interna do DAS ('2026' LC 123/06 vs '2027-2028' transição CGSN nº 196/2026) */
   simplesPeriod?: SimplesTablePeriod;
-  /** Alíquota externa de ICMS/ISS (%) recolhida fora do DAS quando RBT12 > R$ 3.600.000,00 (sublimite) */
+  /**
+   * Define como o RBT12 (receita bruta acumulada nos últimos 12 meses) é determinado:
+   * - 'estimado-mensal': estima RBT12 = faturamento mensal × 12 (assume faturamento constante).
+   * - 'manual': utiliza o RBT12 efetivo informado em `rbt12Manual` (ideal para receitas variáveis/sazonais).
+   */
+  rbt12Mode?: SimplesRbt12Mode;
+  /** RBT12 efetivo dos últimos 12 meses informado manualmente pelo usuário (quando `rbt12Mode === 'manual'`). */
+  rbt12Manual?: number;
+  /**
+   * Horizonte temporal avaliado para efeitos de sublimite (Art. 20 §1º-A LC 123/2006) e exclusão (Art. 3º §§ 9º/9º-A):
+   * - 'ano-corrente': período atual / mês subsequente (excesso ≤ 20% ainda NÃO gera impedimento de ICMS/ISS no DAS).
+   * - 'ano-seguinte': a partir de 1º de janeiro do ano-calendário subsequente (excesso ≤ 20% já produz efeitos).
+   */
+  analysisHorizon?: SimplesAnalysisHorizon;
+  /** Alíquota externa de ICMS/ISS (%) recolhida fora do DAS quando o impedimento do sublimite está ativo no período */
   externalSubnationalRate?: number;
   cbsRefRate: number;
   ibsRefRate: number;
@@ -170,32 +256,55 @@ export interface SimplesHibridoInput {
 export interface SimplesHibridoResult {
   monthlyRevenue: number;
   rbt12: number;
+  rbt12Mode: SimplesRbt12Mode;
+  rbt12MethodNote: string;
+  analysisHorizon: SimplesAnalysisHorizon;
   clientType: 'b2b' | 'b2c';
   simplesPeriod: SimplesTablePeriod;
   simplesTableStatus: 'official-2026' | 'provisional-transition-2027-2028';
   simplesTableLegalNote: string;
+  /** Estado consolidado da simulação para distinção clara na interface */
+  simulationStatus: SimplesSimulationStatus;
+  simulationStatusLabel: string;
+  /** Lista de informações obrigatórias ausentes quando `simulationStatus === 'pendente-informacao'` */
+  missingFields: string[];
+  /** Lista de premissas estimadas ativas quando `simulationStatus === 'estimada'` (ou complementarmente) */
+  estimatedPremises: string[];
+  /** True quando a simulação possui dados completos e enquadramento válido para gerar recomendação definitiva */
+  isConclusive: boolean;
   dasEffectiveRate: number;
-  /** Percentual de tributos de consumo dentro do DAS na faixa de RBT12 */
+  /** Percentual de tributos de consumo dentro do DAS na faixa/regra aplicada ao período */
   dasConsumptionSharePercent: number;
-  /** Indica se RBT12 > R$ 3,6M (6ª faixa: ICMS/ISS e IBS recolhidos fora do DAS pelo sublimite estadual/municipal) */
+  /** Indica se RBT12 > R$ 3.600.000,00 (sublimite nacional — Art. 13-A e Art. 19 LC 123/2006) */
   sublimitExceeded: boolean;
-  /** Indica se RBT12 > R$ 4,32M (excesso > 20% do sublimite: efeito já no mês seguinte — Art. 20 §1º-A LC 123/2006) */
+  /** Indica se RBT12 > R$ 4.320.000,00 (excesso > 20% do sublimite: efeito já no mês subsequente — Art. 20 §1º-A LC 123/2006) */
   sublimitImmediateEffect: boolean;
-  /** Indica se RBT12 > R$ 4,8M (limite geral de permanência no Simples Nacional — Art. 3º II e §9º LC 123/2006) */
+  /** Momento legal de início do impedimento de ICMS/ISS no DAS */
+  sublimitEffectTiming: SimplesEffectTiming;
+  /** True somente quando o impedimento de ICMS/ISS no DAS está EFETIVAMENTE ativo no horizonte analisado */
+  externalSubnationalAppliesNow: boolean;
+  /** True quando 3,6M < RBT12 <= 4,32M no ano corrente: ICMS/ISS permanece no DAS pela regra do Art. 24 Res. CGSN 140/2018 */
+  subnationalRemainsInDasThisYear: boolean;
+  /** Indica se RBT12 > R$ 4.800.000,00 (limite geral do Simples Nacional — Art. 3º II LC 123/2006) */
   simplesCeilingExceeded: boolean;
-  /** Indica se RBT12 > R$ 5,76M (excesso > 20% do limite de R$ 4,8M: exclusão no mês seguinte — Art. 3º §9º-A LC 123/2006) */
+  /** Indica se RBT12 > R$ 5.760.000,00 (excesso > 20% do limite geral: exclusão no mês subsequente — Art. 3º §9º LC 123/2006) */
   simplesImmediateExclusion: boolean;
+  /** Momento legal de início da exclusão do Simples Nacional */
+  simplesExclusionEffectTiming: SimplesEffectTiming;
+  /** True quando o enquadramento no Simples Nacional ainda vigora no período analisado (false após exclusão) */
+  simplesApplicableInPeriod: boolean;
   simplesCeilingWarning: string | null;
-  /** True quando sublimite foi ultrapassado e o usuário não informou alíquota externa de ICMS/ISS */
+  /** True quando o recolhimento externo de ICMS/ISS está ativo no período e o usuário não informou a alíquota externa */
   requiresExternalSubnationalRate: boolean;
-  externalSubnationalRateApplied: number;
+  /** Alíquota externa efetivamente aplicada (null quando obrigatória e ausente — nunca substituída silenciosamente por 0) */
+  externalSubnationalRateApplied: number | null;
   sublimitWarning: string | null;
   pricingMode: SimplesPricingMode;
   // Cenário 1: Por Dentro (DAS tradicional)
   porDentroDasTotal: number;
-  /** ICMS/ISS (ou IBS) recolhido FORA do DAS quando RBT12 ultrapassa o sublimite de R$ 3,6M */
+  /** ICMS/ISS recolhido FORA do DAS quando `externalSubnationalAppliesNow` é true e a alíquota externa foi informada */
   porDentroExternalSubnationalTax: number;
-  /** Carga tributária total no Simples Por Dentro (DAS + ICMS/ISS externo quando houver sublimite) */
+  /** Carga tributária total no Simples Por Dentro (DAS + ICMS/ISS externo quando aplicável e informado) */
   porDentroTotalTax: number;
   /** Crédito transferido ao cliente B2B (estritamente 0 quando clientType === 'b2c') */
   porDentroClientCredit: number;
@@ -227,8 +336,8 @@ export interface SimplesHibridoResult {
   hibridoNetPriceForB2B: number;
   hibridoCompanyNet: number;
   // Comparação
-  recommended: 'POR_DENTRO' | 'HIBRIDO' | 'EMPATE';
-  /** Economia líquida para cliente B2B (estritamente 0 no modo B2C) */
+  recommended: SimplesRecommendation;
+  /** Economia líquida para cliente B2B (estritamente 0 no modo B2C ou quando inconclusivo/não aplicável) */
   b2bClientSavingsWithHibrido: number;
   /** Diferença no preço final pago pelo consumidor B2C (positivo = mais caro no Híbrido; negativo = mais barato) */
   b2cFinalPriceDiffWithHibrido: number;
@@ -586,16 +695,60 @@ export const SIMPLES_BRACKETS_BY_PERIOD: Record<
   },
 };
 
+/**
+ * Alíquota efetiva máxima de ICMS/ISS dentro do DAS no teto da 5ª faixa (R$ 3.600.000,00),
+ * aplicada na 6ª faixa quando a empresa ultrapassa o sublimite em até 20% no ano-calendário
+ * corrente e ainda NÃO está impedida de recolher ICMS/ISS no DAS (Art. 24 da Resolução CGSN nº 140/2018
+ * e teto legal de 5% do ISS — Art. 18, §5º-G da LC nº 123/2006).
+ */
+const FIFTH_BRACKET_SUBNATIONAL_CEILING_RATE: Record<SimplesAnexoReforma, number> = {
+  // Anexo I (5ª faixa em R$ 3,6M): eff 11,875% × 33,50% (ICMS) = 3,978125%
+  anexo1: ((3_600_000 * 0.143 - 87_300) / 3_600_000) * 0.335,
+  // Anexo III (5ª faixa em R$ 3,6M): eff 17,51% × 33,50% = 5,86585%, limitado ao teto legal de 5% do ISS
+  anexo3: Math.min(0.05, ((3_600_000 * 0.21 - 125_640) / 3_600_000) * 0.335),
+  // Anexo V (5ª faixa em R$ 3,6M): eff 21,275% × 23,50% = 4,999625% (≤ 5%)
+  anexo5: Math.min(0.05, ((3_600_000 * 0.23 - 62_100) / 3_600_000) * 0.235),
+};
+
 function calcDasEffective(
   rbt12: number,
   anexo: SimplesAnexoReforma,
   period: SimplesTablePeriod = '2026',
-): { rate: number; consumptionShare: number } {
-  if (rbt12 <= 0) return { rate: 0, consumptionShare: 0.45 };
+  keepSubnationalInsideDasOn6thBracket = false,
+): { rate: number; consumptionShare: number; federalOnlyRate: number; federalConsumptionShare: number } {
+  if (rbt12 <= 0) {
+    return { rate: 0, consumptionShare: 0.45, federalOnlyRate: 0, federalConsumptionShare: 0.45 };
+  }
   const table = SIMPLES_BRACKETS_BY_PERIOD[period].tables[anexo];
-  const bracket = table.find((b) => rbt12 <= b.limit) ?? table[table.length - 1];
-  const eff = (rbt12 * bracket.rate - bracket.deduction) / rbt12;
-  return { rate: Math.max(0, eff), consumptionShare: bracket.consumptionShare };
+  const cappedRbt12 = Math.min(rbt12, SIMPLES_LEGAL_THRESHOLDS.generalCeiling);
+  const bracket = table.find((b) => cappedRbt12 <= b.limit) ?? table[table.length - 1];
+  const baseEff = Math.max(0, (cappedRbt12 * bracket.rate - bracket.deduction) / cappedRbt12);
+
+  // Regra do Art. 24 da Resolução CGSN nº 140/2018:
+  // Entre R$ 3.600.000,01 e R$ 4.320.000,00 no ano corrente (impedimento só vale em 1º/jan do ano seguinte),
+  // a 6ª faixa cobre os tributos federais e o ICMS/ISS permanece no DAS pelo teto da 5ª faixa.
+  if (keepSubnationalInsideDasOn6thBracket && rbt12 > SIMPLES_LEGAL_THRESHOLDS.sublimit) {
+    const internalSubnationalRate = FIFTH_BRACKET_SUBNATIONAL_CEILING_RATE[anexo];
+    const totalRate = baseEff + internalSubnationalRate;
+    const totalConsumptionRate = baseEff * bracket.consumptionShare + internalSubnationalRate;
+    return {
+      rate: totalRate,
+      consumptionShare: totalRate > 0 ? totalConsumptionRate / totalRate : bracket.consumptionShare,
+      federalOnlyRate: baseEff,
+      federalConsumptionShare: bracket.consumptionShare,
+    };
+  }
+
+  return {
+    rate: baseEff,
+    consumptionShare: bracket.consumptionShare,
+    federalOnlyRate: baseEff,
+    federalConsumptionShare: bracket.consumptionShare,
+  };
+}
+
+function formatMoneyBRInline(value: number): string {
+  return `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibridoResult {
@@ -604,22 +757,111 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const pricingMode: SimplesPricingMode = input.pricingMode ?? 'manter-margem';
   const purchaseProfile: PurchaseCreditProfile = input.purchaseCreditProfile ?? 'padrao';
   const simplesPeriod: SimplesTablePeriod = input.simplesPeriod ?? '2026';
+  const analysisHorizon: SimplesAnalysisHorizon = input.analysisHorizon ?? 'ano-corrente';
   const periodMeta = SIMPLES_BRACKETS_BY_PERIOD[simplesPeriod];
 
-  const rbt12 = mulCurrency(revenue, 12);
-  const sublimitExceeded = rbt12 > 3_600_000;
-  const sublimitImmediateEffect = rbt12 > 4_320_000;
-  const simplesCeilingExceeded = rbt12 > 4_800_000;
-  const simplesImmediateExclusion = rbt12 > 5_760_000;
+  // RBT12: manual efetivo (últimos 12 meses) ou estimado a partir do faturamento mensal constante (12×)
+  const hasManualRbt12 =
+    typeof input.rbt12Manual === 'number' &&
+    Number.isFinite(input.rbt12Manual) &&
+    input.rbt12Manual >= 0;
+  const rbt12Mode: SimplesRbt12Mode =
+    input.rbt12Mode ?? (hasManualRbt12 ? 'manual' : 'estimado-mensal');
+  const rbt12 =
+    rbt12Mode === 'manual' && hasManualRbt12
+      ? roundCurrency(input.rbt12Manual!)
+      : mulCurrency(revenue, 12);
+
+  const rbt12MethodNote =
+    rbt12Mode === 'manual'
+      ? `RBT12 efetivo informado manualmente (${formatMoneyBRInline(rbt12)} nos últimos 12 meses) usado para faixa do DAS, sublimite e limite geral (Art. 18, §1º LC nº 123/2006). Nota: na prática fiscal, os gatilhos de excesso de sublimite e exclusão também consideram a RBA do ano-calendário.`
+      : `RBT12 estimado como 12× o faturamento mensal (${formatMoneyBRInline(rbt12)}), assumindo receita constante ao longo do ano. Se seu faturamento varia mês a mês, informe o RBT12 efetivo manualmente.`;
+
+  // 1. Sublimite de R$ 3.600.000,00 (Art. 13-A, Art. 19 e Art. 20, §1º-A da LC nº 123/2006; Art. 12 Res. CGSN nº 140/2018)
+  const sublimitExceeded = rbt12 > SIMPLES_LEGAL_THRESHOLDS.sublimit;
+  const sublimitImmediateEffect = rbt12 > SIMPLES_LEGAL_THRESHOLDS.sublimitTolerance20;
+  const sublimitEffectTiming: SimplesEffectTiming = !sublimitExceeded
+    ? 'nenhum'
+    : sublimitImmediateEffect
+      ? 'mes-subsequente'
+      : 'ano-seguinte';
+
+  // Aplicação temporal efetiva do sublimite no período analisado:
+  // - Excesso <= 20% (R$ 3.600.000,01 a R$ 4.320.000,00): ICMS/ISS só sai do DAS em 1º/jan do ano subsequente!
+  //   No ano corrente, permanece dentro do DAS (Art. 20, §1º-A, I LC 123/2006; Art. 12, §1º, I e Art. 24 Res. CGSN 140/2018).
+  // - Excesso > 20% (> R$ 4.320.000,00): ICMS/ISS sai do DAS já no mês subsequente (Art. 20, §1º-A, II LC 123/2006).
+  const externalSubnationalAppliesNow =
+    sublimitExceeded && (sublimitImmediateEffect || analysisHorizon === 'ano-seguinte');
+  const subnationalRemainsInDasThisYear = sublimitExceeded && !externalSubnationalAppliesNow;
+
+  // 2. Limite Geral de R$ 4.800.000,00 (Art. 3º, II, §§ 9º e 9º-A; Art. 30, IV; Art. 31, IV LC nº 123/2006; Art. 81 Res. CGSN nº 140/2018)
+  const simplesCeilingExceeded = rbt12 > SIMPLES_LEGAL_THRESHOLDS.generalCeiling;
+  const simplesImmediateExclusion = rbt12 > SIMPLES_LEGAL_THRESHOLDS.generalCeilingTolerance20;
+  const simplesExclusionEffectTiming: SimplesEffectTiming = !simplesCeilingExceeded
+    ? 'nenhum'
+    : simplesImmediateExclusion
+      ? 'mes-subsequente'
+      : 'ano-seguinte';
+
+  // O Simples ainda vigora no período analisado?
+  // - <= R$ 4,8M: sim em qualquer horizonte.
+  // - R$ 4.800.000,01 a R$ 5.760.000,00: vigora apenas no restante do ano-calendário corrente (com exclusão em 1º/jan seguinte).
+  // - > R$ 5.760.000,00: exclusão já no mês subsequente -> não aplicável.
+  const simplesApplicableInPeriod = !simplesCeilingExceeded
+    ? true
+    : analysisHorizon === 'ano-corrente' && !simplesImmediateExclusion;
+
+  const subnationalTaxName = input.anexo === 'anexo1' ? 'ICMS' : 'ISS';
+
   const simplesCeilingWarning = simplesCeilingExceeded
-    ? `Limite geral do Simples Nacional ultrapassado (RBT12 de R$ ${rbt12.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} > R$ 4.800.000,00 — Art. 3º, II da LC nº 123/2006). ${
-        simplesImmediateExclusion
-          ? 'Como o excesso supera 20% (> R$ 5.760.000,00), a exclusão produz efeito já no mês subsequente (Art. 3º, §9º-A).'
-          : 'Com excesso até 20% (entre R$ 4,8M e R$ 5,76M), a exclusão produz efeito a partir do ano-calendário seguinte (Art. 3º, §9º).'
-      } Simule no Lucro Presumido ou Lucro Real na aba Transição.`
+    ? simplesImmediateExclusion
+      ? `Limite geral do Simples Nacional ultrapassado em mais de 20% (${formatMoneyBRInline(rbt12)} > R$ 5.760.000,00 — Art. 3º, §9º e Art. 31, IV da LC nº 123/2006; Art. 81 da Res. CGSN nº 140/2018). A exclusão obrigatória produz efeitos já a partir do mês subsequente ao excesso: as alternativas do Simples Nacional deixam de ser aplicáveis. Simule Lucro Presumido ou Lucro Real na aba Transição.`
+      : `Limite geral do Simples Nacional ultrapassado em até 20% (${formatMoneyBRInline(rbt12)} entre R$ 4.800.000,01 e R$ 5.760.000,00 — Art. 3º, §9º-A e Art. 31, IV da LC nº 123/2006; Art. 81 da Res. CGSN nº 140/2018). A exclusão obrigatória produz efeitos a partir de 1º de janeiro do ano-calendário subsequente (enquanto no restante do ano em curso o ${subnationalTaxName} já sai do DAS por superar R$ 4,32M e incide acréscimo de 20% sobre a parcela excedente — Art. 18, §16-A). Por isso, não recomendamos escolher entre alternativas do Simples Nacional — planeje Lucro Presumido ou Lucro Real na aba Transição.`
     : null;
 
-  const { rate: dasRate, consumptionShare } = calcDasEffective(rbt12, input.anexo, simplesPeriod);
+  // Alíquota externa de ICMS/ISS: exigida SOMENTE quando o recolhimento externo está ativo no período analisado (e dentro do teto de R$ 4,8M)
+  const hasExternalRate =
+    typeof input.externalSubnationalRate === 'number' &&
+    Number.isFinite(input.externalSubnationalRate) &&
+    input.externalSubnationalRate >= 0;
+  const externalSubnationalRateApplied: number | null =
+    externalSubnationalAppliesNow && hasExternalRate
+      ? Math.min(100, Math.max(0, input.externalSubnationalRate!))
+      : null;
+  const requiresExternalSubnationalRate =
+    !simplesCeilingExceeded && externalSubnationalAppliesNow && !hasExternalRate;
+
+  const sublimitWarning = !sublimitExceeded
+    ? null
+    : subnationalRemainsInDasThisYear
+      ? `Sublimite ultrapassado em até 20% (${formatMoneyBRInline(rbt12)} entre R$ 3.600.000,01 e R$ 4.320.000,00 — Art. 20, §1º-A, I da LC nº 123/2006 e Art. 12, §1º, I da Res. CGSN nº 140/2018): no ano-calendário em curso, o ${subnationalTaxName} CONTINUA sendo recolhido dentro do DAS (pelo limite da 5ª faixa — Art. 24 da Res. CGSN nº 140/2018). O recolhimento por fora do DAS só começará em 1º de janeiro do ano-calendário seguinte — alterne o horizonte para "Ano-calendário seguinte" para simular esse efeito.`
+      : requiresExternalSubnationalRate
+        ? `Impedimento do sublimite ativo no período analisado (${formatMoneyBRInline(rbt12)} > R$ 3.600.000,00): ${
+            sublimitImmediateEffect
+              ? 'como o excesso supera 20% (> R$ 4.320.000,00), o ' +
+                subnationalTaxName +
+                ' sai do DAS já no mês subsequente (Art. 20, §1º-A, II LC nº 123/2006).'
+              : 'no ano-calendário seguinte ao excesso (≤ 20%), o ' +
+                subnationalTaxName +
+                ' passa a ser recolhido fora do DAS (Art. 20, §1º-A, I LC nº 123/2006).'
+          } Informe a alíquota externa de ${subnationalTaxName} para liberar uma comparação e recomendação conclusivas.`
+        : `Impedimento do sublimite ativo (${formatMoneyBRInline(rbt12)} > R$ 3.600.000,00): ${subnationalTaxName} externo (${(
+            externalSubnationalRateApplied ?? 0
+          )
+            .toFixed(1)
+            .replace('.', ',')}%) computado fora do DAS.${
+            sublimitImmediateEffect
+              ? ' Excesso > 20% (> R$ 4,32M): efeito já no mês subsequente (Art. 20, §1º-A, II LC nº 123/2006).'
+              : ' Excesso ≤ 20%: efeito vigente a partir de 1º de janeiro do ano seguinte (Art. 20, §1º-A, I LC nº 123/2006).'
+          }`;
+
+  const {
+    rate: dasRate,
+    consumptionShare,
+    federalOnlyRate,
+    federalConsumptionShare,
+  } = calcDasEffective(rbt12, input.anexo, simplesPeriod, subnationalRemainsInDasThisYear);
+
   const { multiplier } = getReductionMultiplier(input.sectorReduction);
   const creditMultiplier = purchaseProfile === 'mesma-aliquota' ? multiplier : 1;
 
@@ -629,40 +871,12 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const combinedEff = combinedRef * multiplier;
   const combinedCreditRate = combinedRef * creditMultiplier;
 
-  // Sublimite (RBT12 > R$ 3.600.000,00 — Art. 19 e Art. 20 §1º-A da LC nº 123/2006):
-  // ICMS/ISS (e IBS na transição) passam a ser recolhidos FORA do DAS pelo regime regular.
-  const hasExternalRate =
-    typeof input.externalSubnationalRate === 'number' &&
-    Number.isFinite(input.externalSubnationalRate) &&
-    input.externalSubnationalRate >= 0;
-  const externalSubnationalRateApplied =
-    sublimitExceeded && hasExternalRate
-      ? Math.min(100, Math.max(0, input.externalSubnationalRate!))
-      : 0;
-  const requiresExternalSubnationalRate = sublimitExceeded && !hasExternalRate;
-
-  const subnationalTaxName = input.anexo === 'anexo1' ? 'ICMS' : 'ISS';
-  const sublimitWarning = sublimitExceeded
-    ? requiresExternalSubnationalRate
-      ? `Sublimite ultrapassado (RBT12 de R$ ${rbt12.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} > R$ 3.600.000,00): ${subnationalTaxName} (e IBS na transição) saem do DAS e são recolhidos por fora.${
-          sublimitImmediateEffect
-            ? ' Como excede R$ 4,32 milhões (> 20%), o efeito começa já no mês seguinte.'
-            : ' Efeito a partir do ano-calendário seguinte (excesso ≤ 20%).'
-        } Informe a alíquota externa de ${subnationalTaxName} para tornar a comparação conclusiva.`
-      : `Sublimite ultrapassado (RBT12 > R$ 3,6 milhões): ${subnationalTaxName} externo (${externalSubnationalRateApplied
-          .toFixed(1)
-          .replace('.', ',')}%) computado fora do DAS.${
-          sublimitImmediateEffect
-            ? ' Excesso > 20% (> R$ 4,32M): recolhimento externo no mês seguinte.'
-            : ' Excesso ≤ 20%: recolhimento externo no ano seguinte.'
-        }`
-    : null;
-
-  // Cenário 1: Simples Tradicional (Por Dentro do DAS + ICMS/ISS externo se sublimite ultrapassado)
+  // Cenário 1: Simples Tradicional (Por Dentro do DAS + ICMS/ISS externo SOMENTE quando ativo no período E informado)
   const porDentroDasTotal = mulCurrency(revenue, dasRate);
-  const porDentroExternalSubnationalTax = sublimitExceeded
-    ? mulCurrency(revenue, externalSubnationalRateApplied / 100)
-    : 0;
+  const porDentroExternalSubnationalTax =
+    externalSubnationalAppliesNow && externalSubnationalRateApplied !== null
+      ? mulCurrency(revenue, externalSubnationalRateApplied / 100)
+      : 0;
   const porDentroTotalTax = sumCurrency(porDentroDasTotal, porDentroExternalSubnationalTax);
 
   // Cliente B2C (consumidor final PF) NÃO aproveita crédito tributário em nenhum regime
@@ -677,7 +891,10 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const porDentroCompanyNet = Math.max(0, subCurrency(revenue, porDentroTotalTax));
 
   // Cenário 2: Simples Híbrido (CBS/IBS por fora no regime regular)
-  const residualDasRate = dasRate * (1 - consumptionShare);
+  // Os tributos não-consumo que permanecem no DAS (IRPJ, CSLL, CPP) vêm estritamente da parcela federal não-consumo
+  const residualDasRate = subnationalRemainsInDasThisYear
+    ? federalOnlyRate * (1 - federalConsumptionShare)
+    : dasRate * (1 - consumptionShare);
   const hibridoCreditPotential = mulCurrency(purchases, combinedCreditRate);
 
   let hibridoInvoicePrice = revenue;
@@ -688,13 +905,10 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   let hibridoCreditSurplus = 0;
 
   if (pricingMode === 'manter-margem') {
-    // Caso 1 (débito >= crédito): P_base * (1 - residualDasRate) + hibridoCreditPotential = porDentroCompanyNet
     const denom = Math.max(0.1, 1 - residualDasRate);
     let baseWithoutIva = Math.max(0, (porDentroCompanyNet - hibridoCreditPotential) / denom);
     const tentativeDebit = baseWithoutIva * combinedEff;
 
-    // Caso 2 (crédito excedente / alíquota zero): saldo credor NÃO é tratado como caixa imediato no mês;
-    // preserva exatamente porDentroCompanyNet sem assumir ressarcimento instantâneo:
     if (hibridoCreditPotential > tentativeDebit) {
       const surplusDenom = Math.max(0.1, 1 - residualDasRate + combinedEff);
       baseWithoutIva = Math.max(0, porDentroCompanyNet / surplusDenom);
@@ -707,7 +921,6 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
     hibridoIvaPayable = Math.max(0, subCurrency(hibridoIvaDebit, hibridoCreditUsable));
     hibridoCreditSurplus = Math.max(0, subCurrency(hibridoCreditPotential, hibridoIvaDebit));
   } else {
-    // Mesmo preço bruto na nota (empresa absorve a diferença de carga)
     hibridoInvoicePrice = revenue;
     hibridoDasResidual = mulCurrency(revenue, residualDasRate);
     hibridoIvaDebit = mulCurrency(revenue, combinedEff);
@@ -722,15 +935,67 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   const hibridoNetPriceForB2B = subCurrency(hibridoInvoicePrice, hibridoClientCredit);
   const hibridoCompanyNet = Math.max(0, subCurrency(hibridoInvoicePrice, hibridoTotalCompanyTax));
 
-  const b2bClientSavingsWithHibrido =
-    input.clientType === 'b2b' ? subCurrency(porDentroNetPriceForB2B, hibridoNetPriceForB2B) : 0;
-  const b2cFinalPriceDiffWithHibrido = subCurrency(hibridoInvoicePrice, revenue);
-  const companyNetDiffWithHibrido = subCurrency(hibridoCompanyNet, porDentroCompanyNet);
+  // Classificação explícita do estado da simulação (4 estados claros para a UI)
+  const missingFields: string[] = [];
+  if (requiresExternalSubnationalRate) {
+    missingFields.push(
+      `Alíquota externa de ${subnationalTaxName} (%) recolhida fora do DAS (obrigatória com impedimento do sublimite ativo)`,
+    );
+  }
 
-  let recommended: 'POR_DENTRO' | 'HIBRIDO' | 'EMPATE' = 'POR_DENTRO';
+  const estimatedPremises: string[] = [];
+  if (rbt12Mode === 'estimado-mensal') {
+    estimatedPremises.push(
+      `RBT12 estimado como 12× o faturamento mensal (${formatMoneyBRInline(rbt12)}), assumindo receita constante.`,
+    );
+  }
+  if (simplesPeriod === '2027-2028') {
+    estimatedPremises.push(
+      'Repartição interna do DAS 2027–2028 baseada em estimativa de transição (Resolução CGSN nº 196/2026).',
+    );
+  }
+
+  let simulationStatus: SimplesSimulationStatus;
+  let simulationStatusLabel: string;
+  if (simplesCeilingExceeded) {
+    simulationStatus = 'simples-nao-aplicavel';
+    simulationStatusLabel = 'Simples Nacional não aplicável (limite de R$ 4,8M ultrapassado)';
+  } else if (requiresExternalSubnationalRate) {
+    simulationStatus = 'pendente-informacao';
+    simulationStatusLabel = 'Simulação incompleta — depende de informação adicional';
+  } else if (estimatedPremises.length > 0) {
+    simulationStatus = 'estimada';
+    simulationStatusLabel = 'Simulação válida com premissas estimadas';
+  } else {
+    simulationStatus = 'completa';
+    simulationStatusLabel = 'Simulação válida e completa';
+  }
+
+  const isConclusive = simulationStatus === 'completa' || simulationStatus === 'estimada';
+
+  const b2bClientSavingsWithHibrido =
+    isConclusive && input.clientType === 'b2b'
+      ? subCurrency(porDentroNetPriceForB2B, hibridoNetPriceForB2B)
+      : 0;
+  const b2cFinalPriceDiffWithHibrido = isConclusive
+    ? subCurrency(hibridoInvoicePrice, revenue)
+    : 0;
+  const companyNetDiffWithHibrido = isConclusive
+    ? subCurrency(hibridoCompanyNet, porDentroCompanyNet)
+    : 0;
+
+  let recommended: SimplesRecommendation = 'POR_DENTRO';
   let summaryReason = '';
 
-  if (input.clientType === 'b2c') {
+  if (simplesCeilingExceeded) {
+    recommended = 'NAO_APLICAVEL';
+    summaryReason = simplesImmediateExclusion
+      ? `Com receita de ${formatMoneyBRInline(rbt12)} (acima de R$ 5.760.000,00 — excesso superior a 20% do limite de R$ 4,8 milhões), a exclusão obrigatória do Simples Nacional ocorre já no mês subsequente (Art. 3º, §9º e Art. 31, IV da LC nº 123/2006). Não é válido escolher entre Simples Por Dentro e Simples Híbrido; compare Lucro Presumido e Lucro Real na aba Transição.`
+      : `Com receita de ${formatMoneyBRInline(rbt12)} (entre R$ 4.800.000,01 e R$ 5.760.000,00 — excesso de até 20% do limite de R$ 4,8 milhões), a empresa será excluída obrigatoriamente do Simples Nacional em 1º de janeiro do ano-calendário seguinte (Art. 3º, §9º-A e Art. 31, IV da LC nº 123/2006). Como as opções do Simples pressupõem permanência no regime, não apresentamos recomendação entre Por Dentro e Híbrido — planeje a migração para Lucro Presumido ou Lucro Real na aba Transição.`;
+  } else if (requiresExternalSubnationalRate) {
+    recommended = 'INDETERMINADO';
+    summaryReason = `Resultado ainda não conclusivo: como o ${subnationalTaxName} passa a ser recolhido fora do DAS neste período (sublimite de R$ 3,6 milhões ultrapassado), não substituímos a alíquota ausente por zero nem emitimos recomendação definitiva. Informe a alíquota externa de ${subnationalTaxName} (%) ao lado para recalcular e comparar corretamente Por Dentro × Híbrido.`;
+  } else if (input.clientType === 'b2c') {
     if (hibridoInvoicePrice < revenue - 50 || companyNetDiffWithHibrido > 50) {
       recommended = 'HIBRIDO';
       summaryReason =
@@ -775,16 +1040,29 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   return {
     monthlyRevenue: revenue,
     rbt12,
+    rbt12Mode,
+    rbt12MethodNote,
+    analysisHorizon,
     clientType: input.clientType,
     simplesPeriod,
     simplesTableStatus: periodMeta.status,
     simplesTableLegalNote: periodMeta.legalNote,
+    simulationStatus,
+    simulationStatusLabel,
+    missingFields,
+    estimatedPremises,
+    isConclusive,
     dasEffectiveRate: roundCurrency(dasRate * 100),
     dasConsumptionSharePercent: roundCurrency(consumptionShare * 100),
     sublimitExceeded,
     sublimitImmediateEffect,
+    sublimitEffectTiming,
+    externalSubnationalAppliesNow,
+    subnationalRemainsInDasThisYear,
     simplesCeilingExceeded,
     simplesImmediateExclusion,
+    simplesExclusionEffectTiming,
+    simplesApplicableInPeriod,
     simplesCeilingWarning,
     requiresExternalSubnationalRate,
     externalSubnationalRateApplied,

@@ -89,13 +89,17 @@ const REFERENCE_TABLES: ReferenceTable[] = [
         url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
       },
       {
+        label: 'Resolução CGSN nº 140/2018 — Portal do Simples Nacional (RFB)',
+        url: 'https://www8.receita.fazenda.gov.br/SimplesNacional/Documentos/Pagina.aspx?id=3',
+      },
+      {
         label: 'Lei nº 8.212/1991 — Art. 22, III (CPP Patronal)',
         url: 'https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm',
       },
     ],
     lastReview: '24/12/2026',
     details:
-      'Utiliza alíquota efetiva progressiva por faixa de RBT12, diferenciando expressamente o sublimite de recolhimento externo de ICMS/ISS (R$ 3,6M; efeito imediato > R$ 4,32M — Art. 19 e 20 §1º-A) do limite geral de enquadramento no Simples Nacional (R$ 4,8M; exclusão no mês seguinte > R$ 5,76M — Art. 3º §9º e §9º-A). No comparador CLT × PJ, o FGTS CLT inclui 8% sobre 12 salários, 13º e 1/3 de férias gozadas (Art. 15 Lei nº 8.036/1990), e a reserva financeira recomendada ao PJ usa a razão exata (1 + 1/3)/12 = 1/9 ≈ 11,1111% (1/12 para 13º + 1/36 para 1/3 de férias), separada do caixa livre sem dupla contagem.',
+      'Utiliza alíquota efetiva progressiva por faixa de RBT12 (permitindo informar o RBT12 efetivo dos últimos 12 meses manualmente ou estimar por 12× o faturamento mensal), aplicando corretamente os efeitos temporais da LC nº 123/2006 e da Resolução CGSN nº 140/2018: sublimite de R$ 3,6M com ICMS/ISS mantido no DAS no ano corrente quando o excesso é ≤ 20% (até R$ 4,32M — Art. 20, §1º-A, I e Art. 24 Res. CGSN 140/2018) e recolhimento externo imediato no mês subsequente acima de R$ 4,32M (exigindo alíquota externa antes de recomendar regime); e limite geral de R$ 4,8M com exclusão no ano-calendário seguinte até R$ 5,76M (Art. 3º, §9º-A) ou no mês subsequente acima de R$ 5,76M (Art. 3º, §9º e Art. 31, IV), bloqueando recomendações do Simples quando inaplicável. No comparador CLT × PJ, o FGTS CLT inclui 8% sobre 12 salários, 13º e 1/3 de férias gozadas (Art. 15 Lei nº 8.036/1990), e a reserva financeira recomendada ao PJ usa a razão exata (1 + 1/3)/12 = 1/9 ≈ 11,1111% (1/12 para 13º + 1/36 para 1/3 de férias), separada do caixa livre sem dupla contagem.',
   },
   {
     area: 'Verbas Trabalhistas (Rescisão, FGTS, Saque-Aniversário, Férias e 13º)',

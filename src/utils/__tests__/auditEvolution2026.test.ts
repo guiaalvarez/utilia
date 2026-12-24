@@ -277,19 +277,40 @@ describe('§5 Reforma Tributária — Simples versionado, Sublimite, B2C estrito
     expect(SIMPLES_BRACKETS_BY_PERIOD['2026'].status).toBe('official-2026');
     expect(SIMPLES_BRACKETS_BY_PERIOD['2027-2028'].status).toBe('provisional-transition-2027-2028');
 
-    const withoutExtRate = calculateSimplesHibrido({
-      monthlyRevenue: 350000, // RBT12 = 4.200.000 (> 3,6M, <= 4,32M)
+    // RBT12 = 4.200.000 (excesso <= 20%): no ano corrente ISS ainda fica no DAS; no ano seguinte sai do DAS e exige alíquota externa
+    const currentYear42M = calculateSimplesHibrido({
+      monthlyRevenue: 350000,
       anexo: 'anexo3',
       creditablePurchases: 50000,
       clientType: 'b2b',
       sectorReduction: 'padrao',
       simplesPeriod: '2027-2028',
+      analysisHorizon: 'ano-corrente',
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    expect(currentYear42M.sublimitExceeded).toBe(true);
+    expect(currentYear42M.sublimitImmediateEffect).toBe(false);
+    expect(currentYear42M.externalSubnationalAppliesNow).toBe(false);
+    expect(currentYear42M.requiresExternalSubnationalRate).toBe(false);
+    expect(currentYear42M.porDentroExternalSubnationalTax).toBe(0);
+
+    const withoutExtRate = calculateSimplesHibrido({
+      monthlyRevenue: 350000, // RBT12 = 4.200.000 (> 3,6M, <= 4,32M) no ano seguinte -> ISS sai do DAS
+      anexo: 'anexo3',
+      creditablePurchases: 50000,
+      clientType: 'b2b',
+      sectorReduction: 'padrao',
+      simplesPeriod: '2027-2028',
+      analysisHorizon: 'ano-seguinte',
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
     expect(withoutExtRate.sublimitExceeded).toBe(true);
     expect(withoutExtRate.sublimitImmediateEffect).toBe(false);
+    expect(withoutExtRate.externalSubnationalAppliesNow).toBe(true);
     expect(withoutExtRate.requiresExternalSubnationalRate).toBe(true);
+    expect(withoutExtRate.recommended).toBe('INDETERMINADO');
     expect(withoutExtRate.simplesTableStatus).toBe('provisional-transition-2027-2028');
     expect(withoutExtRate.sublimitWarning).toContain('ISS');
 
@@ -568,7 +589,7 @@ describe('Segunda Rodada — Cobertura Estendida de Fronteiras, Modalidades e Li
     const at54M = calculateSimplesHibrido({ ...common, monthlyRevenue: 450000, externalSubnationalRate: 5 });
     expect(at54M.simplesCeilingExceeded).toBe(true);
     expect(at54M.simplesImmediateExclusion).toBe(false);
-    expect(at54M.simplesCeilingWarning).toContain('ano-calendário seguinte');
+    expect(at54M.simplesCeilingWarning).toContain('ano-calendário subsequente');
 
     // R$ 6.000.000 (500k/mês): excede R$ 5,76M (>20% de 4,8M -> exclusão mês subsequente)
     const at60M = calculateSimplesHibrido({ ...common, monthlyRevenue: 500000, externalSubnationalRate: 5 });
