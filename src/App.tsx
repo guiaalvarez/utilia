@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { Component, ComponentType, ReactNode, Suspense, lazy, useEffect } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
+import { AudienceHubPage } from './pages/AudienceHubPage';
 import { ContatoPage } from './pages/ContatoPage';
 import { HomePage } from './pages/HomePage';
 import { MetodologiaPage } from './pages/MetodologiaPage';
@@ -170,6 +171,9 @@ export default function App() {
         <Suspense key={location.pathname} fallback={<PageFallback />}>
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/para-empresas" element={<AudienceHubPage audienceId="empresas" />} />
+            <Route path="/para-trabalhadores" element={<AudienceHubPage audienceId="trabalhadores" />} />
+            <Route path="/dia-a-dia" element={<AudienceHubPage audienceId="dia-a-dia" />} />
             <Route path="/ferramentas/limpa-extrato" element={<LimpaExtratoPage />} />
             <Route path="/ferramentas/reforma-tributaria" element={<ReformaTributariaPage />} />
             <Route path="/ferramentas/xml-nfe-excel" element={<XmlNfePage />} />

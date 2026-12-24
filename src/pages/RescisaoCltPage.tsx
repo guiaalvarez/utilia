@@ -23,6 +23,7 @@ import { formatBRL } from '../utils/extrato/cleaner';
 import {
   calculateRescisaoClt,
   calculateSeguroDesemprego2026,
+  compareRescisaoDates,
   NoticeType,
   RESCISAO_REASON_LABELS,
   RescisaoReason,
@@ -128,6 +129,35 @@ export function RescisaoCltPage() {
       requestNumber: unemploymentReq,
     });
   }, [result.hasUnemploymentInsurance, result.totalMonthsApprox, grossError, avgSalaryLast3, parsedGross, unemploymentReq]);
+
+  const dateComparison = useMemo(() => {
+    if (grossError || result.datesInverted) return [];
+    return compareRescisaoDates({
+      grossSalary: parsedGross ?? 0,
+      admissionDate,
+      dismissalDate,
+      reason,
+      noticeType,
+      expiredVacationsCount: expiredVacations,
+      fgtsBalance: parseMoneyInput(fgtsBalance) ?? 0,
+      dependents: Math.floor(parseNumber(dependents)),
+      applyIr2026Exemption: applyIr2026,
+      alreadyReceivedYearThirteenth: alreadyReceived13th,
+    });
+  }, [
+    grossError,
+    result.datesInverted,
+    parsedGross,
+    admissionDate,
+    dismissalDate,
+    reason,
+    noticeType,
+    expiredVacations,
+    fgtsBalance,
+    dependents,
+    applyIr2026,
+    alreadyReceived13th,
+  ]);
 
   const showNoticeSelector =
     reason === 'sem-justa-causa' || reason === 'acordo-mutuo' || reason === 'pedido-demissao';
@@ -627,6 +657,75 @@ export function RescisaoCltPage() {
                     {seguroEstimate.reasonIfIneligible} Caso tenha trabalhado em outro emprego CLT recente dentro da janela legal, os meses podem ser somados pelo MTE.
                   </p>
                 )}
+              </div>
+            )}
+
+            {/* Comparação de datas de desligamento */}
+            {dateComparison.length > 0 && (
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Comparação de Datas (Último dia × 1º dia × Dia 15)
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Veja como a data da saída altera o líquido da rescisão e o total com FGTS (clique para aplicar a data).
+                  </p>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {dateComparison.map((item) => {
+                    const isCurrent = item.dateIso === dismissalDate;
+                    return (
+                      <div
+                        key={item.dateIso}
+                        className={`flex flex-col justify-between gap-2 px-5 py-3 sm:flex-row sm:items-center ${
+                          isCurrent ? 'bg-emerald-50/50' : 'hover:bg-slate-50/60'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-slate-900">
+                              {item.label} ({item.dateBR})
+                            </span>
+                            {isCurrent && (
+                              <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                Data atual
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-slate-600">{item.note}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <div className="text-right">
+                            <p className="text-xs font-bold text-slate-900 tabular-nums">
+                              TRCT: {formatBRL(item.netRescisao)}
+                            </p>
+                            <p
+                              className={`text-[11px] font-semibold tabular-nums ${
+                                item.diffNetVsSelected > 0
+                                  ? 'text-emerald-700'
+                                  : item.diffNetVsSelected < 0
+                                    ? 'text-rose-600'
+                                    : 'text-slate-500'
+                              }`}
+                            >
+                              {item.diffNetVsSelected > 0 ? '+' : ''}
+                              {formatBRL(item.diffNetVsSelected)} vs data atual
+                            </p>
+                          </div>
+                          {!isCurrent && (
+                            <button
+                              type="button"
+                              onClick={() => setDismissalDate(item.dateIso)}
+                              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                            >
+                              Usar
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>

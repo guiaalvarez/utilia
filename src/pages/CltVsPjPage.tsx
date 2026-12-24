@@ -24,6 +24,7 @@ import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import {
   calculateNetSalary,
+  calculatePjProposalScenarios,
   compareCltVsPj,
   findPjBreakEvenMonthly,
   PJ_REGIME_LABELS,
@@ -61,7 +62,7 @@ export function CltVsPjPage() {
       'Compare CLT vs PJ com Simples Nacional (Anexo III, V e Fator R), MEI, FGTS, 13º e férias. Inclui calculadora completa de salário líquido com INSS e IRRF.',
   });
 
-  const [mode, setMode] = useState<'clt-pj' | 'salario'>('clt-pj');
+  const [mode, setMode] = useState<'clt-pj' | 'proposta-pj' | 'salario'>('clt-pj');
 
   // Estado Comparador CLT vs PJ
   const [cltGross, setCltGross] = useState('8000,00');
@@ -72,7 +73,10 @@ export function CltVsPjPage() {
   const [pjGross, setPjGross] = useState('12500,00');
   const [pjRegime, setPjRegime] = useState<PjRegime>('simples-fator-r');
   const [pjAccountingCost, setPjAccountingCost] = useState('250,00');
-  const [pjOtherCosts, setPjOtherCosts] = useState('600,00');
+  const [pjHealthPlan, setPjHealthPlan] = useState('500,00');
+  const [pjPrivatePension, setPjPrivatePension] = useState('300,00');
+  const [pjOtherCosts, setPjOtherCosts] = useState('100,00');
+  const [pjProvision13thVac, setPjProvision13thVac] = useState(true);
   const [pjBilledMonths, setPjBilledMonths] = useState<number>(11);
   const [applyIr2026, setApplyIr2026] = useState(true);
 
@@ -109,7 +113,10 @@ export function CltVsPjPage() {
       pjGross: parsedPjGross ?? 0,
       pjRegime,
       pjAccountingCost: parseMoneyInput(pjAccountingCost) ?? 0,
+      pjHealthPlan: parseMoneyInput(pjHealthPlan) ?? 0,
+      pjPrivatePension: parseMoneyInput(pjPrivatePension) ?? 0,
       pjOtherCosts: parseMoneyInput(pjOtherCosts) ?? 0,
+      pjIncludeVacation13thProvision: pjProvision13thVac,
       pjBilledMonthsPerYear: pjBilledMonths,
       applyIr2026Exemption: applyIr2026,
     }),
@@ -121,7 +128,10 @@ export function CltVsPjPage() {
       parsedPjGross,
       pjRegime,
       pjAccountingCost,
+      pjHealthPlan,
+      pjPrivatePension,
       pjOtherCosts,
+      pjProvision13thVac,
       pjBilledMonths,
       applyIr2026,
     ],
@@ -131,6 +141,10 @@ export function CltVsPjPage() {
   const pjBreakEven = useMemo(
     () => (comparisonReady ? findPjBreakEvenMonthly(comparisonInput) : 0),
     [comparisonInput, comparisonReady],
+  );
+  const proposalScenarios = useMemo(
+    () => (!cltGrossError ? calculatePjProposalScenarios(comparisonInput) : null),
+    [comparisonInput, cltGrossError],
   );
 
   const netSalary = useMemo(
@@ -194,7 +208,7 @@ export function CltVsPjPage() {
             role="tab"
             aria-selected={mode === 'clt-pj'}
             onClick={() => setMode('clt-pj')}
-            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all sm:text-sm sm:py-2 ${
               mode === 'clt-pj'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -206,16 +220,30 @@ export function CltVsPjPage() {
           <button
             type="button"
             role="tab"
+            aria-selected={mode === 'proposta-pj'}
+            onClick={() => setMode('proposta-pj')}
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all sm:text-sm sm:py-2 ${
+              mode === 'proposta-pj'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Award className="h-4 w-4 shrink-0" />
+            Qual proposta PJ pedir?
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={mode === 'salario'}
             onClick={() => setMode('salario')}
-            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all sm:text-sm sm:py-2 ${
               mode === 'salario'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Calculator className="h-4 w-4 shrink-0" />
-            Salário Líquido (INSS + IRRF)
+            Salário Líquido
           </button>
         </div>
 
@@ -521,8 +549,31 @@ export function CltVsPjPage() {
                     />
                   </div>
                   <div>
+                    <label htmlFor="pj-health-cost" className="block text-xs font-semibold text-slate-700">
+                      Plano de Saúde PJ / mês
+                    </label>
+                    <CurrencyInput
+                      id="pj-health-cost"
+                      value={pjHealthPlan}
+                      onChange={setPjHealthPlan}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="pj-pension-cost" className="block text-xs font-semibold text-slate-700">
+                      Previdência / Reserva PJ (opcional)
+                    </label>
+                    <CurrencyInput
+                      id="pj-pension-cost"
+                      value={pjPrivatePension}
+                      onChange={setPjPrivatePension}
+                    />
+                  </div>
+                  <div>
                     <label htmlFor="pj-other-costs" className="block text-xs font-semibold text-slate-700">
-                      Saúde e outros / mês
+                      Outros custos PJ / mês
                     </label>
                     <CurrencyInput
                       id="pj-other-costs"
@@ -531,6 +582,16 @@ export function CltVsPjPage() {
                     />
                   </div>
                 </div>
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={pjProvision13thVac}
+                    onChange={(e) => setPjProvision13thVac(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  Destacar provisão mensal de férias + 13º no PJ
+                </label>
 
                 <div>
                   <label htmlFor="pj-billed-months" className="block text-xs font-semibold text-slate-700">
@@ -596,6 +657,100 @@ export function CltVsPjPage() {
             </div>
           </div>
 
+          {comparisonReady && (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+                Comparação Mensal e Anual — Líquido, Patrimônio e Benefícios
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[540px] text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-5 py-2.5 font-semibold">Componente</th>
+                      <th className="px-4 py-2.5 text-right font-semibold">CLT / mês</th>
+                      <th className="px-4 py-2.5 text-right font-semibold">PJ / mês</th>
+                      <th className="px-4 py-2.5 text-right font-semibold">CLT / ano</th>
+                      <th className="px-5 py-2.5 text-right font-semibold">PJ / ano</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    <tr>
+                      <td className="px-5 py-2.5 font-medium text-slate-800">
+                        Remuneração líquida livre
+                        {pjProvision13thVac && comparison.pj.vacation13thProvisionMonthly > 0 && (
+                          <span className="block text-[11px] font-normal text-slate-500">
+                            PJ já descontando reserva de {formatBRL(comparison.pj.vacation13thProvisionMonthly)}/mês p/ férias e 13º
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">
+                        {formatBRL(comparison.clt.cashMonthlyEquivalent)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">
+                        {formatBRL(comparison.pj.cashMonthlyEquivalent)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
+                        {formatBRL(comparison.clt.cashMonthlyEquivalent * 12)}
+                      </td>
+                      <td className="px-5 py-2.5 text-right tabular-nums text-slate-600">
+                        {formatBRL(comparison.pj.cashMonthlyEquivalent * 12)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-2.5 font-medium text-slate-800">
+                        Patrimônio acumulado (FGTS × Previdência/Reserva PJ)
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">
+                        {formatBRL(comparison.clt.wealthMonthlyEquivalent)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">
+                        {formatBRL(comparison.pj.wealthMonthlyEquivalent + comparison.pj.vacation13thProvisionMonthly)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
+                        {formatBRL(comparison.clt.wealthMonthlyEquivalent * 12)}
+                      </td>
+                      <td className="px-5 py-2.5 text-right tabular-nums text-slate-600">
+                        {formatBRL((comparison.pj.wealthMonthlyEquivalent + comparison.pj.vacation13thProvisionMonthly) * 12)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-2.5 font-medium text-slate-800">
+                        Benefícios indiretos (VR/VA/Saúde CLT)
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">
+                        {formatBRL(comparison.clt.indirectBenefitsMonthly)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-500">
+                        R$ 0,00
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
+                        {formatBRL(comparison.clt.indirectBenefitsMonthly * 12)}
+                      </td>
+                      <td className="px-5 py-2.5 text-right tabular-nums text-slate-500">
+                        R$ 0,00
+                      </td>
+                    </tr>
+                    <tr className="bg-slate-50/70 font-bold text-slate-900">
+                      <td className="px-5 py-3">Pacote econômico total</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {formatBRL(comparison.clt.totalMonthlyEquivalent)}
+                      </td>
+                      <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
+                        {formatBRL(comparison.pj.monthlyEquivalentAnnualized)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {formatBRL(comparison.clt.totalAnnualEquivalent)}
+                      </td>
+                      <td className="px-5 py-3 text-right text-emerald-700 tabular-nums">
+                        {formatBRL(comparison.pj.totalAnnualNet)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {comparisonReady && pjBreakEven > 0 && (
             <BreakEvenChart
               input={comparisonInput}
@@ -603,6 +758,163 @@ export function CltVsPjPage() {
               breakEven={pjBreakEven}
             />
           )}
+
+          <AdSlot slotId="utilia-cltpj-abaixo-resumo" label="Publicidade" format="horizontal" />
+        </div>
+      ) : mode === 'proposta-pj' ? (
+        <div className="mx-auto max-w-5xl space-y-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+              <h2 className="text-base font-bold text-slate-900">Sua referência CLT e custos PJ</h2>
+              <p className="mt-1 text-xs text-slate-600">
+                Informe quanto você ganha (ou recebeu de proposta) na CLT para descobrir quanto pedir como PJ.
+              </p>
+
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label htmlFor="prop-clt-gross" className="block text-xs font-semibold text-slate-700">
+                    Salário Bruto CLT
+                  </label>
+                  <CurrencyInput
+                    id="prop-clt-gross"
+                    value={cltGross}
+                    onChange={setCltGross}
+                    error={cltGrossError}
+                    size="lg"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="prop-clt-ben" className="block text-xs font-semibold text-slate-700">
+                    Benefícios CLT / mês (VR, VA, Saúde)
+                  </label>
+                  <CurrencyInput id="prop-clt-ben" value={cltBenefits} onChange={setCltBenefits} />
+                </div>
+                <div>
+                  <label htmlFor="prop-pj-regime" className="block text-xs font-semibold text-slate-700">
+                    Regime tributário PJ pretendido
+                  </label>
+                  <select
+                    id="prop-pj-regime"
+                    value={pjRegime}
+                    onChange={(e) => setPjRegime(e.target.value as PjRegime)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+                  >
+                    {(Object.keys(PJ_REGIME_LABELS) as PjRegime[]).map((k) => (
+                      <option key={k} value={k}>
+                        {PJ_REGIME_LABELS[k]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="prop-pj-acc" className="block text-xs font-semibold text-slate-700">
+                      Contabilidade / mês
+                    </label>
+                    <CurrencyInput
+                      id="prop-pj-acc"
+                      value={pjAccountingCost}
+                      onChange={setPjAccountingCost}
+                      disabled={pjRegime === 'mei'}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="prop-pj-health" className="block text-xs font-semibold text-slate-700">
+                      Plano de Saúde PJ
+                    </label>
+                    <CurrencyInput
+                      id="prop-pj-health"
+                      value={pjHealthPlan}
+                      onChange={setPjHealthPlan}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
+              {proposalScenarios ? (
+                <>
+                  <div className="rounded-2xl border border-slate-700/60 bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-sm">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">
+                      <Award className="h-3.5 w-3.5" />
+                      Proposta PJ sugerida (cenário provável — 11 meses faturados)
+                    </span>
+                    <p className="mt-3 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
+                      {formatBRL(proposalScenarios.probable.pjMonthly)}
+                      <span className="text-base font-medium text-slate-300"> / mês</span>
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-300">
+                      Para preservar o mesmo padrão econômico do seu pacote CLT de{' '}
+                      <strong className="text-white">{formatBRL(comparison.clt.totalMonthlyEquivalent)}/mês</strong>{' '}
+                      (equivalente a {formatBRL(comparison.clt.totalAnnualEquivalent)}/ano).
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          key: 'optimistic',
+                          badge: 'Otimista (12m)',
+                          title: 'Mínimo p/ empatar',
+                          data: proposalScenarios.optimistic,
+                          accent: 'border-slate-200 bg-white',
+                        },
+                        {
+                          key: 'probable',
+                          badge: 'Provável (11m)',
+                          title: 'Equilíbrio real',
+                          data: proposalScenarios.probable,
+                          accent: 'border-emerald-300 bg-emerald-50/50',
+                        },
+                        {
+                          key: 'conservative',
+                          badge: 'Conservador (+15%)',
+                          title: 'Com margem de risco',
+                          data: proposalScenarios.conservative,
+                          accent: 'border-slate-300 bg-white',
+                        },
+                      ] as const
+                    ).map((card) => (
+                      <div
+                        key={card.key}
+                        className={`flex flex-col justify-between rounded-2xl border p-4 shadow-2xs ${card.accent}`}
+                      >
+                        <div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                            {card.badge}
+                          </span>
+                          <p className="mt-1 text-xs font-semibold text-slate-600">{card.title}</p>
+                          <p className="mt-1.5 text-xl font-bold text-slate-900 tabular-nums">
+                            {formatBRL(card.data.pjMonthly)}
+                          </p>
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                            {card.data.description}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPjGross(card.data.pjMonthly.toFixed(2).replace('.', ','));
+                            setPjBilledMonths(card.key === 'optimistic' ? 12 : 11);
+                            setMode('clt-pj');
+                          }}
+                          className="mt-3 w-full cursor-pointer rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                        >
+                          Simular este valor
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                  Informe um salário bruto CLT maior que zero para calcular os cenários de proposta PJ.
+                </div>
+              )}
+            </div>
+          </div>
 
           <AdSlot slotId="utilia-cltpj-abaixo-resumo" label="Publicidade" format="horizontal" />
         </div>

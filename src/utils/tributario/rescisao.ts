@@ -242,6 +242,81 @@ export function calculateSeguroDesemprego2026(input: {
   };
 }
 
+export interface RescisaoDateComparisonItem {
+  label: string;
+  dateIso: string;
+  dateBR: string;
+  netRescisao: number;
+  totalWithFgts: number;
+  diffNetVsSelected: number;
+  diffTotalVsSelected: number;
+  note: string;
+}
+
+function formatIsoUTC(d: Date): string {
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatBrUTC(d: Date): string {
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+/**
+ * Compara o impacto financeiro da data de desligamento:
+ * último dia do mês atual vs 1º dia do mês seguinte vs dia 15 do mês seguinte (regra dos 15 dias da CLT).
+ */
+export function compareRescisaoDates(input: RescisaoInput): RescisaoDateComparisonItem[] {
+  const baseDate = parseIsoDateUTC(input.dismissalDate);
+  if (!baseDate || input.grossSalary <= 0) return [];
+
+  const currentResult = calculateRescisaoClt(input);
+  const year = baseDate.getUTCFullYear();
+  const month = baseDate.getUTCMonth();
+
+  const lastDayCurrentMonth = new Date(Date.UTC(year, month + 1, 0));
+  const firstDayNextMonth = new Date(Date.UTC(year, month + 1, 1));
+  const fifteenthNextMonth = new Date(Date.UTC(year, month + 1, 15));
+
+  const candidates = [
+    {
+      label: 'Último dia do mês',
+      date: lastDayCurrentMonth,
+      note: 'Fecha o mês inteiro no saldo de salário (sem abrir novo mês).',
+    },
+    {
+      label: '1º dia do mês seguinte',
+      date: firstDayNextMonth,
+      note: 'Apenas 1 dia no novo mês (não alcança 15 dias para novo avo de 13º/férias).',
+    },
+    {
+      label: 'Dia 15 do mês seguinte',
+      date: fifteenthNextMonth,
+      note: 'Completa 15 dias no mês seguinte: garante +1/12 avo de 13º e férias proporcionais.',
+    },
+  ];
+
+  return candidates.map((c) => {
+    const iso = formatIsoUTC(c.date);
+    const res = calculateRescisaoClt({ ...input, dismissalDate: iso });
+    return {
+      label: c.label,
+      dateIso: iso,
+      dateBR: formatBrUTC(c.date),
+      netRescisao: res.netRescisao,
+      totalWithFgts: res.totalWithFgts,
+      diffNetVsSelected: round2(res.netRescisao - currentResult.netRescisao),
+      diffTotalVsSelected: round2(res.totalWithFgts - currentResult.totalWithFgts),
+      note: c.note,
+    };
+  });
+}
+
 export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
   const salary = Math.max(0, input.grossSalary);
   const admission = parseIsoDateUTC(input.admissionDate) ?? new Date(Date.UTC(2024, 0, 10));

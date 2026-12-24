@@ -1,9 +1,23 @@
-import { ArrowRight, CheckCircle2, Clock, Search, Star, Trash2, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Trash2,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdSlot } from '../components/common/AdSlot';
 import { getToolIcon } from '../components/common/RelatedTools';
 import { FaqEntry, ToolFaq } from '../components/common/ToolFaq';
+import { AUDIENCE_HUB_LIST } from '../data/audiences';
 import { ADSENSE_ENABLED } from '../data/siteConfig';
 import { HUB_TOOLS, TOOL_CATEGORIES, ToolCategory } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -14,6 +28,15 @@ import {
   removeRecentTool,
   toggleFavoriteTool,
 } from '../utils/userPreferences';
+
+const QUICK_TASKS = [
+  { label: 'Quero simular a Reforma Tributária 2027', to: '/ferramentas/reforma-tributaria' },
+  { label: 'Quero organizar notas fiscais (XML NF-e)', to: '/ferramentas/xml-nfe-excel' },
+  { label: 'Quero transformar extratos bancários em Excel', to: '/ferramentas/limpa-extrato' },
+  { label: 'Quero comparar proposta CLT × PJ', to: '/ferramentas/clt-vs-pj' },
+  { label: 'Quero calcular minha rescisão CLT', to: '/ferramentas/rescisao-clt' },
+  { label: 'Quero juntar/girar PDFs ou gerar recibo', to: '/ferramentas/pdf-privado' },
+];
 
 const HOME_FAQ: FaqEntry[] = [
   {
@@ -134,10 +157,27 @@ export function HomePage() {
                 <span className="text-emerald-600">direto no navegador</span>
               </h1>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
-                Converta OFX/CSV e XML de NF-e para Excel, simule CLT vs PJ, rescisão, férias, 13º
-                e juros compostos ou gere recibos e junte PDFs — sem criar conta.
+                Converta OFX/CSV e XML de NF-e para Excel, simule a Reforma Tributária, CLT vs PJ,
+                rescisão, férias, 13º e juros compostos ou gere recibos e PDFs.
               </p>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+
+              {/* 3 diferenciais claros */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  100% Gratuito
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+                  <UserCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  Sem cadastro
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  Arquivos no seu aparelho
+                </span>
+              </div>
+
+              <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
                 Seus arquivos e valores ficam apenas no seu aparelho, sem envio para servidores;
                 coletamos apenas estatísticas anônimas de visitação
                 {ADSENSE_ENABLED ? ' e exibimos anúncios discretos após os resultados' : ''} —{' '}
@@ -160,6 +200,65 @@ export function HomePage() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
+          </div>
+
+          {/* Seção: O que você precisa fazer? */}
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              O que você precisa fazer agora?
+            </h2>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {QUICK_TASKS.map((task) => (
+                <Link
+                  key={task.to}
+                  to={task.to}
+                  className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition-all hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
+                >
+                  <span>{task.label}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Nível 2: Soluções por público */}
+          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            {AUDIENCE_HUB_LIST.map((hub) => {
+              const HubIcon =
+                hub.id === 'empresas'
+                  ? Building2
+                  : hub.id === 'trabalhadores'
+                    ? Briefcase
+                    : Sparkles;
+              return (
+                <Link
+                  key={hub.id}
+                  to={hub.path}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-emerald-400 hover:shadow-sm"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                        <HubIcon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                        {hub.badge}
+                      </span>
+                    </div>
+                    <h2 className="mt-2.5 text-sm font-bold text-slate-900 group-hover:text-emerald-700">
+                      {hub.title} {hub.highlight}
+                    </h2>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                      {hub.subtitle}
+                    </p>
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    Ver espaço dedicado
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              );
+            })}
           </div>
 
           {/* Barra única compacta: categorias + busca lado a lado */}

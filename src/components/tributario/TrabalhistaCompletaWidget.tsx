@@ -1,0 +1,227 @@
+import { ArrowRight, Briefcase, Calculator, FileCheck2, Gift, Sun } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { formatBRL } from '../../utils/extrato/cleaner';
+import { calculateNetSalary } from '../../utils/tributario/calculators';
+import { calculateDecimoTerceiro } from '../../utils/tributario/decimoTerceiro';
+import { calculateFeriasClt } from '../../utils/tributario/ferias';
+import { calculateRescisaoClt } from '../../utils/tributario/rescisao';
+import { CurrencyInput, parseMoneyInput } from '../common/CurrencyInput';
+
+export function TrabalhistaCompletaWidget() {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [salaryStr, setSalaryStr] = useState('5000,00');
+  const [admissionDate, setAdmissionDate] = useState('2024-02-01');
+  const [dismissalDate, setDismissalDate] = useState(todayIso);
+  const [dependents, setDependents] = useState('0');
+  const [applyIr2026, setApplyIr2026] = useState(true);
+
+  const salary = parseMoneyInput(salaryStr) ?? 0;
+  const deps = Math.max(0, Math.min(15, Math.floor(Number(dependents) || 0)));
+  const valid = salary > 0;
+
+  const integrated = useMemo(() => {
+    if (!valid) return null;
+    const net = calculateNetSalary(salary, deps, 0, applyIr2026);
+    const ferias = calculateFeriasClt({
+      grossSalary: salary,
+      vacationDays: 30,
+      sellTenDays: false,
+      advanceFirstThirteenth: false,
+      averageExtras: 0,
+      dependents: deps,
+      applyIr2026Exemption: applyIr2026,
+    });
+    const decimo = calculateDecimoTerceiro({
+      grossSalary: salary,
+      monthsWorked: 12,
+      averageExtras: 0,
+      dependents: deps,
+      applyIr2026Exemption: applyIr2026,
+    });
+    const rescisao = calculateRescisaoClt({
+      grossSalary: salary,
+      admissionDate,
+      dismissalDate,
+      reason: 'sem-justa-causa',
+      noticeType: 'indenizado',
+      expiredVacationsCount: 0,
+      fgtsBalance: 0,
+      dependents: deps,
+      applyIr2026Exemption: applyIr2026,
+    });
+    return { net, ferias, decimo, rescisao };
+  }, [valid, salary, deps, applyIr2026, admissionDate, dismissalDate]);
+
+  return (
+    <section
+      aria-label="Calculadora Trabalhista Completa"
+      className="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-xs sm:p-7"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
+            <Calculator className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">
+              Calculadora Trabalhista Completa (Visão Integrada 2026)
+            </h2>
+            <p className="text-xs text-slate-600">
+              Informe seu salário uma única vez e veja Salário Líquido, Férias, 13º e Rescisão lado a lado.
+            </p>
+          </div>
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            checked={applyIr2026}
+            onChange={(e) => setApplyIr2026(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+          />
+          IRRF 2026 (isento até R$ 5.000)
+        </label>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label htmlFor="trab-comp-sal" className="block text-xs font-semibold text-slate-700">
+            Salário Bruto Mensal
+          </label>
+          <CurrencyInput id="trab-comp-sal" value={salaryStr} onChange={setSalaryStr} />
+        </div>
+        <div>
+          <label htmlFor="trab-comp-adm" className="block text-xs font-semibold text-slate-700">
+            Data de Admissão
+          </label>
+          <input
+            id="trab-comp-adm"
+            type="date"
+            value={admissionDate}
+            onChange={(e) => setAdmissionDate(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor="trab-comp-dem" className="block text-xs font-semibold text-slate-700">
+            Data de Referência / Saída
+          </label>
+          <input
+            id="trab-comp-dem"
+            type="date"
+            value={dismissalDate}
+            onChange={(e) => setDismissalDate(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor="trab-comp-deps" className="block text-xs font-semibold text-slate-700">
+            Dependentes (IRRF)
+          </label>
+          <input
+            id="trab-comp-deps"
+            type="number"
+            min={0}
+            max={15}
+            value={dependents}
+            onChange={(e) => setDependents(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {integrated ? (
+        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                <span>Salário Líquido</span>
+                <Briefcase className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-xl font-bold text-slate-900 tabular-nums">
+                {formatBRL(integrated.net.netSalary)}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                INSS −{formatBRL(integrated.net.inss)} • IRRF −{formatBRL(integrated.net.irrf)}
+              </p>
+            </div>
+            <Link
+              to="/ferramentas/clt-vs-pj"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+            >
+              Comparar com PJ <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                <span>Férias (30 dias + 1/3)</span>
+                <Sun className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-xl font-bold text-slate-900 tabular-nums">
+                {formatBRL(integrated.ferias.netTotal)}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Bruto {formatBRL(integrated.ferias.totalGross)} líquido após INSS/IR
+              </p>
+            </div>
+            <Link
+              to="/ferramentas/ferias-clt"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+            >
+              Simular venda de 10 dias <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                <span>13º Salário (12/12)</span>
+                <Gift className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-xl font-bold text-slate-900 tabular-nums">
+                {formatBRL(integrated.decimo.totalNet)}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                1ª parc. {formatBRL(integrated.decimo.firstInstallment)} • 2ª parc.{' '}
+                {formatBRL(integrated.decimo.secondInstallment)}
+              </p>
+            </div>
+            <Link
+              to="/ferramentas/decimo-terceiro"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+            >
+              Ver proporcional <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+            <div>
+              <div className="flex items-center justify-between text-xs font-semibold text-emerald-900">
+                <span>Rescisão s/ Justa Causa</span>
+                <FileCheck2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              </div>
+              <p className="mt-2 text-xl font-bold text-emerald-800 tabular-nums">
+                {formatBRL(integrated.rescisao.netRescisao)}
+              </p>
+              <p className="mt-1 text-xs text-slate-700">
+                Com saque FGTS + 40%: <strong>{formatBRL(integrated.rescisao.totalWithFgts)}</strong>
+              </p>
+            </div>
+            <Link
+              to="/ferramentas/rescisao-clt"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:underline"
+            >
+              Detalhar TRCT e Seguro <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-slate-600">
+          Informe um salário bruto maior que zero para ver todas as estimativas trabalhistas integradas.
+        </p>
+      )}
+    </section>
+  );
+}

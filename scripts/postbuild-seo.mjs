@@ -248,6 +248,27 @@ const TOOL_ROUTES = [
 
 const LEGAL_ROUTES = [
   {
+    path: '/para-empresas',
+    name: 'Utilia para Empresas e Contadores',
+    title: 'Utilia para Empresas e Contadores — Reforma 2027, XML NF-e e Extratos',
+    description:
+      'Ferramentas fiscais e financeiras gratuitas para contadores, PJs e MEIs: Simulador Reforma Tributária 2027, Analisador de XML NF-e (.zip), LimpaExtrato e Recibo com QR Pix.',
+  },
+  {
+    path: '/para-trabalhadores',
+    name: 'Utilia para Trabalhadores',
+    title: 'Utilia para Trabalhadores — Calculadora Trabalhista Completa, CLT vs PJ e Rescisão',
+    description:
+      'Simulador trabalhista integrado com tabelas 2026: compare CLT vs PJ, calcule rescisão com Seguro-Desemprego, férias com 1/3 e 13º salário líquido.',
+  },
+  {
+    path: '/dia-a-dia',
+    name: 'Utilia para o Dia a Dia',
+    title: 'Utilia para o Dia a Dia — Juros Compostos, PDF Privado, Recibos e Extratos',
+    description:
+      'Ferramentas práticas e gratuitas para o cotidiano: Simulador de Juros Compostos com IR e IPCA, PDF Privado (juntar, dividir, girar, fotos para PDF), Recibo Pix e LimpaExtrato.',
+  },
+  {
     path: '/sobre',
     name: 'Sobre a Utilia',
     title: 'Sobre a Utilia — Ferramentas Financeiras e Documentos 100% no Navegador',

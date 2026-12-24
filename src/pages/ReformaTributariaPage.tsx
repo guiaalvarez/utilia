@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowRightLeft,
+  BookmarkPlus,
   Building2,
   CalendarClock,
   Check,
@@ -12,6 +13,7 @@ import {
   Landmark,
   Scale,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
@@ -27,6 +29,7 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { ReformaChecklist } from '../components/reforma/ReformaChecklist';
 import { TransitionChart } from '../components/reforma/TransitionChart';
+import { CnaeProfile, REFORMA_CNAE_PROFILES } from '../data/reformaCnaes';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
@@ -36,6 +39,16 @@ import {
   exportSimplesToExcel,
   exportTransitionToExcel,
 } from '../utils/tributario/reformaExporter';
+import {
+  buildMarginSensitivity,
+  buildSavedScenario,
+  compareRegimesForReforma,
+  exportMultiScenariosToExcel,
+  exportMultiScenariosToPdf,
+  loadSavedReformaScenarios,
+  persistSavedReformaScenarios,
+  SavedReformaScenario,
+} from '../utils/tributario/reformaScenarios';
 import {
   CURRENT_REGIME_LABELS,
   CURRENT_REGIME_SHORT,
@@ -202,10 +215,37 @@ export function ReformaTributariaPage() {
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedTimelineYear, setSelectedTimelineYear] = useState<number>(2027);
+  const [selectedCnaeCode, setSelectedCnaeCode] = useState<string>('');
+  const [scenarioNameInput, setScenarioNameInput] = useState<string>('');
+  const [savedScenarios, setSavedScenarios] = useState<SavedReformaScenario[]>(() =>
+    loadSavedReformaScenarios(),
+  );
 
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
 
+  const selectedCnae: CnaeProfile | undefined = useMemo(
+    () => REFORMA_CNAE_PROFILES.find((c) => c.code === selectedCnaeCode),
+    [selectedCnaeCode],
+  );
+
+  const applyCnaeProfile = (code: string) => {
+    setSelectedCnaeCode(code);
+    const found = REFORMA_CNAE_PROFILES.find((c) => c.code === code);
+    if (!found) return;
+    setActivePresetId(null);
+    setMode('transicao');
+    setCurrentRegime(found.regime);
+    setSectorReduction(found.sectorReduction);
+    setSubnationalRateStr(String(found.subnationalRate));
+    const currentRev = parseMoneyInput(monthlyRevenue) ?? 50000;
+    const estPurchases = Math.round(currentRev * found.purchaseRatio);
+    setCreditablePurchases(estPurchases.toFixed(2).replace('.', ','));
+    setExportStatus(`CNAE ${found.code} (${found.label}) aplicado automaticamente.`);
+    window.setTimeout(() => setExportStatus(null), 3500);
+  };
+
   const applyPreset = (preset: ProfilePreset) => {
+    setSelectedCnaeCode('');
     setActivePresetId(preset.id);
     setMode(preset.mode);
     setSectorReduction(preset.sector);
@@ -285,18 +325,17 @@ export function ReformaTributariaPage() {
       : null;
   const simplesReady = !simplesRevError && !simplesPurchError && !cbsError && !ibsError;
 
-  const transition = useMemo(
-    () =>
-      calculateReformaTransition({
-        monthlyRevenue: parsedRevenue ?? 0,
-        creditablePurchases: parsedPurchases,
-        currentRegime,
-        currentSubnationalRate: parsedSubRate ?? 5,
-        sectorReduction,
-        purchaseCreditProfile,
-        cbsRefRate: parsedCbsRef ?? 10.5,
-        ibsRefRate: parsedIbsRef ?? 16.0,
-      }),
+  const transitionInput = useMemo(
+    () => ({
+      monthlyRevenue: parsedRevenue ?? 0,
+      creditablePurchases: parsedPurchases,
+      currentRegime,
+      currentSubnationalRate: parsedSubRate ?? 5,
+      sectorReduction,
+      purchaseCreditProfile,
+      cbsRefRate: parsedCbsRef ?? 10.5,
+      ibsRefRate: parsedIbsRef ?? 16.0,
+    }),
     [
       parsedRevenue,
       parsedPurchases,
@@ -308,6 +347,48 @@ export function ReformaTributariaPage() {
       parsedIbsRef,
     ],
   );
+
+  const transition = useMemo(
+    () => calculateReformaTransition(transitionInput),
+    [transitionInput],
+  );
+
+  const regimeComparison = useMemo(
+    () => (transitionReady ? compareRegimesForReforma(transitionInput) : []),
+    [transitionInput, transitionReady],
+  );
+
+  const marginSensitivity = useMemo(
+    () => (transitionReady ? buildMarginSensitivity(transitionInput) : []),
+    [transitionInput, transitionReady],
+  );
+
+  const handleSaveScenario = () => {
+    if (!transitionReady) return;
+    const label =
+      scenarioNameInput.trim() ||
+      (selectedCnae ? `${selectedCnae.label} (${selectedCnae.code})` : `Cenário ${savedScenarios.length + 1}`);
+    const entry = buildSavedScenario(label, transitionInput, transition, selectedCnae?.code);
+    const next = [entry, ...savedScenarios].slice(0, 20);
+    setSavedScenarios(next);
+    persistSavedReformaScenarios(next);
+    setScenarioNameInput('');
+    setExportStatus(`Cenário "${label}" salvo neste navegador para comparação.`);
+    window.setTimeout(() => setExportStatus(null), 3500);
+  };
+
+  const handleDeleteScenario = (id: string) => {
+    const next = savedScenarios.filter((s) => s.id !== id);
+    setSavedScenarios(next);
+    persistSavedReformaScenarios(next);
+  };
+
+  const handleClearScenarios = () => {
+    setSavedScenarios([]);
+    persistSavedReformaScenarios([]);
+    setExportStatus('Todos os cenários salvos foram removidos deste navegador.');
+    window.setTimeout(() => setExportStatus(null), 3000);
+  };
 
   const simples = useMemo(
     () =>
@@ -545,6 +626,30 @@ export function ReformaTributariaPage() {
               </div>
 
               <div className="space-y-4">
+                <div>
+                  <label htmlFor="ref-cnae" className="block text-xs font-semibold text-slate-700">
+                    Simular por CNAE / Atividade (opcional)
+                  </label>
+                  <select
+                    id="ref-cnae"
+                    value={selectedCnaeCode}
+                    onChange={(e) => applyCnaeProfile(e.target.value)}
+                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                  >
+                    <option value="">Selecionar CNAE típico para preenchimento automático...</option>
+                    {REFORMA_CNAE_PROFILES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} — {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedCnae && (
+                    <p className="mt-1 text-[11px] leading-snug text-emerald-800">
+                      {selectedCnae.note}
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <label htmlFor="ref-revenue" className="block text-xs font-semibold text-slate-700">
                     Faturamento Bruto Mensal
@@ -1052,6 +1157,221 @@ export function ReformaTributariaPage() {
                 <strong>Por que 2033 tem um degrau maior que 2032?</strong> Pelo Art. 128 do ADCT, ICMS e ISS caem 10% ao ano entre 2029 e 2032 (chegando a 60% legado + 40% IBS em 2032) e os 60% finais migram integralmente para o IBS em 2033.
               </p>
             </div>
+          )}
+
+          {/* Comparação entre Regimes Tributários + Sensibilidade por Margem de Compras */}
+          {transitionReady && (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Comparação entre Regimes (Mesmo Faturamento)
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-left text-xs">
+                    <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-4 py-2.5 font-semibold">Regime</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">Atual</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">2027</th>
+                        <th className="px-4 py-2.5 text-right font-semibold">2033 est.</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {regimeComparison.map((row) => (
+                        <tr key={row.regimeLabel} className="hover:bg-slate-50/60">
+                          <td className="px-4 py-2.5">
+                            <span className="font-semibold text-slate-900">{row.regimeLabel}</span>
+                            <span className="block text-[11px] text-slate-500">{row.note}</span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
+                            {formatBRL(row.currentMonthly)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
+                            {formatBRL(row.tax2027Monthly)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums text-emerald-700">
+                            {formatBRL(row.tax2033Monthly)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Sensibilidade por Margem / Compras com Crédito
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[400px] text-left text-xs">
+                    <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-4 py-2.5 font-semibold">Perfil de Compras</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">Compras/mês</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">2027</th>
+                        <th className="px-4 py-2.5 text-right font-semibold">2033 est.</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {marginSensitivity.map((row) => (
+                        <tr key={row.label} className="hover:bg-slate-50/60">
+                          <td className="px-4 py-2.5">
+                            <span className="font-semibold text-slate-900">{row.label}</span>
+                            <span className="block text-[11px] text-slate-500">
+                              {row.purchaseRatioPercent}% do faturamento em insumos tributados
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
+                            {formatBRL(row.purchasesAmount)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
+                            {formatBRL(row.tax2027Monthly)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums text-slate-900">
+                            {formatBRL(row.tax2033Monthly)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Salvar e Comparar Múltiplos Cenários (ideal para contadores e clientes) */}
+          {transitionReady && (
+            <section
+              aria-label="Cenários salvos para comparação"
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Comparativo de Cenários / Clientes ({savedScenarios.length})
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Salve diferentes simulações (ex.: clientes ou cenários de margem) localmente e exporte um comparativo consolidado em Excel ou PDF.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="ref-scenario-name" className="sr-only">
+                    Nome do cenário ou cliente
+                  </label>
+                  <input
+                    id="ref-scenario-name"
+                    type="text"
+                    value={scenarioNameInput}
+                    onChange={(e) => setScenarioNameInput(e.target.value)}
+                    placeholder="Ex.: Cliente A — Clínica"
+                    className="w-48 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveScenario}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Salvar cenário
+                  </button>
+                </div>
+              </div>
+
+              {savedScenarios.length > 0 && (
+                <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[620px] text-left text-xs">
+                      <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="px-3 py-2 font-semibold">Cliente / Cenário</th>
+                          <th className="px-3 py-2 font-semibold">Regime</th>
+                          <th className="px-3 py-2 text-right font-semibold">Faturamento</th>
+                          <th className="px-3 py-2 text-right font-semibold">Atual</th>
+                          <th className="px-3 py-2 text-right font-semibold">2027</th>
+                          <th className="px-3 py-2 text-right font-semibold">2033 est.</th>
+                          <th className="px-2 py-2 text-center font-semibold">Ação</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {savedScenarios.map((s) => (
+                          <tr key={s.id} className="hover:bg-slate-50/70">
+                            <td className="px-3 py-2 font-semibold text-slate-900">
+                              {s.clientName}
+                              {s.cnaeCode && (
+                                <span className="ml-1.5 font-mono text-[10px] font-normal text-slate-500">
+                                  ({s.cnaeCode})
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 text-slate-600">
+                              {CURRENT_REGIME_SHORT[s.regime]}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-700">
+                              {formatBRL(s.monthlyRevenue)}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-700">
+                              {formatBRL(s.currentMonthlyTax)}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-800">
+                              {formatBRL(s.tax2027Monthly)}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums text-emerald-700">
+                              {formatBRL(s.tax2033Monthly)}
+                            </td>
+                            <td className="px-2 py-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteScenario(s.id)}
+                                aria-label={`Remover cenário ${s.clientName}`}
+                                className="cursor-pointer rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await exportMultiScenariosToExcel(savedScenarios);
+                          setExportStatus('Comparativo multi-cenários baixado em Excel (.xlsx).');
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" />
+                        Exportar Comparativo Excel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await exportMultiScenariosToPdf(savedScenarios);
+                          setExportStatus('Comparativo multi-cenários baixado em PDF (A4 paisagem).');
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-emerald-700" />
+                        Exportar Comparativo PDF
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleClearScenarios}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Limpar salvos
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
           )}
           </div>
         ) : (

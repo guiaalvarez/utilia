@@ -8,6 +8,7 @@ import { ToolGuide } from '../components/common/ToolGuide';
 import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { ExportBar } from '../components/extrato/ExportBar';
+import { FinancialInsightsPanel } from '../components/extrato/FinancialInsightsPanel';
 import { FinancialSummary } from '../components/extrato/FinancialSummary';
 import { HeroDropzone } from '../components/extrato/HeroDropzone';
 import { LimpaExtratoChart } from '../components/extrato/LimpaExtratoChart';
@@ -28,6 +29,7 @@ import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL } from '../utils/extrato/cleaner';
 import { exportToCsv, exportToExcel } from '../utils/extrato/exporter';
 import { processBankFile } from '../utils/extrato/fileProcessor';
+import { analyzeExtratoInsights } from '../utils/extrato/financialInsights';
 import { getSampleParseResult } from '../utils/extrato/sampleData';
 import {
   applyUserRulesToTransactions,
@@ -75,6 +77,7 @@ export function LimpaExtratoPage() {
   const [sortField, setSortField] = useState<SortField>('isoDate');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [excludeInternalTransfers, setExcludeInternalTransfers] = useState(true);
 
   const [userRules, setUserRules] = useState<UserCategoryRule[]>(() => loadUserRules());
   const [rulePattern, setRulePattern] = useState('');
@@ -310,10 +313,20 @@ export function LimpaExtratoPage() {
     });
   }, [transactions, searchQuery, typeFilter, categoryFilter, sortField, sortDir]);
 
+  const insights = useMemo(() => analyzeExtratoInsights(transactions), [transactions]);
+
+  const handleRemoveTransactionIds = (ids: string[]) => {
+    if (ids.length === 0) return;
+    const toRemove = new Set(ids);
+    setTransactions((prev) => prev.filter((t) => !toRemove.has(t.id)));
+    showToast(`${ids.length} lançamento(s) duplicado(s) removido(s).`);
+  };
+
   const financialStats = useMemo(() => {
     let totalIncome = 0;
     let totalExpenses = 0;
     for (const tx of filteredTransactions) {
+      if (excludeInternalTransfers && insights.internalTransferIds.has(tx.id)) continue;
       if (tx.type === 'Entrada') totalIncome += tx.amount;
       else totalExpenses += tx.amount;
     }
@@ -322,7 +335,7 @@ export function LimpaExtratoPage() {
       totalExpenses: Math.round(totalExpenses * 100) / 100,
       balance: Math.round((totalIncome + totalExpenses) * 100) / 100,
     };
-  }, [filteredTransactions]);
+  }, [filteredTransactions, excludeInternalTransfers, insights.internalTransferIds]);
 
   const isFiltered =
     searchQuery.trim() !== '' || typeFilter !== 'Todos' || categoryFilter !== 'Todas';
@@ -513,6 +526,13 @@ export function LimpaExtratoPage() {
           />
 
           <LimpaExtratoChart transactions={filteredTransactions} />
+
+          <FinancialInsightsPanel
+            insights={insights}
+            excludeInternalTransfers={excludeInternalTransfers}
+            onToggleExcludeTransfers={setExcludeInternalTransfers}
+            onRemoveTransactionIds={handleRemoveTransactionIds}
+          />
 
           <AdSlot slotId="utilia-extrato-resumo" label="Publicidade" format="horizontal" />
 

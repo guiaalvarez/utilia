@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Transaction } from '../../types/transaction';
+import { analyzeExtratoInsights } from '../extrato/financialInsights';
 import { applyUserRulesToTransactions, createUserRule, updateUserRule } from '../extrato/userRules';
+import { analyzeNfeBatch } from '../nfe/nfeAnalyzer';
 import { aggregateNfeByCfop, aggregateNfeBySupplier, describeCfop } from '../nfe/nfeExporter';
 import { getSampleNfeInvoices } from '../nfe/sampleNfe';
 import {
@@ -9,13 +11,15 @@ import {
   incrementReceiptNumber,
   validatePixKey,
 } from '../pdf/pixPayload';
+import { calculatePjProposalScenarios } from '../tributario/calculators';
 import { calculateVacationSchedule } from '../tributario/feriasSchedule';
 import {
   calculateInverseMonthlyGoal,
   calculateJurosCompostos,
   getFixedIncomeIrRatePercent,
 } from '../tributario/jurosCompostos';
-import { calculateSeguroDesemprego2026 } from '../tributario/rescisao';
+import { buildMarginSensitivity, compareRegimesForReforma } from '../tributario/reformaScenarios';
+import { calculateSeguroDesemprego2026, compareRescisaoDates } from '../tributario/rescisao';
 
 describe('XML NF-e — Resumos por Fornecedor e por CFOP', () => {
   it('agrega notas por fornecedor e itens por CFOP corretamente', () => {
@@ -215,5 +219,138 @@ describe('Férias CLT — Calendário de período aquisitivo, concessivo e pagam
 
     const late = calculateVacationSchedule('2025-03-10', '2027-04-01', '2026-06-01');
     expect(late?.isPastConcessiveLimit).toBe(true);
+  });
+});
+
+describe('CLT vs PJ — Cenários de Proposta PJ', () => {
+  it('calcula cenários otimista < provável < conservador para salário CLT', () => {
+    const scenarios = calculatePjProposalScenarios({
+      cltGross: 8000,
+      cltBenefits: 1400,
+      cltDependents: 0,
+      includeFgts: true,
+      pjGross: 12500,
+      pjRegime: 'simples-fator-r',
+      pjAccountingCost: 250,
+      pjHealthPlan: 500,
+      pjOtherCosts: 100,
+      pjBilledMonthsPerYear: 11,
+      applyIr2026Exemption: true,
+    });
+    expect(scenarios.optimistic.pjMonthly).toBeGreaterThan(8000);
+    expect(scenarios.probable.pjMonthly).toBeGreaterThan(scenarios.optimistic.pjMonthly);
+    expect(scenarios.conservative.pjMonthly).toBeGreaterThan(scenarios.probable.pjMonthly);
+  });
+});
+
+describe('Rescisão — Comparação de Datas', () => {
+  it('compara último dia, 1º dia e dia 15 do mês seguinte', () => {
+    const items = compareRescisaoDates({
+      grossSalary: 5000,
+      admissionDate: '2024-01-10',
+      dismissalDate: '2026-10-20',
+      reason: 'sem-justa-causa',
+      noticeType: 'indenizado',
+      expiredVacationsCount: 0,
+      fgtsBalance: 0,
+      dependents: 0,
+      applyIr2026Exemption: true,
+    });
+    expect(items).toHaveLength(3);
+    expect(items[0].dateIso).toBe('2026-10-31');
+    expect(items[1].dateIso).toBe('2026-11-01');
+    expect(items[2].dateIso).toBe('2026-11-15');
+    expect(items[2].netRescisao).toBeGreaterThan(items[1].netRescisao);
+  });
+});
+
+describe('Reforma Tributária — Comparativo de Regimes e Margem', () => {
+  it('compara Lucro Presumido, Lucro Real e Simples e varia compras por margem', () => {
+    const input = {
+      monthlyRevenue: 50000,
+      creditablePurchases: 10000,
+      currentRegime: 'presumido-servicos' as const,
+      currentSubnationalRate: 5,
+      sectorReduction: 'padrao' as const,
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    };
+    const regimes = compareRegimesForReforma(input);
+    const margins = buildMarginSensitivity(input);
+    expect(regimes).toHaveLength(3);
+    expect(margins).toHaveLength(3);
+    expect(margins[2].tax2033Monthly).toBeLessThan(margins[0].tax2033Monthly);
+  });
+});
+
+describe('LimpaExtrato — Organizador Financeiro Local', () => {
+  it('detecta transferências próprias entre bancos, duplicados e assinaturas', () => {
+    const txs: Transaction[] = [
+      {
+        id: 'a1',
+        date: '10/11/2026',
+        isoDate: '2026-11-10',
+        description: 'Pix Enviado Mesma Titularidade',
+        rawDescription: 'PIX ENVIADO',
+        amount: -1000,
+        type: 'Saída',
+        category: 'Transferência/Pix',
+        sourceFile: 'itau.ofx',
+        bankName: 'Itaú',
+      },
+      {
+        id: 'a2',
+        date: '10/11/2026',
+        isoDate: '2026-11-10',
+        description: 'Pix Recebido Mesma Titularidade',
+        rawDescription: 'PIX RECEBIDO',
+        amount: 1000,
+        type: 'Entrada',
+        category: 'Transferência/Pix',
+        sourceFile: 'nubank.ofx',
+        bankName: 'Nubank',
+      },
+      {
+        id: 'b1',
+        date: '15/11/2026',
+        isoDate: '2026-11-15',
+        description: 'Netflix Brasil',
+        rawDescription: 'NETFLIX',
+        amount: -55.9,
+        type: 'Saída',
+        category: 'Assinaturas',
+        sourceFile: 'nubank.ofx',
+        bankName: 'Nubank',
+      },
+      {
+        id: 'b2',
+        date: '15/11/2026',
+        isoDate: '2026-11-15',
+        description: 'Netflix Brasil',
+        rawDescription: 'NETFLIX',
+        amount: -55.9,
+        type: 'Saída',
+        category: 'Assinaturas',
+        sourceFile: 'nubank.ofx',
+        bankName: 'Nubank',
+      },
+    ];
+
+    const insights = analyzeExtratoInsights(txs);
+    expect(insights.internalTransferPairs).toHaveLength(1);
+    expect(insights.duplicateGroups).toHaveLength(1);
+    expect(insights.recurringItems.some((r) => r.isSubscription)).toBe(true);
+  });
+});
+
+describe('XML NF-e — Analisador Fiscal', () => {
+  it('gera consolidação mensal e detecta inconsistência de soma de itens vs vProd', () => {
+    const samples = getSampleNfeInvoices();
+    const tampered = { ...samples[0], valorProdutos: samples[0].valorProdutos + 100 };
+    const analysis = analyzeNfeBatch([tampered, samples[1]]);
+
+    expect(analysis.monthlySummary.length).toBeGreaterThan(0);
+    expect(analysis.issues.some((i) => i.category === 'Divergência de Produtos')).toBe(true);
+    expect(analysis.distinctCfops.length).toBeGreaterThan(0);
   });
 });

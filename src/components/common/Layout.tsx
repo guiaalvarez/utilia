@@ -349,9 +349,24 @@ export function Layout({ children }: LayoutProps) {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                Institucional
+                Institucional & Perfis
               </h3>
               <ul className="mt-3 space-y-2 text-xs text-slate-600">
+                <li>
+                  <Link to="/para-empresas" className="transition-colors hover:text-emerald-700 hover:underline">
+                    Utilia para Empresas
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/para-trabalhadores" className="transition-colors hover:text-emerald-700 hover:underline">
+                    Utilia para Trabalhadores
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/dia-a-dia" className="transition-colors hover:text-emerald-700 hover:underline">
+                    Utilia para o Dia a Dia
+                  </Link>
+                </li>
                 <li>
                   <Link to="/sobre" className="transition-colors hover:text-emerald-700 hover:underline">
                     Sobre a Utilia

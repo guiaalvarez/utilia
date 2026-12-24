@@ -25,8 +25,9 @@ import { ToolHeader } from '../components/common/ToolHeader';
 import { TOOL_GUIDES } from '../data/toolGuides';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { copyToClipboard } from '../utils/clipboard';
-import { formatBRL } from '../utils/extrato/cleaner';
+import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
 import { decodeFileBuffer } from '../utils/extrato/encoding';
+import { analyzeNfeBatch } from '../utils/nfe/nfeAnalyzer';
 import {
   aggregateNfeByCfop,
   aggregateNfeBySupplier,
@@ -67,8 +68,11 @@ export function XmlNfePage() {
   });
 
   const [invoices, setInvoices] = useState<NfeInvoice[]>([]);
-  const [activeTab, setActiveTab] = useState<'notas' | 'itens' | 'fornecedores' | 'cfop'>('notas');
+  const [activeTab, setActiveTab] = useState<'notas' | 'itens' | 'fornecedores' | 'cfop' | 'auditoria'>('notas');
   const [search, setSearch] = useState('');
+  const [cfopFilter, setCfopFilter] = useState('Todos');
+  const [ncmFilter, setNcmFilter] = useState('Todos');
+  const [cstFilter, setCstFilter] = useState('Todos');
   const [isDragging, setIsDragging] = useState(false);
   const [isReadingZip, setIsReadingZip] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -186,26 +190,36 @@ export function XmlNfePage() {
     showToast('2 NF-e de exemplo carregadas (4 itens extraídos).');
   };
 
+  const batchAnalysis = useMemo(() => analyzeNfeBatch(invoices), [invoices]);
+
   const filteredInvoices = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return invoices;
-    return invoices.filter((n) =>
-      `${n.numero} ${n.emitenteNome} ${n.emitenteCnpj} ${n.destinatarioNome} ${n.chaveAcesso} ${n.dataEmissao}`
+    return invoices.filter((n) => {
+      if (cfopFilter !== 'Todos' && !n.itens.some((it) => it.cfop === cfopFilter)) return false;
+      if (ncmFilter !== 'Todos' && !n.itens.some((it) => it.ncm === ncmFilter)) return false;
+      if (cstFilter !== 'Todos' && !n.itens.some((it) => it.cst === cstFilter)) return false;
+      if (!q) return true;
+      return `${n.numero} ${n.emitenteNome} ${n.emitenteCnpj} ${n.destinatarioNome} ${n.chaveAcesso} ${n.dataEmissao} ${n.statusLabel}`
         .toLowerCase()
-        .includes(q),
-    );
-  }, [invoices, search]);
+        .includes(q);
+    });
+  }, [invoices, search, cfopFilter, ncmFilter, cstFilter]);
 
   const filteredItems = useMemo(() => {
     const all = invoices.flatMap((n) => n.itens);
     const q = search.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((it) =>
-      `${it.nfeNumero} ${it.emitenteNome} ${it.codigo} ${it.descricao} ${it.ncm} ${it.cfop}`
+    return all.filter((it) => {
+      if (cfopFilter !== 'Todos' && it.cfop !== cfopFilter) return false;
+      if (ncmFilter !== 'Todos' && it.ncm !== ncmFilter) return false;
+      if (cstFilter !== 'Todos' && it.cst !== cstFilter) return false;
+      if (!q) return true;
+      return `${it.nfeNumero} ${it.emitenteNome} ${it.codigo} ${it.descricao} ${it.ncm} ${it.cfop} ${it.cst}`
         .toLowerCase()
-        .includes(q),
-    );
-  }, [invoices, search]);
+        .includes(q);
+    });
+  }, [invoices, search, cfopFilter, ncmFilter, cstFilter]);
+
+  const filteredAnalysis = useMemo(() => analyzeNfeBatch(filteredInvoices), [filteredInvoices]);
 
   const supplierSummary = useMemo(
     () => aggregateNfeBySupplier(filteredInvoices),
@@ -410,7 +424,7 @@ export function XmlNfePage() {
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Exportar relatório fiscal</h2>
               <p className="text-xs text-slate-500">
-                O Excel inclui 4 abas prontas: &ldquo;Notas Fiscais&rdquo;, &ldquo;Itens das Notas&rdquo;, &ldquo;Por Fornecedor&rdquo; e &ldquo;Por CFOP&rdquo;.
+                O Excel inclui 6 abas: &ldquo;Notas Fiscais&rdquo;, &ldquo;Itens&rdquo; (c/ CST), &ldquo;Por Fornecedor&rdquo;, &ldquo;Por CFOP&rdquo;, &ldquo;Resumo Mensal&rdquo; e &ldquo;Auditoria Fiscal&rdquo;.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -533,6 +547,17 @@ export function XmlNfePage() {
                 >
                   Por CFOP ({cfopSummary.length})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('auditoria')}
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    activeTab === 'auditoria'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Auditoria & Mensal ({filteredAnalysis.issues.length})
+                </button>
               </div>
 
               <div className="relative flex-1 max-w-sm">
@@ -561,6 +586,69 @@ export function XmlNfePage() {
                 )}
               </div>
             </div>
+
+            {/* Filtros fiscais por CFOP, NCM e CST/CSOSN */}
+            {(batchAnalysis.distinctCfops.length > 0 ||
+              batchAnalysis.distinctNcms.length > 0 ||
+              batchAnalysis.distinctCsts.length > 0) && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-white px-4 py-2.5 text-xs">
+                <span className="font-semibold text-slate-600">Filtros fiscais:</span>
+                <select
+                  aria-label="Filtrar por CFOP"
+                  value={cfopFilter}
+                  onChange={(e) => setCfopFilter(e.target.value)}
+                  className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"
+                >
+                  <option value="Todos">Todos os CFOPs</option>
+                  {batchAnalysis.distinctCfops.map((c) => (
+                    <option key={c} value={c}>
+                      CFOP {c}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filtrar por NCM"
+                  value={ncmFilter}
+                  onChange={(e) => setNcmFilter(e.target.value)}
+                  className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"
+                >
+                  <option value="Todos">Todos os NCMs</option>
+                  {batchAnalysis.distinctNcms.map((n) => (
+                    <option key={n} value={n}>
+                      NCM {n}
+                    </option>
+                  ))}
+                </select>
+                {batchAnalysis.distinctCsts.length > 0 && (
+                  <select
+                    aria-label="Filtrar por CST ou CSOSN"
+                    value={cstFilter}
+                    onChange={(e) => setCstFilter(e.target.value)}
+                    className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="Todos">Todos os CST/CSOSN</option>
+                    {batchAnalysis.distinctCsts.map((s) => (
+                      <option key={s} value={s}>
+                        CST/CSOSN {s}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {(cfopFilter !== 'Todos' || ncmFilter !== 'Todos' || cstFilter !== 'Todos') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCfopFilter('Todos');
+                      setNcmFilter('Todos');
+                      setCstFilter('Todos');
+                    }}
+                    className="cursor-pointer font-semibold text-emerald-700 hover:underline"
+                  >
+                    Limpar filtros
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="overflow-x-auto">
               {activeTab === 'notas' ? (
@@ -643,6 +731,7 @@ export function XmlNfePage() {
                       <th className="px-4 py-3">Produto / Descrição</th>
                       <th className="px-4 py-3">NCM</th>
                       <th className="px-4 py-3">CFOP</th>
+                      <th className="px-4 py-3">CST</th>
                       <th className="px-4 py-3 text-right">Qtd.</th>
                       <th className="px-4 py-3 text-right">Unitário</th>
                       <th className="px-4 py-3 text-right">Total</th>
@@ -679,6 +768,9 @@ export function XmlNfePage() {
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
                           {it.cfop}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
+                          {it.cst}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">
                           {it.quantidade} {it.unidade}
@@ -738,7 +830,7 @@ export function XmlNfePage() {
                     )}
                   </tbody>
                 </table>
-              ) : (
+              ) : activeTab === 'cfop' ? (
                 <table className="w-full min-w-[740px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -781,6 +873,88 @@ export function XmlNfePage() {
                     )}
                   </tbody>
                 </table>
+              ) : (
+                <div className="space-y-5 p-5">
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Relatório de Inconsistências Fiscais ({filteredAnalysis.issues.length})
+                    </h3>
+                    {filteredAnalysis.issues.length === 0 ? (
+                      <p className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs font-medium text-emerald-900">
+                        Nenhuma inconsistência detectada (sem notas canceladas, duplicidades de número/série ou divergências de soma de itens/vProd).
+                      </p>
+                    ) : (
+                      <ul className="mt-2 space-y-2">
+                        {filteredAnalysis.issues.map((issue) => (
+                          <li
+                            key={issue.id}
+                            className={`rounded-xl border px-4 py-2.5 text-xs ${
+                              issue.severity === 'alta'
+                                ? 'border-rose-200 bg-rose-50/60 text-rose-900'
+                                : issue.severity === 'media'
+                                  ? 'border-amber-200 bg-amber-50/60 text-amber-950'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700'
+                            }`}
+                          >
+                            <strong>
+                              [{issue.category}] NF #{issue.nfeNumero} — {issue.emitenteNome}:
+                            </strong>{' '}
+                            {issue.message}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div>
+                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Consolidação Mensal ({filteredAnalysis.monthlySummary.length}{' '}
+                      {filteredAnalysis.monthlySummary.length === 1 ? 'período' : 'períodos'})
+                    </h3>
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="w-full min-w-[620px] text-left text-xs">
+                        <thead className="border-b border-slate-100 bg-slate-50 text-slate-600">
+                          <tr>
+                            <th className="px-4 py-2.5 font-semibold">Mês</th>
+                            <th className="px-3 py-2.5 text-right font-semibold">Notas</th>
+                            <th className="px-3 py-2.5 text-right font-semibold">Produtos</th>
+                            <th className="px-3 py-2.5 text-right font-semibold">Tributos Leg.</th>
+                            <th className="px-3 py-2.5 text-right font-semibold">CBS + IBS</th>
+                            <th className="px-3 py-2.5 text-right font-semibold">Total NF</th>
+                            <th className="px-4 py-2.5 text-right font-semibold">Vs. Mês Ant.</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {filteredAnalysis.monthlySummary.map((m) => (
+                            <tr key={m.ym} className="hover:bg-slate-50/70">
+                              <td className="px-4 py-2.5 font-bold text-slate-900">{m.label}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
+                                {m.qtdNotas}
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
+                                {formatBRL(m.valorProdutos)}
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-600">
+                                {formatBRL(m.valorTributosLegados)}
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-600">
+                                {formatBRL(m.valorCbs + m.valorIbs)}
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2.5 text-right font-bold tabular-nums text-emerald-700">
+                                {formatBRL(m.valorTotal)}
+                              </td>
+                              <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-slate-600">
+                                {m.deltaPercentVsPrev === null
+                                  ? '—'
+                                  : `${m.deltaPercentVsPrev > 0 ? '+' : ''}${formatPercentBR(m.deltaPercentVsPrev, 1)}`}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           </div>

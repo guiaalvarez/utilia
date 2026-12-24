@@ -1,4 +1,5 @@
 import { escapeCsvTextCell } from '../csvSafe';
+import { analyzeNfeBatch } from './nfeAnalyzer';
 import { NfeInvoice } from './nfeParser';
 
 export interface SupplierSummaryRow {
@@ -240,6 +241,7 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     Descrição: it.descricao,
     NCM: it.ncm,
     CFOP: it.cfop,
+    'CST/CSOSN': it.cst,
     Unidade: it.unidade,
     Quantidade: it.quantidade,
     'Valor Unitário': it.valorUnitario,
@@ -260,6 +262,7 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     { wch: 42 },
     { wch: 11 },
     { wch: 8 },
+    { wch: 10 },
     { wch: 8 },
     { wch: 12 },
     { wch: 15 },
@@ -271,9 +274,9 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
   ];
 
   if (itemRows.length > 0) {
-    wsItens['!autofilter'] = { ref: `A1:P${itemRows.length + 1}` };
+    wsItens['!autofilter'] = { ref: `A1:Q${itemRows.length + 1}` };
     for (let r = 2; r <= itemRows.length + 1; r++) {
-      for (const col of ['K', 'L', 'M', 'N', 'O']) {
+      for (const col of ['L', 'M', 'N', 'O', 'P']) {
         const ref = `${col}${r}`;
         if (wsItens[ref]) {
           wsItens[ref].t = 'n';
@@ -365,6 +368,64 @@ export async function exportNfeToExcel(invoices: NfeInvoice[]): Promise<void> {
     }
   }
   XLSX.utils.book_append_sheet(wb, wsCfop, 'Por CFOP');
+
+  // Aba 5: Consolidação Mensal + Aba 6: Auditoria Fiscal
+  const analysis = analyzeNfeBatch(invoices);
+  const monthlyRows = analysis.monthlySummary.map((m) => ({
+    Mês: m.label,
+    'Qtd. Notas': m.qtdNotas,
+    'Qtd. Itens': m.qtdItens,
+    'Valor Produtos': m.valorProdutos,
+    'Tributos Legados': m.valorTributosLegados,
+    'CBS (Reforma)': m.valorCbs,
+    'IBS (Reforma)': m.valorIbs,
+    'Total NF': m.valorTotal,
+  }));
+  const wsMonthly = XLSX.utils.json_to_sheet(monthlyRows);
+  wsMonthly['!cols'] = [
+    { wch: 12 },
+    { wch: 11 },
+    { wch: 11 },
+    { wch: 16 },
+    { wch: 17 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 16 },
+  ];
+  if (monthlyRows.length > 0) {
+    for (let r = 2; r <= monthlyRows.length + 1; r++) {
+      for (const col of ['D', 'E', 'F', 'G', 'H']) {
+        const ref = `${col}${r}`;
+        if (wsMonthly[ref]) {
+          wsMonthly[ref].t = 'n';
+          wsMonthly[ref].z = 'R$ #,##0.00';
+        }
+      }
+    }
+  }
+  XLSX.utils.book_append_sheet(wb, wsMonthly, 'Resumo Mensal');
+
+  const auditRows =
+    analysis.issues.length > 0
+      ? analysis.issues.map((a) => ({
+          Severidade: a.severity.toUpperCase(),
+          Categoria: a.category,
+          'Nº NF': a.nfeNumero,
+          Emitente: a.emitenteNome,
+          Detalhe: a.message,
+        }))
+      : [
+          {
+            Severidade: 'OK',
+            Categoria: 'Auditoria Fiscal',
+            'Nº NF': '—',
+            Emitente: '—',
+            Detalhe: 'Nenhuma inconsistência detectada nas notas analisadas.',
+          },
+        ];
+  const wsAudit = XLSX.utils.json_to_sheet(auditRows);
+  wsAudit['!cols'] = [{ wch: 12 }, { wch: 24 }, { wch: 12 }, { wch: 30 }, { wch: 64 }];
+  XLSX.utils.book_append_sheet(wb, wsAudit, 'Auditoria Fiscal');
 
   XLSX.writeFile(wb, buildFilename('xlsx'));
 }

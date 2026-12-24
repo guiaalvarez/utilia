@@ -38,7 +38,10 @@ export interface CltVsPjInput {
   pjGross: number;
   pjRegime: PjRegime;
   pjAccountingCost: number;
-  pjOtherCosts: number; // plano de saúde, ferramentas etc.
+  pjOtherCosts: number; // ferramentas, equipamentos etc.
+  pjHealthPlan?: number; // plano de saúde PJ
+  pjPrivatePension?: number; // previdência privada / reserva patrimonial PJ
+  pjIncludeVacation13thProvision?: boolean; // provisão mensal de férias + 13º no PJ
   pjBilledMonthsPerYear: number; // 11 (férias sem faturar) ou 12
   applyIr2026Exemption: boolean;
 }
@@ -52,6 +55,9 @@ export interface CltVsPjResult {
     monthlyFgts: number;
     monthlyThirteenthProportional: number;
     monthlyVacationBonusProportional: number;
+    cashMonthlyEquivalent: number; // salário líquido + 13º + 1/3 férias
+    wealthMonthlyEquivalent: number; // FGTS (quando incluído)
+    indirectBenefitsMonthly: number; // VR/VA/Saúde
     totalMonthlyEquivalent: number;
     totalAnnualEquivalent: number;
   };
@@ -63,8 +69,13 @@ export interface CltVsPjResult {
     inssProLabore: number;
     irrfProLabore: number;
     accountingCost: number;
+    healthPlanCost: number;
+    privatePensionCost: number;
     otherCosts: number;
+    vacation13thProvisionMonthly: number;
     monthlyNet: number;
+    cashMonthlyEquivalent: number; // líquido anualizado após custos fixos e provisão opcional
+    wealthMonthlyEquivalent: number; // previdência privada / reserva patrimonial
     monthlyEquivalentAnnualized: number;
     totalAnnualNet: number;
     meiLimitExceeded: boolean;
@@ -74,6 +85,12 @@ export interface CltVsPjResult {
   monthlyDiff: number;
   annualDiff: number;
   diffPercent: number;
+}
+
+export interface PjProposalScenarios {
+  optimistic: { pjMonthly: number; description: string };
+  probable: { pjMonthly: number; description: string };
+  conservative: { pjMonthly: number; description: string };
 }
 
 // Faixas progressivas oficiais do INSS 2026 (Portaria Interministerial MPS/MF nº 13, de 9/1/2026)
@@ -305,21 +322,40 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
   }
 
   const accountingCost = input.pjRegime === 'mei' ? 0 : Math.max(0, input.pjAccountingCost);
+  const healthPlanCost = Math.max(0, input.pjHealthPlan ?? 0);
+  const privatePensionCost = Math.max(0, input.pjPrivatePension ?? 0);
   const otherCosts = Math.max(0, input.pjOtherCosts);
+  const fixedMonthlyCosts = accountingCost + healthPlanCost + otherCosts;
 
   const monthlyNet = Math.max(
     0,
-    round2(pjGross - taxAmount - inssProLabore - irrfProLabore - accountingCost - otherCosts),
+    round2(pjGross - taxAmount - inssProLabore - irrfProLabore - fixedMonthlyCosts),
   );
-  // Se fatura 11 meses (1 mês de descanso), despesas fixas (contabilidade/saúde) continuam no 12º mês
+  // Se fatura 11 meses (1 mês de descanso), despesas fixas (contabilidade/saúde/outros) continuam no 12º mês
   const totalAnnualNet = Math.max(
     0,
     round2(
       monthlyNet * input.pjBilledMonthsPerYear -
-        (12 - input.pjBilledMonthsPerYear) * (accountingCost + otherCosts),
+        (12 - input.pjBilledMonthsPerYear) * fixedMonthlyCosts,
     ),
   );
   const monthlyEquivalentAnnualized = round2(totalAnnualNet / 12);
+
+  // Provisão recomendada de 13º + 1/3 férias para o PJ (1,333 / 12 ≈ 11,11% do líquido mensal)
+  const vacation13thProvisionMonthly = input.pjIncludeVacation13thProvision
+    ? round2(monthlyEquivalentAnnualized * ((1 + 1 / 3) / 13.3333))
+    : 0;
+  const pjWealthMonthly = round2(Math.min(monthlyEquivalentAnnualized, privatePensionCost));
+  const pjCashMonthly = Math.max(
+    0,
+    round2(monthlyEquivalentAnnualized - pjWealthMonthly - vacation13thProvisionMonthly),
+  );
+
+  const cltCashMonthly = round2(
+    cltNet.netSalary + monthlyThirteenthProportional + monthlyVacationBonusProportional,
+  );
+  const cltWealthMonthly = input.includeFgts ? monthlyFgts : 0;
+  const cltIndirectBenefits = round2(input.cltBenefits);
 
   const monthlyDiff = round2(monthlyEquivalentAnnualized - totalMonthlyEquivalent);
   const annualDiff = round2(totalAnnualNet - totalAnnualEquivalent);
@@ -342,6 +378,9 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       monthlyFgts,
       monthlyThirteenthProportional,
       monthlyVacationBonusProportional,
+      cashMonthlyEquivalent: cltCashMonthly,
+      wealthMonthlyEquivalent: cltWealthMonthly,
+      indirectBenefitsMonthly: cltIndirectBenefits,
       totalMonthlyEquivalent,
       totalAnnualEquivalent,
     },
@@ -353,8 +392,13 @@ export function compareCltVsPj(input: CltVsPjInput): CltVsPjResult {
       inssProLabore,
       irrfProLabore,
       accountingCost,
+      healthPlanCost,
+      privatePensionCost,
       otherCosts,
+      vacation13thProvisionMonthly,
       monthlyNet,
+      cashMonthlyEquivalent: pjCashMonthly,
+      wealthMonthlyEquivalent: pjWealthMonthly,
       monthlyEquivalentAnnualized,
       totalAnnualNet,
       meiLimitExceeded,
@@ -378,9 +422,9 @@ export const PJ_REGIME_LABELS: Record<PjRegime, string> = {
 /**
  * Estimates the monthly PJ gross billing needed to match the CLT annualized monthly equivalent.
  */
-export function findPjBreakEvenMonthly(input: CltVsPjInput): number {
+export function findPjBreakEvenMonthly(input: CltVsPjInput, targetMultiplier = 1): number {
   const base = compareCltVsPj(input);
-  const target = base.clt.totalMonthlyEquivalent;
+  const target = base.clt.totalMonthlyEquivalent * targetMultiplier;
   if (target <= 0) return 0;
 
   let lo = 0;
@@ -397,4 +441,29 @@ export function findPjBreakEvenMonthly(input: CltVsPjInput): number {
   }
 
   return Math.round(((lo + hi) / 2) / 10) * 10;
+}
+
+/**
+ * Calcula 3 cenários de proposta PJ ("Qual deveria ser minha proposta PJ?")
+ * a partir do pacote CLT atual e dos custos/regime PJ informados.
+ */
+export function calculatePjProposalScenarios(input: CltVsPjInput): PjProposalScenarios {
+  const optimisticVal = findPjBreakEvenMonthly({ ...input, pjBilledMonthsPerYear: 12 }, 1);
+  const probableVal = findPjBreakEvenMonthly({ ...input, pjBilledMonthsPerYear: 11 }, 1);
+  const conservativeVal = findPjBreakEvenMonthly({ ...input, pjBilledMonthsPerYear: 11 }, 1.15);
+
+  return {
+    optimistic: {
+      pjMonthly: optimisticVal,
+      description: 'Empata o pacote CLT faturando os 12 meses do ano (sem pausa não remunerada).',
+    },
+    probable: {
+      pjMonthly: probableVal,
+      description: 'Empata o pacote CLT faturando 11 meses/ano (preserva 30 dias de férias sem emitir NF).',
+    },
+    conservative: {
+      pjMonthly: conservativeVal,
+      description: 'Cobre 11 meses faturados + 15% de margem para risco contratual, aviso e imprevistos.',
+    },
+  };
 }

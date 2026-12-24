@@ -9,6 +9,7 @@ export interface NfeItem {
   descricao: string;
   ncm: string;
   cfop: string;
+  cst: string;
   unidade: string;
   quantidade: number;
   valorUnitario: number;
@@ -22,6 +23,8 @@ export interface NfeInvoice {
   id: string;
   fileName: string;
   chaveAcesso: string;
+  statusCodigo: string;
+  statusLabel: 'Autorizada' | 'Cancelada' | 'Denegada' | 'Sem protocolo';
   numero: string;
   serie: string;
   modelo: 'NF-e (55)' | 'NFC-e (65)' | string;
@@ -125,6 +128,18 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
   const dest = getFirstByLocalName(infNFe, 'dest');
   const icmsTot = getFirstByLocalName(infNFe, 'ICMSTot');
   const ibsCbsTot = getFirstByLocalName(infNFe, 'IBSCBSTot');
+  const infProt = getFirstByLocalName(doc, 'infProt');
+
+  const statusCodigo = getText(infProt, 'cStat') || '';
+  const tpEvento = getText(doc, 'tpEvento') || '';
+  const statusLabel: NfeInvoice['statusLabel'] =
+    tpEvento === '110111' || statusCodigo === '101' || statusCodigo === '135' || statusCodigo === '151'
+      ? 'Cancelada'
+      : statusCodigo === '110' || statusCodigo === '301' || statusCodigo === '302'
+        ? 'Denegada'
+        : statusCodigo === '100' || statusCodigo === '150'
+          ? 'Autorizada'
+          : 'Sem protocolo';
 
   const rawChave =
     getText(doc, 'chNFe') ||
@@ -179,6 +194,8 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
 
   const itens: NfeItem[] = detNodes.map((det, idx) => {
     const prod = getFirstByLocalName(det, 'prod');
+    const icmsGroup = getFirstByLocalName(det, 'ICMS');
+    const cst = getText(icmsGroup, 'CST') || getText(icmsGroup, 'CSOSN') || '—';
     const ibsCbsItem = getFirstByLocalName(det, 'IBSCBS');
     const itemCbs = getNum(ibsCbsItem, 'vCBS');
     const rawItemIbs = getNum(ibsCbsItem, 'vIBS');
@@ -198,6 +215,7 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
       descricao: getText(prod, 'xProd') || 'Produto sem descrição',
       ncm: getText(prod, 'NCM') || '—',
       cfop: getText(prod, 'CFOP') || '—',
+      cst,
       unidade: getText(prod, 'uCom') || 'UN',
       quantidade: getNum(prod, 'qCom') || 1,
       valorUnitario: getNum(prod, 'vUnCom'),
@@ -212,6 +230,8 @@ export function parseNfeXml(xmlText: string, fileName: string): NfeInvoice {
     id: invoiceId,
     fileName,
     chaveAcesso,
+    statusCodigo,
+    statusLabel,
     numero,
     serie,
     modelo,

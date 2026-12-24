@@ -120,7 +120,7 @@ export function PrivacidadePage() {
             <li>Ferramentas recentes e marcadas como favoritas na página inicial;</li>
             <li>Regras de categorização criadas por você no LimpaExtrato;</li>
             <li>Dados do emitente e numeração sequencial no Recibo (apenas se você marcar &ldquo;Lembrar&rdquo;);</li>
-            <li>Itens marcados no checklist de preparação da Reforma Tributária.</li>
+            <li>Checklist de preparação e cenários salvos no Simulador da Reforma Tributária.</li>
           </ul>
           <p>
             Você pode apagar todos esses dados locais deste domínio a qualquer momento com um clique:
