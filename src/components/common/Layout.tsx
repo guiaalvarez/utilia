@@ -261,7 +261,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
+        <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
           <Link to="/" className="flex min-w-0 shrink items-center gap-2 focus:outline-none sm:shrink-0 sm:gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-sm">
               <LayoutGrid className="h-5 w-5" aria-hidden="true" />
@@ -279,7 +279,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
           {/* Navegação desktop: Mega-menu Ferramentas + Guias + Busca Ctrl+K */}
           <nav aria-label="Navegação principal" className="hidden items-center gap-2 lg:flex">
             {/* Mega-menu único "Ferramentas" */}
-            <div ref={megaContainerRef} className="relative">
+            <div ref={megaContainerRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -317,7 +317,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                 <div
                   role="region"
                   aria-label="Catálogo completo de ferramentas"
-                  className="absolute left-0 mt-2 w-[700px] -translate-x-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl xl:w-[780px] xl:-translate-x-8"
+                  className="absolute right-3 top-full z-40 mt-1 w-[min(860px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:right-6"
                 >
                   <div className="grid grid-cols-3 gap-x-5 gap-y-4">
                     {groupedTools.map((group) => (

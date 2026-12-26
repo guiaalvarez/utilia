@@ -1,10 +1,9 @@
 import { formatBRL } from './extrato/cleaner';
 
 /**
- * Formata valores monetários grandes de forma compacta para KPI cards
- * (ex.: R$ 50,0 mi, R$ 1,2 bi) a partir de R$ 1.000.000, evitando overflow
- * horizontal em cards estreitos e telas mobile. O valor completo deve ser
- * preservado em `title` e/ou texto `sr-only`.
+ * Fallback de formatação compacta (`mi`, `bi`, `tri`) usado pelo componente
+ * `<OverflowSafeBRL />` **somente quando o valor completo sofre overflow real**
+ * no container. Não deve ser usado diretamente para abreviar valores que cabem na tela.
  */
 export function formatCompactBRL(value: number, threshold = 1_000_000): string {
   if (!Number.isFinite(value)) return 'R$ 0,00';

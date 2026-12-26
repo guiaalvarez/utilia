@@ -121,7 +121,7 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
       expect(guide.sections.length).toBeGreaterThanOrEqual(2);
       expect(guide.faq.length).toBeGreaterThanOrEqual(5);
       expect(guide.sources.length).toBeGreaterThanOrEqual(1);
-      expect(['Utilia', 'Equipe Editorial Utilia']).toContain(guide.author);
+      expect(['Utilia', 'Equipe Utilia']).toContain(guide.author);
       expect(guide.revisionNote.length).toBeGreaterThan(20);
       expect(guide.ctaClosingTitle.length).toBeGreaterThan(15);
       expect(guide.faqTitle.length).toBeGreaterThan(10);

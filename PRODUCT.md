@@ -158,7 +158,7 @@ As ferramentas estão organizadas em **3 categorias unificadas** (`ToolCategory`
 - **Cabeçalho mobile (`360×800`):** subtítulo ocultado abaixo de `sm:` e botão `Menu` sem corte lateral (`x = 252,41..340,00px`).
 - **Busca rápida (`Ctrl+K` — `src/utils/siteSearch.ts`):** suporte a sinônimos, favoritos/recentes quando vazia, teclado (`↑`/`↓`/`Enter`/`Esc`) e ordenação estrita por tier (`Ferramenta → Hub → Guia`).
 - **Guias práticos (16 artigos em `/guias`):**
-  - *Rescisão & Trabalhista* (4), *Extratos OFX & CSV* (3), *XML NF-e & Fiscal* (3), *Reforma 2027 & PJ* (2), *Juros Compostos & Renda Fixa* (4 — publicados em 26/12/2026 com autoria `Equipe Editorial Utilia` linkada a `/metodologia`).
+  - *Rescisão & Trabalhista* (4), *Extratos OFX & CSV* (3), *XML NF-e & Fiscal* (3), *Reforma 2027 & PJ* (2), *Juros Compostos & Renda Fixa* (4 — publicados em 26/12/2026 com autoria `Equipe Utilia` linkada a `/metodologia`).
   - Guias relacionados priorizam a mesma categoria do artigo atual (`src/data/seoGuides.ts`).
   - *Cobertura pendente:* **Férias**, **13º**, **PDF Privado** e **Gerador de Recibo** ainda não possuem guias exclusivos (e não há guia de auditoria da Reforma publicado).
 - **Contato (`/contato`):** `mailto:` direto (sem backend), botão desabilitado legível com motivo visível; em `?assunto=revisao-calculo`, o envio permanece bloqueado enquanto o texto-modelo não for preenchido.
