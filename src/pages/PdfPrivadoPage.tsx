@@ -986,7 +986,6 @@ export function PdfPrivadoPage() {
           </div>
         )}
 
-        <CalculationFeedbackBar toolName="PDF Privado (Juntar e Dividir)" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['pdf-privado']} />
@@ -995,6 +994,10 @@ export function PdfPrivadoPage() {
       </div>
       <RelatedTools currentToolId="pdf-privado" />
       <ToolFaq title="Dúvidas sobre o PDF Privado" items={PDF_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-5xl">
+        <CalculationFeedbackBar toolName="PDF Privado (Juntar e Dividir)" />
+      </div>
     </div>
   );
 }

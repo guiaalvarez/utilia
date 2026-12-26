@@ -897,7 +897,6 @@ export function GeradorReciboPage() {
           </div>
         </div>
 
-        <CalculationFeedbackBar toolName="Gerador de Recibo em PDF" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['gerador-recibo-pdf']} />
@@ -906,6 +905,10 @@ export function GeradorReciboPage() {
       </div>
       <RelatedTools currentToolId="gerador-recibo-pdf" />
       <ToolFaq title="Dúvidas sobre o Gerador de Recibo em PDF" items={RECIBO_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-5xl">
+        <CalculationFeedbackBar toolName="Gerador de Recibo em PDF" />
+      </div>
     </div>
   );
 }

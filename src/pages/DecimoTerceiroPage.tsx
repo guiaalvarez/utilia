@@ -386,7 +386,13 @@ export function DecimoTerceiroPage() {
         </section>
 
         <AdSlot slotId="utilia-13-abaixo-resumo" label="Publicidade" format="horizontal" />
+      </div>
 
+      <ToolGuide guide={TOOL_GUIDES['decimo-terceiro']} />
+      <RelatedTools currentToolId="decimo-terceiro" />
+      <ToolFaq title="Dúvidas sobre o 13º Salário" items={DECIMO_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-5xl">
         <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
@@ -422,10 +428,6 @@ export function DecimoTerceiroPage() {
         </p>
         <CalculationFeedbackBar toolName="Calculadora de 13º Salário" />
       </div>
-
-      <ToolGuide guide={TOOL_GUIDES['decimo-terceiro']} />
-      <RelatedTools currentToolId="decimo-terceiro" />
-      <ToolFaq title="Dúvidas sobre o 13º Salário" items={DECIMO_FAQ} />
     </div>
   );
 }

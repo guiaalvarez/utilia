@@ -60,7 +60,11 @@ export function parsePageRanges(spec: string, maxPages: number): number[] {
   }
 
   const indices: number[] = [];
-  const parts = trimmed.split(',').map((p) => p.trim()).filter(Boolean);
+  const rawParts = trimmed.split(',');
+  if (rawParts.some((p) => !p.trim())) {
+    throw new Error('Há uma vírgula extra ou trecho vazio no intervalo (ex.: use "1-3, 5").');
+  }
+  const parts = rawParts.map((p) => p.trim());
 
   for (const part of parts) {
     const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
@@ -70,11 +74,10 @@ export function parsePageRanges(spec: string, maxPages: number): number[] {
       if (start < 1 || end < 1 || start > maxPages || end > maxPages) {
         throw new Error(`Intervalo "${part}" fora do total de ${maxPages} páginas.`);
       }
-      if (start <= end) {
-        for (let p = start; p <= end; p++) indices.push(p - 1);
-      } else {
-        for (let p = start; p >= end; p--) indices.push(p - 1);
+      if (start > end) {
+        throw new Error(`Intervalo invertido "${part}". Use ordem crescente (ex.: ${end}-${start}).`);
       }
+      for (let p = start; p <= end; p++) indices.push(p - 1);
       continue;
     }
 

@@ -187,48 +187,7 @@ export function BreakEvenChart({ input, comparison, breakEven }: BreakEvenChartP
             strokeLinejoin="round"
           />
 
-          {/* Break-even vertical guide + dot */}
-          {breakEven >= series.minX && breakEven <= series.maxX && (
-            <g>
-              <line
-                x1={breakEvenX}
-                y1={cltY}
-                x2={breakEvenX}
-                y2={padT + plotH}
-                stroke="#10b981"
-                strokeWidth="1.25"
-                strokeDasharray="3 3"
-              />
-              <circle
-                cx={breakEvenX}
-                cy={cltY}
-                r="5.5"
-                fill="#10b981"
-                stroke="#ffffff"
-                strokeWidth="2"
-              />
-              <rect
-                x={Math.min(Math.max(breakEvenX - 64, padL + 4), W - padR - 128)}
-                y={Math.max(padT + 2, cltY - 26)}
-                width="128"
-                height="20"
-                rx="6"
-                fill="#065f46"
-              />
-              <text
-                x={Math.min(Math.max(breakEvenX, padL + 68), W - padR - 64)}
-                y={Math.max(padT + 15, cltY - 13)}
-                textAnchor="middle"
-                fontSize="9.5"
-                fontWeight="700"
-                fill="#ffffff"
-              >
-                Equilíbrio: {formatShortK(breakEven)}
-              </text>
-            </g>
-          )}
-
-          {/* Current PJ proposal point */}
+          {/* Current PJ proposal point (drawn before badge so it never overlaps label text) */}
           {input.pjGross >= series.minX && input.pjGross <= series.maxX && (
             <g>
               <circle
@@ -241,6 +200,59 @@ export function BreakEvenChart({ input, comparison, breakEven }: BreakEvenChartP
               />
             </g>
           )}
+
+          {/* Break-even vertical guide + dot + label badge */}
+          {breakEven >= series.minX && breakEven <= series.maxX && (() => {
+            const closeRight =
+              input.pjGross >= series.minX &&
+              input.pjGross <= series.maxX &&
+              currentPjX > breakEvenX &&
+              currentPjX - breakEvenX < 84;
+            const badgeX = Math.min(
+              Math.max(closeRight ? breakEvenX - 118 : breakEvenX - 64, padL + 4),
+              W - padR - 128,
+            );
+            const badgeY = Math.max(padT + 2, cltY - 34);
+            return (
+              <g>
+                <line
+                  x1={breakEvenX}
+                  y1={cltY}
+                  x2={breakEvenX}
+                  y2={padT + plotH}
+                  stroke="#10b981"
+                  strokeWidth="1.25"
+                  strokeDasharray="3 3"
+                />
+                <circle
+                  cx={breakEvenX}
+                  cy={cltY}
+                  r="5.5"
+                  fill="#10b981"
+                  stroke="#ffffff"
+                  strokeWidth="2"
+                />
+                <rect
+                  x={badgeX}
+                  y={badgeY}
+                  width="128"
+                  height="20"
+                  rx="6"
+                  fill="#065f46"
+                />
+                <text
+                  x={badgeX + 64}
+                  y={badgeY + 13}
+                  textAnchor="middle"
+                  fontSize="9.5"
+                  fontWeight="700"
+                  fill="#ffffff"
+                >
+                  Equilíbrio: {formatShortK(breakEven)}
+                </text>
+              </g>
+            );
+          })()}
         </svg>
       </div>
     </section>

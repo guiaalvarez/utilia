@@ -272,7 +272,7 @@ export function TransactionTable({
                         <span
                           className="font-medium text-slate-900"
                           title={
-                            tx.rawDescription !== tx.description
+                            showRawDescriptions && tx.rawDescription !== tx.description
                               ? `Original: ${tx.rawDescription}`
                               : undefined
                           }

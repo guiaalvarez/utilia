@@ -141,11 +141,11 @@ export function GuidesIndexPage() {
             const isActive = selectedCategory === cat;
             return (
               <button
-                key={cat}
+                key={`${cat}-${isActive ? 'active' : 'idle'}`}
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => handleSelectCategory(cat)}
-                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
                   isActive
                     ? 'border-slate-900 bg-slate-900 text-white shadow-xs hover:bg-slate-800'
                     : 'border-slate-300 bg-white text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/60'

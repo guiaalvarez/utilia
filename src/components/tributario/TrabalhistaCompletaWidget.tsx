@@ -15,6 +15,13 @@ export function TrabalhistaCompletaWidget() {
   const [dismissalDate, setDismissalDate] = useState(todayIso);
   const [dependents, setDependents] = useState('0');
   const [applyIr2026, setApplyIr2026] = useState(true);
+  const [alreadyReceived13th, setAlreadyReceived13th] = useState(false);
+
+  const isDismissalFromDec20 = (() => {
+    const m = dismissalDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    return Number(m[2]) === 12 && Number(m[3]) >= 20;
+  })();
 
   const parsedSalary = parseMoneyInput(salaryStr);
   const salaryError = salaryStr.includes('-')
@@ -66,9 +73,10 @@ export function TrabalhistaCompletaWidget() {
       fgtsBalance: 0,
       dependents: deps,
       applyIr2026Exemption: applyIr2026,
+      alreadyReceivedYearThirteenth: alreadyReceived13th,
     });
     return { net, ferias, decimo, rescisao };
-  }, [valid, parsedSalary, parsedDepsNum, applyIr2026, admissionDate, dismissalDate]);
+  }, [valid, parsedSalary, parsedDepsNum, applyIr2026, alreadyReceived13th, admissionDate, dismissalDate]);
 
   return (
     <section
@@ -274,6 +282,28 @@ export function TrabalhistaCompletaWidget() {
               <p className="mt-1 text-xs text-slate-700">
                 Com saque FGTS + 40%: <strong>{formatBRL(integrated.rescisao.totalWithFgts)}</strong>
               </p>
+              {isDismissalFromDec20 && integrated.rescisao.isValidDates && (
+                <label
+                  role={alreadyReceived13th ? undefined : 'alert'}
+                  className={`mt-2 flex cursor-pointer items-start gap-2 rounded-lg border px-2 py-1.5 text-xs leading-snug transition-colors ${
+                    alreadyReceived13th
+                      ? 'border-emerald-200 bg-white/80 text-slate-700'
+                      : 'border-amber-300 bg-amber-50 text-amber-950'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={alreadyReceived13th}
+                    onChange={(e) => setAlreadyReceived13th(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-emerald-600"
+                  />
+                  <span>
+                    {alreadyReceived13th
+                      ? '13º abatido (marcado como já pago). Desmarque para incluir.'
+                      : 'Saída a partir de 20/dez: o 13º pode já ter sido pago. Já recebi.'}
+                  </span>
+                </label>
+              )}
             </div>
             <Link
               to="/ferramentas/rescisao-clt"

@@ -1280,6 +1280,10 @@ export function CltVsPjPage() {
         </div>
       )}
 
+      <ToolGuide guide={TOOL_GUIDES['clt-vs-pj']} />
+      <RelatedTools currentToolId="clt-vs-pj" />
+      <ToolFaq title="Dúvidas sobre CLT, PJ, INSS e IRRF" items={TRIBUTARIO_FAQ} />
+
       <div className="mx-auto mt-6 max-w-5xl">
         <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
@@ -1316,10 +1320,6 @@ export function CltVsPjPage() {
         </p>
         <CalculationFeedbackBar toolName="CLT vs PJ e Salário Líquido" />
       </div>
-
-      <ToolGuide guide={TOOL_GUIDES['clt-vs-pj']} />
-      <RelatedTools currentToolId="clt-vs-pj" />
-      <ToolFaq title="Dúvidas sobre CLT, PJ, INSS e IRRF" items={TRIBUTARIO_FAQ} />
     </div>
   );
 }

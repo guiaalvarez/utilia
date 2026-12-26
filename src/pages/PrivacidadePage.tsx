@@ -50,8 +50,9 @@ export function PrivacidadePage() {
           <p>
             <strong>Nenhum arquivo enviado às ferramentas nem qualquer dado financeiro, CPF, CNPJ ou
             valor salarial digitado nos formulários é transmitido para nossos servidores</strong> ou
-            armazenado em banco de dados. Ao fechar ou recarregar a aba do navegador, os dados
-            manipulados são descartados da memória local.
+            armazenado em banco de dados remoto. Os arquivos e valores em memória são descartados ao
+            fechar ou recarregar a aba — permanecendo no dispositivo apenas as preferências
+            opcionais listadas na seção 5 abaixo, que você pode apagar a qualquer momento.
           </p>
         </section>
 
@@ -145,10 +146,12 @@ export function PrivacidadePage() {
             .
           </p>
           <p>
-            Como não coletamos cadastro de usuários nem armazenamos documentos em servidor, não
-            vendemos, alugamos ou compartilhamos dados pessoais com terceiros. Caso você entre em
-            contato conosco voluntariamente por e-mail, utilizaremos seu endereço exclusivamente para
-            responder à sua solicitação.
+            Os arquivos e cálculos das ferramentas rodam localmente no seu navegador (nunca são
+            enviados a banco de dados). O site utiliza hospedagem web estática e estatísticas
+            anônimas de acesso (Vercel), sem cadastro de usuários. Não vendemos, alugamos ou
+            compartilhamos dados pessoais com terceiros. Caso você entre em contato conosco
+            voluntariamente por e-mail, utilizaremos seu endereço exclusivamente para responder à
+            sua solicitação.
           </p>
         </section>
 

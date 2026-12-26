@@ -81,9 +81,9 @@ export function searchSiteNavigation(query: string): SiteSearchItem[] {
     }
 
     if (score > 0) {
-      // Ferramentas têm prioridade natural sobre guias quando há correspondência direta ou por sinônimo
+      // Tier estrito: Ferramenta (+300) > Hub (+150) > Guia (+0)
       scored.push({
-        score: score + 100,
+        score: score + 300,
         item: {
           id: `tool:${tool.id}`,
           type: 'Ferramenta',
@@ -112,8 +112,9 @@ export function searchSiteNavigation(query: string): SiteSearchItem[] {
     }
 
     if (score > 0) {
+      // Tier estrito: Ferramenta (+300) > Hub (+150) > Guia (+0)
       scored.push({
-        score,
+        score: score + 150,
         item: {
           id: `hub:${hub.id}`,
           type: 'Hub',
@@ -158,8 +159,14 @@ export function searchSiteNavigation(query: string): SiteSearchItem[] {
     }
   }
 
+  const typeRank: Record<SiteSearchItem['type'], number> = {
+    Ferramenta: 0,
+    Hub: 1,
+    Guia: 2,
+  };
+
   return scored
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => typeRank[a.item.type] - typeRank[b.item.type] || b.score - a.score)
     .slice(0, 12)
     .map((entry) => entry.item);
 }

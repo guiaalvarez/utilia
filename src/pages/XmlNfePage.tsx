@@ -419,7 +419,10 @@ export function XmlNfePage() {
                 <span>
                   <strong>Exemplo fictício carregado:</strong> 2 NF-e demonstrativas contendo tags de{' '}
                   <strong>CBS e IBS</strong> (NT 2025.002) e{' '}
-                  <strong>1 nota cancelada (cStat 101)</strong>, automaticamente excluída dos totais.
+                  <strong>1 nota cancelada (cStat 101)</strong>,{' '}
+                  {includeCancelled
+                    ? 'incluída nos totais (opção ativa).'
+                    : 'automaticamente excluída dos totais.'}
                 </span>
               </div>
               <button
@@ -1186,16 +1189,16 @@ export function XmlNfePage() {
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-6xl">
-        <CalculationFeedbackBar toolName="Conversor XML NF-e para Excel" />
-      </div>
-
       <ToolGuide guide={TOOL_GUIDES['xml-nfe-excel']} />
       <div className="mx-auto max-w-6xl py-2">
         <AdSlot slotId="utilia-nfe-abaixo-resumo" label="Publicidade" format="horizontal" />
       </div>
       <RelatedTools currentToolId="xml-nfe-excel" />
       <ToolFaq title="Dúvidas sobre XML de NF-e para Excel" items={NFE_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-6xl">
+        <CalculationFeedbackBar toolName="Conversor XML NF-e para Excel" />
+      </div>
     </div>
   );
 }

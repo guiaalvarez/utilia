@@ -24,22 +24,27 @@ export function ContatoPage() {
   const assuntoParam = searchParams.get('assunto');
   const ferramentaParam = searchParams.get('ferramenta');
 
+  const templateMessage =
+    assuntoParam === 'revisao-calculo'
+      ? `Ferramenta: ${ferramentaParam || '(informe qual)'}\nValores simulados (pode usar valores aproximados, sem dados pessoais):\nValor exibido na Utilia:\nValor esperado / fonte de referência:\n`
+      : '';
+
   const [subject, setSubject] = useState(
     assuntoParam === 'revisao-calculo' ? SUBJECT_OPTIONS[1] : SUBJECT_OPTIONS[0],
   );
-  const [message, setMessage] = useState(() =>
-    assuntoParam === 'revisao-calculo'
-      ? `Ferramenta: ${ferramentaParam || '(informe qual)'}\nValores simulados (pode usar valores aproximados, sem dados pessoais):\nValor exibido na Utilia:\nValor esperado / fonte de referência:\n`
-      : '',
-  );
+  const [message, setMessage] = useState(templateMessage);
   const [copied, setCopied] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const trimmedMessage = message.trim();
+  const isUnmodifiedTemplate =
+    Boolean(templateMessage) && trimmedMessage === templateMessage.trim();
   const messageError =
     trimmedMessage.length < 5
       ? 'Escreva uma mensagem com pelo menos 5 caracteres antes de abrir seu aplicativo de e-mail.'
-      : null;
+      : isUnmodifiedTemplate
+        ? 'Preencha os valores simulados e o resultado esperado no modelo acima antes de enviar.'
+        : null;
 
   useEffect(() => {
     if (assuntoParam === 'revisao-calculo') {
@@ -93,7 +98,7 @@ export function ContatoPage() {
           </div>
           <h2 className="mt-4 text-base font-bold text-slate-900">E-mail direto</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Como a {SITE_NAME} não possui servidor nem banco de dados de usuários, o contato é feito
+            Como a {SITE_NAME} não mantém cadastro nem banco de dados de usuários, o contato é feito
             diretamente via e-mail — sem coleta oculta de informações.
           </p>
 
@@ -177,15 +182,22 @@ export function ContatoPage() {
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={Boolean(messageError)}
-            title={messageError ?? undefined}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
-          >
-            <Send className="h-4 w-4" />
-            Abrir no meu aplicativo de e-mail
-          </button>
+          <div className="space-y-2">
+            <button
+              type="submit"
+              disabled={Boolean(messageError)}
+              aria-describedby={messageError ? 'contato-submit-hint' : undefined}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:border disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600 disabled:shadow-none"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              Abrir no meu aplicativo de e-mail
+            </button>
+            {messageError && (
+              <p id="contato-submit-hint" className="text-xs font-medium text-slate-600">
+                Botão liberado após preencher uma mensagem válida ({messageError.toLowerCase().replace(/\.$/, '')}).
+              </p>
+            )}
+          </div>
         </form>
       </div>
     </div>

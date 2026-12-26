@@ -599,16 +599,16 @@ export function LimpaExtratoPage() {
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-6xl">
-        <CalculationFeedbackBar toolName="LimpaExtrato (OFX/OFC/CSV)" />
-      </div>
-
       <ToolGuide guide={TOOL_GUIDES['limpa-extrato']} />
       <div className="mx-auto max-w-6xl py-2">
         <AdSlot slotId="utilia-extrato-resumo" label="Publicidade" format="horizontal" />
       </div>
       <RelatedTools currentToolId="limpa-extrato" />
       <ToolFaq title="Dúvidas sobre o LimpaExtrato" items={EXTRATO_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-6xl">
+        <CalculationFeedbackBar toolName="LimpaExtrato (OFX/OFC/CSV)" />
+      </div>
     </div>
   );
 }

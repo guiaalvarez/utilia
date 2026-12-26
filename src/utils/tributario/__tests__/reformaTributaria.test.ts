@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildMarginSensitivity } from '../reformaScenarios';
 import {
   calculateReformaTransition,
   calculateSimplesHibrido,
@@ -1085,6 +1086,27 @@ describe('Quinta Rodada — RBAA (Sublimite e Limite Geral), PA Mensal, Proporci
       expect(wOpening4.rule).toBe('proporcional-inicio-atividade');
       expect(wOpening4.label).toContain('4º mês');
       expect(wOpening4.label).toContain('3 mês(es) anterior(es)');
+    });
+  });
+
+  describe('buildMarginSensitivity — rótulos exatos e fração decimal', () => {
+    it('preserva 2,5% sem arredondar para 3% e não afirma -15 p.p. quando limitado ao piso de 5%', () => {
+      const rows = buildMarginSensitivity({
+        monthlyRevenue: 40_000,
+        creditablePurchases: 1_000, // 2,5%
+        currentRegime: 'presumido-servicos',
+        currentSubnationalRate: 5,
+        sectorReduction: 'padrao',
+        cbsRefRate: 10.5,
+        ibsRefRate: 16.0,
+      });
+
+      const currentRow = rows.find((r) => r.label.includes('Cenário atual'));
+      const floorRow = rows.find((r) => r.purchaseRatioPercent === 5);
+
+      expect(currentRow?.purchaseRatioPercent).toBe(2.5);
+      expect(floorRow?.label).toContain('+2,5 p.p.');
+      expect(floorRow?.label).not.toContain('15 p.p.');
     });
   });
 });

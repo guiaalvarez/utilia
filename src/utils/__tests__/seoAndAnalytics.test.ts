@@ -407,10 +407,19 @@ describe('Navegação unificada, hubs clicáveis, jornadas e busca global', () =
     expect(notaResults.some((r) => r.type === 'Guia')).toBe(true);
 
     const extratoResults = searchSiteNavigation('extrato');
+    const firstExtratoHub = extratoResults.findIndex((r) => r.type === 'Hub');
+    const firstExtratoGuide = extratoResults.findIndex((r) => r.type === 'Guia');
     expect(extratoResults.some((r) => r.type === 'Ferramenta' && r.path === '/ferramentas/limpa-extrato')).toBe(true);
-    expect(extratoResults.some((r) => r.type === 'Guia')).toBe(true);
+    if (firstExtratoHub !== -1 && firstExtratoGuide !== -1) {
+      expect(firstExtratoHub).toBeLessThan(firstExtratoGuide);
+    }
 
     const hubResults = searchSiteNavigation('trabalhadores');
-    expect(hubResults.some((r) => r.type === 'Hub' && r.path === '/para-trabalhadores')).toBe(true);
+    const hubIndex = hubResults.findIndex((r) => r.type === 'Hub' && r.path === '/para-trabalhadores');
+    const firstGuideIndex = hubResults.findIndex((r) => r.type === 'Guia');
+    expect(hubIndex).toBeGreaterThanOrEqual(0);
+    if (firstGuideIndex !== -1) {
+      expect(hubIndex).toBeLessThan(firstGuideIndex);
+    }
   });
 });

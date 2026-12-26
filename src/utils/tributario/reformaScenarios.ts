@@ -190,11 +190,29 @@ export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSen
   const highRatio = actualRatio + 0.15;
 
   const isAbove100 = actualRatio > 1;
+  const formatDeltaPp = (ratio: number): string => {
+    const delta = Math.round((ratio - actualRatio) * 1000) / 10;
+    const formatted = Math.abs(delta).toFixed(delta % 1 === 0 ? 0 : 1).replace('.', ',');
+    return `${delta >= 0 ? '+' : '−'}${formatted} p.p.`;
+  };
+
+  const lowDelta = Math.round((lowRatio - actualRatio) * 1000) / 10;
+  const lowLabel =
+    lowDelta === 0
+      ? 'Cenário atual informado'
+      : lowDelta < 0
+        ? isAbove100
+          ? `Menos compras (${formatDeltaPp(lowRatio)})`
+          : `Margem maior (${formatDeltaPp(lowRatio)} em compras c/ crédito)`
+        : `Piso mínimo de compras (${formatDeltaPp(lowRatio)} acima do atual)`;
+
+  const highLabel = isAbove100
+    ? `Mais compras (${formatDeltaPp(highRatio)} — maior saldo credor)`
+    : `Margem menor (${formatDeltaPp(highRatio)} em compras c/ crédito)`;
+
   const rawScenarios = [
     {
-      label: isAbove100
-        ? 'Menos compras (-15 p.p.)'
-        : 'Margem maior (-15 p.p. em compras c/ crédito)',
+      label: lowLabel,
       ratio: lowRatio,
       isCurrent: false,
     },
@@ -206,15 +224,13 @@ export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSen
       isCurrent: true,
     },
     {
-      label: isAbove100
-        ? 'Mais compras (+15 p.p. — maior saldo credor)'
-        : 'Margem menor (+15 p.p. em compras c/ crédito)',
+      label: highLabel,
       ratio: highRatio,
       isCurrent: false,
     },
   ];
 
-  // Remove duplicados caso actualRatio <= 0.05 e ordena crescentemente por ratio
+  // Remove duplicados caso actualRatio === 0.05 e ordena crescentemente por ratio
   const seen = new Set<number>();
   const uniqueSorted = rawScenarios
     .sort((a, b) => a.ratio - b.ratio || Number(a.isCurrent) - Number(b.isCurrent))
@@ -232,7 +248,7 @@ export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSen
     const res = calculateReformaTransition({ ...input, creditablePurchases: purchases });
     return {
       label: r.label,
-      purchaseRatioPercent: Math.round(r.ratio * 100),
+      purchaseRatioPercent: Math.round(r.ratio * 1000) / 10,
       purchasesAmount: purchases,
       tax2027Monthly: res.tax2027Monthly,
       tax2033Monthly: res.tax2033Monthly,

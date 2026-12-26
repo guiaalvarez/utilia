@@ -227,7 +227,11 @@ export function FeriasCltPage() {
                     onChange={(e) => {
                       const checked = e.target.checked;
                       setSellTenDays(checked);
-                      if (checked) setVacationDays('20');
+                      if (checked) {
+                        setVacationDays('20');
+                      } else {
+                        setVacationDays('30');
+                      }
                     }}
                     className="h-4 w-4 rounded border-slate-300 text-emerald-600"
                   />
@@ -586,7 +590,13 @@ export function FeriasCltPage() {
         </section>
 
         <AdSlot slotId="utilia-ferias-abaixo-resumo" label="Publicidade" format="horizontal" />
+      </div>
 
+      <ToolGuide guide={TOOL_GUIDES['ferias-clt']} />
+      <RelatedTools currentToolId="ferias-clt" />
+      <ToolFaq title="Dúvidas sobre Cálculo de Férias CLT" items={FERIAS_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-5xl">
         <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
@@ -622,10 +632,6 @@ export function FeriasCltPage() {
         </p>
         <CalculationFeedbackBar toolName="Calculadora de Férias CLT" />
       </div>
-
-      <ToolGuide guide={TOOL_GUIDES['ferias-clt']} />
-      <RelatedTools currentToolId="ferias-clt" />
-      <ToolFaq title="Dúvidas sobre Cálculo de Férias CLT" items={FERIAS_FAQ} />
     </div>
   );
 }

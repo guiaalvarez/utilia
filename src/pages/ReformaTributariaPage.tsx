@@ -16,7 +16,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdSlot } from '../components/common/AdSlot';
 import { CalculationFeedbackBar } from '../components/common/CalculationFeedbackBar';
 import {
@@ -208,6 +208,7 @@ export function ReformaTributariaPage() {
   const [simplesPurchases, setSimplesPurchases] = useState('10000,00');
   const [simplesAnexo, setSimplesAnexo] = useState<SimplesAnexoReforma>('anexo3');
   const [simplesPeriod, setSimplesPeriod] = useState<SimplesTablePeriod>('2026');
+  const [simplesAdvancedOpen, setSimplesAdvancedOpen] = useState(false);
   const [simplesExternalSubRateStr, setSimplesExternalSubRateStr] = useState('');
   const [clientType, setClientType] = useState<'b2b' | 'b2c'>('b2b');
   const [pricingMode, setPricingMode] = useState<SimplesPricingMode>('manter-margem');
@@ -535,6 +536,24 @@ export function ReformaTributariaPage() {
 
   const subnationalLabel = currentRegime.endsWith('comercio') ? 'ICMS' : 'ISS';
 
+  useEffect(() => {
+    if (
+      mode === 'simples-hibrido' &&
+      (!simplesReady ||
+        simples.simulationStatus === 'pendente-informacao' ||
+        simples.simplesCeilingExceeded ||
+        simples.requiresExternalSubnationalRate)
+    ) {
+      setSimplesAdvancedOpen(true);
+    }
+  }, [
+    mode,
+    simplesReady,
+    simples.simulationStatus,
+    simples.simplesCeilingExceeded,
+    simples.requiresExternalSubnationalRate,
+  ]);
+
   useCalculationTracker(
     'reforma-tributaria',
     mode === 'transicao' ? transitionReady : simplesReady,
@@ -759,7 +778,13 @@ export function ReformaTributariaPage() {
           </button>
           <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
             <Scale className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-            01/03/2027 • LC 214 e 227
+            {mode === 'transicao'
+              ? '01/03/2027 • LC 214 e 227'
+              : simplesPeriod === '2026'
+                ? '2026 • LC 123/2006'
+                : simplesPeriod === '2033'
+                  ? '2033 • Projeção indicativa'
+                  : `${simplesPeriod} • CGSN 196 e 199`}
           </span>
         </div>
       </div>
@@ -1075,7 +1100,7 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-medium uppercase text-slate-300">
                           Carga Atual (2026)
                         </span>
-                        <p className="mt-1 break-words text-lg font-bold text-white tabular-nums sm:text-xl">
+                        <p className="mt-1 whitespace-nowrap text-base font-bold text-white tabular-nums sm:text-lg xl:text-xl">
                           {formatBRL(transition.currentMonthlyTax)}
                         </p>
                         <span className="text-xs text-slate-300">
@@ -1087,7 +1112,7 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-medium uppercase text-amber-200">
                           A partir de 01/03/2027
                         </span>
-                        <p className="mt-1 break-words text-lg font-bold text-amber-200 tabular-nums sm:text-xl">
+                        <p className="mt-1 whitespace-nowrap text-base font-bold text-amber-200 tabular-nums sm:text-lg xl:text-xl">
                           {formatBRL(transition.tax2027Monthly)}
                         </p>
                         <span className="block break-words text-xs text-amber-100/90">
@@ -1101,7 +1126,7 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-medium uppercase text-emerald-200">
                           Pleno 2033 (est.)
                         </span>
-                        <p className="mt-1 break-words text-lg font-bold text-emerald-300 tabular-nums sm:text-xl">
+                        <p className="mt-1 whitespace-nowrap text-base font-bold text-emerald-300 tabular-nums sm:text-lg xl:text-xl">
                           {formatBRL(transition.tax2033Monthly)}
                         </p>
                         <span className="block break-words text-xs text-emerald-100/90">
@@ -1113,11 +1138,24 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
-                      <strong className="text-white">Reconciliação de alíquotas e base:</strong> a CBS de referência de{' '}
+                      <strong className="text-white">Reconciliação de alíquotas e base:</strong> na regra padrão, a CBS de referência de{' '}
                       <strong className="text-white">{formatPercentBR(transitionInput.cbsRefRate, 1)}</strong>{' '}
-                      recua 0,1 p.p. para <strong className="text-white">{formatPercentBR(transition.cbs2027Rate, 2)}</strong> em mar/2027–2028 para acomodar o IBS inicial de{' '}
-                      <strong className="text-white">{formatPercentBR(transition.ibs2027Rate, 2)}</strong>; já a referência{' '}
-                      <em>&ldquo;por fora&rdquo;</em> (Art. 12 §2º LC 214/2025) aplica o IVA sobre o preço líquido sem tributos legados.{' '}
+                      recua 0,1 p.p. para{' '}
+                      <strong className="text-white">
+                        {formatPercentBR(Math.max(0, transitionInput.cbsRefRate - 0.1), 1)}
+                      </strong>{' '}
+                      em mar/2027–2028 para acomodar o IBS inicial de{' '}
+                      <strong className="text-white">0,10%</strong>
+                      {transition.reductionPercent > 0 ? (
+                        <>
+                          {' '}
+                          (com a redução setorial de{' '}
+                          <strong className="text-white">{transition.reductionPercent}%</strong> aplicada, sua alíquota efetiva neste cenário fica em CBS{' '}
+                          <strong className="text-white">{formatPercentBR(transition.cbs2027Rate, 2)}</strong> e IBS{' '}
+                          <strong className="text-white">{formatPercentBR(transition.ibs2027Rate, 2)}</strong>)
+                        </>
+                      ) : null}
+                      ; já a referência <em>&ldquo;por fora&rdquo;</em> (Art. 12 §2º LC 214/2025) aplica o IVA sobre o preço líquido sem tributos legados.{' '}
                       <strong className="text-white">Marco legal 2027:</strong> conforme o{' '}
                       <a
                         href="https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria"
@@ -1459,7 +1497,11 @@ export function ReformaTributariaPage() {
                           <td className="px-4 py-2.5">
                             <span className="font-semibold text-slate-900">{row.label}</span>
                             <span className="block text-xs text-slate-600">
-                              {row.purchaseRatioPercent}% do faturamento em insumos tributados
+                              {formatPercentBR(
+                                row.purchaseRatioPercent,
+                                row.purchaseRatioPercent % 1 === 0 ? 0 : 1,
+                              )}{' '}
+                              do faturamento em insumos tributados
                             </span>
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
@@ -1654,12 +1696,8 @@ export function ReformaTributariaPage() {
 
                 {/* Período de Apuração (PA) e Vigência da Tabela */}
                 <details
-                  open={
-                    !simplesReady ||
-                    simples.simulationStatus === 'pendente-informacao' ||
-                    simples.simplesCeilingExceeded ||
-                    simples.requiresExternalSubnationalRate
-                  }
+                  open={simplesAdvancedOpen}
+                  onToggle={(e) => setSimplesAdvancedOpen(e.currentTarget.open)}
                   className="rounded-xl border border-slate-200 bg-slate-50/70 p-3"
                 >
                   <summary className="cursor-pointer select-none text-xs font-semibold text-slate-800 hover:text-emerald-800">
@@ -1667,7 +1705,7 @@ export function ReformaTributariaPage() {
                   </summary>
                   <div className="mt-3 space-y-3">
                 <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2.5">
                     <div>
                       <label htmlFor="simp-period" className="block text-xs font-semibold text-slate-700">
                         Ano / Tabela do Simples
@@ -1681,8 +1719,23 @@ export function ReformaTributariaPage() {
                         <option value="2026">2026 — LC nº 123/2006 (oficial)</option>
                         <option value="2027">2027 — CGSN 196 e 199/2026 (CBS + IBS)</option>
                         <option value="2028">2028 — CGSN 196 e 199/2026 (transição)</option>
+                        <option value="2029" disabled>
+                          2029 — Aguardando tabela CGSN (transição IBS)
+                        </option>
+                        <option value="2030" disabled>
+                          2030 — Aguardando tabela CGSN (transição IBS)
+                        </option>
+                        <option value="2031" disabled>
+                          2031 — Aguardando tabela CGSN (transição IBS)
+                        </option>
+                        <option value="2032" disabled>
+                          2032 — Aguardando tabela CGSN (transição IBS)
+                        </option>
                         <option value="2033">2033 — Pleno (depende regulamentação)</option>
                       </select>
+                      <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                        Anos 2029–2032 ainda não têm anexos publicados pelo CGSN; use 2028 (oficial) ou 2033 (projeção indicativa).
+                      </p>
                     </div>
                     <div>
                       <label htmlFor="simp-pa-month" className="block text-xs font-semibold text-slate-700">
@@ -1739,7 +1792,9 @@ export function ReformaTributariaPage() {
                       RBT12 (faixa DAS), RBA ({simplesPaYear}) e RBAA ({simplesPaYear - 1})
                     </span>
                     <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200 tabular-nums">
-                      RBT12 {formatBRL(simples.rbt12)} • RBA {formatBRL(simples.rba)}
+                      {simplesRbt12Mode === 'estimado-mensal'
+                        ? `Projeção (12× mensal): ${formatBRL(simples.rba)}`
+                        : `RBT12 ${formatBRL(simples.rbt12)} • RBA real ${formatBRL(simples.rba)}`}
                     </span>
                   </div>
                   <div
@@ -2360,7 +2415,7 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-semibold uppercase text-slate-300">
                           Projeção Por Dentro (DAS 2033)
                         </span>
-                        <p className="mt-1.5 break-words text-lg font-bold text-white tabular-nums sm:text-xl">
+                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-white tabular-nums sm:text-lg xl:text-xl">
                           {formatBRL(simples.porDentroCompanyNet)}/mês
                         </p>
                         <p className="mt-0.5 text-xs text-slate-300">
@@ -2371,7 +2426,7 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-semibold uppercase text-indigo-200">
                           Projeção Simples Híbrido (2033)
                         </span>
-                        <p className="mt-1.5 break-words text-lg font-bold text-indigo-200 tabular-nums sm:text-xl">
+                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-indigo-200 tabular-nums sm:text-lg xl:text-xl">
                           {formatBRL(simples.hibridoCompanyNet)}/mês
                         </p>
                         <p className="mt-0.5 text-xs text-indigo-100/90">
@@ -2402,8 +2457,17 @@ export function ReformaTributariaPage() {
                         {simples.simulationStatusLabel}
                       </span>
                       <span className="text-xs text-slate-200 tabular-nums">
-                        RBT12: <strong className="text-white">{formatBRL(simples.rbt12)}</strong> • RBA:{' '}
-                        <strong className="text-white">{formatBRL(simples.rba)}</strong>
+                        {simplesRbt12Mode === 'estimado-mensal' ? (
+                          <>
+                            Projeção anual (12× mensal):{' '}
+                            <strong className="text-white">{formatBRL(simples.rba)}</strong>
+                          </>
+                        ) : (
+                          <>
+                            RBT12: <strong className="text-white">{formatBRL(simples.rbt12)}</strong> • RBA real:{' '}
+                            <strong className="text-white">{formatBRL(simples.rba)}</strong>
+                          </>
+                        )}
                       </span>
                     </div>
 
@@ -2470,7 +2534,7 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-semibold uppercase text-slate-300">
                           Por Dentro ({simples.porDentroExternalSubnationalTax > 0 ? 'DAS + externo' : 'DAS tradicional'})
                         </span>
-                        <p className="mt-1.5 break-words text-lg font-bold text-white tabular-nums sm:text-xl">
+                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-white tabular-nums sm:text-lg xl:text-xl">
                           {formatBRL(simples.porDentroCompanyNet)}/mês
                         </p>
                         <p className="mt-0.5 text-xs text-slate-300">
@@ -2495,7 +2559,7 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-semibold uppercase text-emerald-200">
                           Simples Híbrido (Por Fora)
                         </span>
-                        <p className="mt-1.5 break-words text-lg font-bold text-emerald-300 tabular-nums sm:text-xl">
+                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-emerald-300 tabular-nums sm:text-lg xl:text-xl">
                           {formatBRL(simples.hibridoCompanyNet)}/mês
                         </p>
                         <p className="mt-0.5 text-xs text-emerald-100/90">
@@ -2596,12 +2660,12 @@ export function ReformaTributariaPage() {
                         {formatPercentBR(simples.porDentroEffectiveBurdenPercent, 2)})
                       </span>
                     </div>
-                    <div className="flex justify-between px-5 py-3">
-                      <span className="text-slate-700">
+                    <div className="flex items-start justify-between gap-4 px-5 py-3">
+                      <span className="min-w-0 text-slate-700">
                         No Híbrido: DAS residual + CBS/IBS líquido (crédito aproveitado:{' '}
                         {formatBRL(simples.hibridoCreditUsable)})
                       </span>
-                      <span className="font-semibold text-slate-900 tabular-nums">
+                      <span className="shrink-0 whitespace-nowrap font-semibold text-slate-900 tabular-nums">
                         {formatBRL(simples.hibridoDasResidual)} + {formatBRL(simples.hibridoIvaPayable)} (
                         {formatPercentBR(simples.hibridoEffectiveBurdenPercent, 2)})
                       </span>
@@ -2706,7 +2770,22 @@ export function ReformaTributariaPage() {
         )}
 
         <AdSlot slotId="utilia-reforma-abaixo-resumo" label="Publicidade" format="horizontal" />
+      </div>
 
+      <ToolGuide guide={TOOL_GUIDES['reforma-tributaria']} />
+      <RelatedTools currentToolId="reforma-tributaria" />
+      <div className="mx-auto mt-4 max-w-5xl">
+        <PageToc
+          items={[
+            { id: 'simulador', label: 'Voltar ao simulador' },
+            { id: 'comparativo-multicliente', label: 'Comparativo multicliente' },
+            { id: 'faq', label: 'Perguntas frequentes' },
+          ]}
+        />
+      </div>
+      <ToolFaq title="Dúvidas sobre a Reforma Tributária 2027 (CBS e IBS)" items={REFORMA_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-5xl">
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-700">
           <div className="flex items-start gap-2.5">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
@@ -2795,19 +2874,6 @@ export function ReformaTributariaPage() {
         </div>
         <CalculationFeedbackBar toolName="Simulador da Reforma Tributária 2027" />
       </div>
-
-      <ToolGuide guide={TOOL_GUIDES['reforma-tributaria']} />
-      <RelatedTools currentToolId="reforma-tributaria" />
-      <div className="mx-auto mt-4 max-w-5xl">
-        <PageToc
-          items={[
-            { id: 'simulador', label: 'Voltar ao simulador' },
-            { id: 'comparativo-multicliente', label: 'Comparativo multicliente' },
-            { id: 'faq', label: 'Perguntas frequentes' },
-          ]}
-        />
-      </div>
-      <ToolFaq title="Dúvidas sobre a Reforma Tributária 2027 (CBS e IBS)" items={REFORMA_FAQ} />
     </div>
   );
 }

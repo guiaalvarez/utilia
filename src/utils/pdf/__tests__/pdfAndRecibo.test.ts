@@ -6,16 +6,17 @@ import { valorPorExtensoBRL } from '../valorPorExtenso';
 
 describe('PDF Privado & Gerador de Recibo em PDF', () => {
   describe('parsePageRanges', () => {
-    it('parses single pages, ranges, reverse ranges, and spaces accurately', () => {
+    it('parses single pages, ranges, and spaces accurately', () => {
       expect(parsePageRanges('1', 5)).toEqual([0]);
       expect(parsePageRanges('1-3, 5', 5)).toEqual([0, 1, 2, 4]);
-      expect(parsePageRanges('3-1', 5)).toEqual([2, 1, 0]);
       expect(parsePageRanges(' 2 - 4 , 1 ', 5)).toEqual([1, 2, 3, 0]);
     });
 
-    it('rejects empty, out-of-bounds, and malformed range strings', () => {
+    it('rejects empty, inverted, double-comma, out-of-bounds, and malformed range strings', () => {
       expect(() => parsePageRanges('', 5)).toThrow();
       expect(() => parsePageRanges('0', 5)).toThrow();
+      expect(() => parsePageRanges('3-1', 5)).toThrow();
+      expect(() => parsePageRanges('1,,2', 5)).toThrow();
       expect(() => parsePageRanges('1-6', 5)).toThrow();
       expect(() => parsePageRanges('abc', 5)).toThrow();
       expect(() => parsePageRanges('1--3', 5)).toThrow();

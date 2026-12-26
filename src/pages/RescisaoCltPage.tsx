@@ -525,7 +525,7 @@ export function RescisaoCltPage() {
                     className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-950"
                   >
                     <p>
-                      <strong>Atenção (demissão após 20/dez):</strong> pela Lei nº 4.749/1965, a 2ª
+                      <strong>Atenção (demissão a partir de 20/dez):</strong> pela Lei nº 4.749/1965, a 2ª
                       parcela do 13º costuma ser paga até 20/12. Se você já recebeu o 13º deste ano,
                       marque a opção acima para não somá-lo em duplicidade no TRCT.
                     </p>
@@ -651,7 +651,7 @@ export function RescisaoCltPage() {
                   <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums">
                     {formatBRL(result.netRescisao)}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-slate-300">
                     Proventos {formatBRL(result.totalProventos)} − Descontos{' '}
                     {formatBRL(result.totalDescontos)}
                   </p>
@@ -676,6 +676,25 @@ export function RescisaoCltPage() {
                   </p>
                 </div>
               </div>
+
+              {showLateDec13thWarning && (
+                <div
+                  role="alert"
+                  className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-100"
+                >
+                  <span>
+                    <strong className="text-white">Atenção (13º em dezembro):</strong> saída a partir
+                    de 20/dez — o 13º deste ano pode já ter sido pago até 20/12 (Lei nº 4.749/1965).
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAlreadyReceived13th(true)}
+                    className="shrink-0 cursor-pointer font-bold text-amber-200 underline hover:text-white"
+                  >
+                    Já recebi o 13º
+                  </button>
+                </div>
+              )}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                 <span className="text-xs text-slate-300">
@@ -968,7 +987,13 @@ export function RescisaoCltPage() {
         </div>
 
         <AdSlot slotId="utilia-rescisao-abaixo-resumo" label="Publicidade" format="horizontal" />
+      </div>
 
+      <ToolGuide guide={TOOL_GUIDES['rescisao-clt']} />
+      <RelatedTools currentToolId="rescisao-clt" />
+      <ToolFaq title="Dúvidas sobre Cálculo de Rescisão CLT" items={RESCISAO_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-5xl">
         <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
@@ -1022,10 +1047,6 @@ export function RescisaoCltPage() {
         </p>
         <CalculationFeedbackBar toolName="Calculadora de Rescisão CLT" />
       </div>
-
-      <ToolGuide guide={TOOL_GUIDES['rescisao-clt']} />
-      <RelatedTools currentToolId="rescisao-clt" />
-      <ToolFaq title="Dúvidas sobre Cálculo de Rescisão CLT" items={RESCISAO_FAQ} />
     </div>
   );
 }

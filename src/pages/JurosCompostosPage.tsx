@@ -45,10 +45,10 @@ const JUROS_FAQ: FaqEntry[] = [
 ];
 
 const RATE_PRESETS = [
-  { label: 'CDI / Selic (12% a.a.)', rate: '12', period: 'anual' as RatePeriod },
-  { label: 'LCI / LCA (10% a.a.)', rate: '10', period: 'anual' as RatePeriod },
-  { label: 'IPCA + 6% (Real 6% a.a.)', rate: '6', period: 'anual' as RatePeriod },
-  { label: '1% ao mês', rate: '1', period: 'mensal' as RatePeriod },
+  { label: 'CDI / Selic (12% a.a.)', rate: '12', period: 'anual' as RatePeriod, irExempt: false },
+  { label: 'LCI / LCA (10% a.a.)', rate: '10', period: 'anual' as RatePeriod, irExempt: true },
+  { label: 'IPCA + 6% (Real 6% a.a.)', rate: '6', period: 'anual' as RatePeriod, irExempt: false },
+  { label: '1% ao mês', rate: '1', period: 'mensal' as RatePeriod, irExempt: false },
 ];
 
 function parseNum(v: string): number {
@@ -366,20 +366,31 @@ export function JurosCompostosPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {RATE_PRESETS.map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => {
-                      setInterestRate(p.rate);
-                      setRatePeriod(p.period);
-                    }}
-                    className="cursor-pointer rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
-                  >
-                    {p.label}
-                  </button>
-                ))}
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Atalhos de taxa de juros">
+                {RATE_PRESETS.map((p) => {
+                  const isActive =
+                    ratePeriod === p.period &&
+                    Math.abs((parsedRate ?? -1) - Number(p.rate)) < 0.0001;
+                  return (
+                    <button
+                      key={p.label}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setInterestRate(p.rate);
+                        setRatePeriod(p.period);
+                        if (p.irExempt) setApplyIr(false);
+                      }}
+                      className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        isActive
+                          ? 'border-emerald-700 bg-emerald-700 text-white shadow-2xs'
+                          : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -531,7 +542,9 @@ export function JurosCompostosPage() {
                     Preencha os valores, a taxa e o prazo para ver a projeção
                   </p>
                   <p className="mt-1 text-xs text-slate-300">
-                    Informe pelo menos um valor inicial ou aporte mensal e um prazo maior que zero.
+                    {simMode === 'meta'
+                      ? 'Informe uma meta patrimonial maior que zero, uma taxa válida e um prazo maior que zero.'
+                      : 'Informe pelo menos um valor inicial ou aporte mensal e um prazo maior que zero.'}
                   </p>
                 </div>
               ) : (
@@ -743,7 +756,13 @@ export function JurosCompostosPage() {
         )}
 
         <AdSlot slotId="utilia-juros-abaixo-resumo" label="Publicidade" format="horizontal" />
+      </div>
 
+      <ToolGuide guide={TOOL_GUIDES['juros-compostos']} />
+      <RelatedTools currentToolId="juros-compostos" />
+      <ToolFaq title="Dúvidas sobre Juros Compostos" items={JUROS_FAQ} />
+
+      <div className="mx-auto mt-6 max-w-5xl">
         <p className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-600">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <span>
@@ -771,10 +790,6 @@ export function JurosCompostosPage() {
         </p>
         <CalculationFeedbackBar toolName="Simulador de Juros Compostos" />
       </div>
-
-      <ToolGuide guide={TOOL_GUIDES['juros-compostos']} />
-      <RelatedTools currentToolId="juros-compostos" />
-      <ToolFaq title="Dúvidas sobre Juros Compostos" items={JUROS_FAQ} />
     </div>
   );
 }

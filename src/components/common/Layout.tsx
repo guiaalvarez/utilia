@@ -261,16 +261,16 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 focus:outline-none">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
+          <Link to="/" className="flex min-w-0 shrink items-center gap-2 focus:outline-none sm:shrink-0 sm:gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-sm">
               <LayoutGrid className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="flex flex-col">
-              <span className="text-lg font-bold tracking-tight text-slate-900 leading-none">
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-lg font-bold tracking-tight text-slate-900 leading-none">
                 Utilia
               </span>
-              <span className="mt-0.5 text-xs font-medium text-slate-600">
+              <span className="mt-0.5 hidden truncate text-xs font-medium text-slate-600 sm:block">
                 Finanças, Tributos &amp; Documentos
               </span>
             </div>

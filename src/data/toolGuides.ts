@@ -389,7 +389,7 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
   'reforma-tributaria': {
     title: 'Guia prático da transição da Reforma Tributária (2026–2033)',
     intro:
-      'Entenda como a substituição de PIS, COFINS, ICMS e ISS pelo IVA Dual (CBS e IBS) impacta empresas do Lucro Presumido, Lucro Real e Simples Nacional a partir de janeiro de 2027.',
+      'Entenda como a substituição de PIS, COFINS, ICMS e ISS pelo IVA Dual (CBS e IBS) impacta empresas do Lucro Presumido, Lucro Real e Simples Nacional a partir de mar/2027 (01/03/2027).',
     sections: [
       {
         heading: 'O que muda em cada etapa do cronograma (LC nº 214/2025)',
