@@ -211,7 +211,7 @@ const STATIC_ROUTE_TITLES: Record<string, string> = {
   '/': 'Utilia — Reforma Tributária 2027, XML NF-e, Extrato OFX/CSV e Calculadoras CLT/PJ',
   '/guias': 'Guias Práticos — Rescisão CLT, OFX para Excel, XML NF-e e Reforma 2027 | Utilia',
   '/metodologia': 'Como Calculamos — Metodologia e Registro de Atualizações | Utilia',
-  '/sobre': 'Sobre a Utilia — Ferramentas Privadas 100% no Navegador | Utilia',
+  '/sobre': 'Sobre a Utilia — Ferramentas Financeiras e Documentos 100% no Navegador',
   '/privacidade': 'Política de Privacidade | Utilia',
   '/termos': 'Termos de Uso | Utilia',
   '/contato': 'Contato | Utilia',

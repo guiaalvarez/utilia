@@ -93,7 +93,7 @@ export function DecimoTerceiroPage() {
         category="Trabalhista"
         title="Calculadora de"
         highlight="13º Salário 2026"
-        description="Descubra o valor exato da 1ª parcela (sem descontos) e da 2ª parcela (com INSS e IRRF 2026) do seu décimo terceiro integral ou proporcional."
+        description="Calcule a 1ª parcela (sem descontos) e a 2ª parcela (INSS e IRRF) do seu 13º."
       />
 
       <div className="mx-auto max-w-5xl space-y-6">
@@ -269,7 +269,7 @@ export function DecimoTerceiroPage() {
                   <p className="mt-1.5 text-2xl font-bold text-white tabular-nums">
                     {formatBRL(result.firstInstallment)}
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-300">50% do bruto • Sem descontos</p>
+                  <p className="mt-1 text-xs text-slate-300">50% do bruto • Sem descontos</p>
                 </div>
 
                 <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-4">
@@ -280,7 +280,7 @@ export function DecimoTerceiroPage() {
                   <p className="mt-1.5 text-2xl font-bold text-emerald-300 tabular-nums">
                     {formatBRL(result.secondInstallment)}
                   </p>
-                  <p className="mt-1 text-[11px] text-emerald-100/80">
+                  <p className="mt-1 text-xs text-emerald-100/90">
                     Já com INSS e IRRF descontados
                   </p>
                 </div>
@@ -352,7 +352,7 @@ export function DecimoTerceiroPage() {
 
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Até 31 de janeiro
               </span>
               <p className="mt-1 text-sm font-bold text-slate-900">Adiantamento nas férias (opcional)</p>
@@ -361,7 +361,7 @@ export function DecimoTerceiroPage() {
               </p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                 01/fev até 30 de novembro
               </span>
               <p className="mt-1 text-sm font-bold text-slate-900">
@@ -372,7 +372,7 @@ export function DecimoTerceiroPage() {
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Até 20 de dezembro
               </span>
               <p className="mt-1 text-sm font-bold text-emerald-700">

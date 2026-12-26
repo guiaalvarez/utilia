@@ -62,6 +62,10 @@ function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+function safeNonNegative(n: number): number {
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
 /**
  * Tabela regressiva oficial de IR de Renda Fixa (Lei nº 11.033/2004):
  * Até 180 dias (6m): 22,5% | 181 a 360d (12m): 20% | 361 a 720d (24m): 17,5% | Acima de 720d (>24m): 15%
@@ -74,10 +78,10 @@ export function getFixedIncomeIrRatePercent(totalMonths: number): number {
 }
 
 export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompostosResult {
-  const initial = Math.max(0, input.initialAmount);
-  const monthly = Math.max(0, input.monthlyContribution);
-  const ratePct = Math.max(0, input.interestRate);
-  const rawDuration = Math.max(0, Math.round(input.duration));
+  const initial = safeNonNegative(input.initialAmount);
+  const monthly = safeNonNegative(input.monthlyContribution);
+  const ratePct = safeNonNegative(input.interestRate);
+  const rawDuration = Math.round(safeNonNegative(input.duration));
 
   const totalMonths = Math.min(
     720, // cap at 60 years for UI sanity
@@ -129,7 +133,7 @@ export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompos
   const netTotalInterest = round2(Math.max(0, totalInterest - irAmount));
   const netFinalAmount = round2(Math.max(0, finalAmount - irAmount));
 
-  const inflationAnnualPercent = Math.max(0, input.annualInflationRate ?? 0);
+  const inflationAnnualPercent = safeNonNegative(input.annualInflationRate ?? 0);
   const inflationFactor =
     inflationAnnualPercent > 0 && totalMonths > 0
       ? Math.pow(1 + inflationAnnualPercent / 100, totalMonths / 12)
@@ -167,10 +171,10 @@ export function calculateJurosCompostos(input: JurosCompostosInput): JurosCompos
  * Quando applyFixedIncomeIr está ativo, resolve a meta já LÍQUIDA após IR regressivo no resgate.
  */
 export function calculateInverseMonthlyGoal(input: InverseGoalInput): InverseGoalResult {
-  const target = Math.max(0, input.targetAmount);
-  const initial = Math.max(0, input.initialAmount);
-  const ratePct = Math.max(0, input.interestRate);
-  const rawDuration = Math.max(1, Math.round(input.duration));
+  const target = safeNonNegative(input.targetAmount);
+  const initial = safeNonNegative(input.initialAmount);
+  const ratePct = safeNonNegative(input.interestRate);
+  const rawDuration = Math.max(1, Math.round(safeNonNegative(input.duration)));
   const totalMonths = Math.min(
     720,
     input.durationUnit === 'anos' ? rawDuration * 12 : rawDuration,

@@ -369,7 +369,7 @@ export function LimpaExtratoPage() {
         category="Fiscal & Empresas"
         title="LimpaExtrato —"
         highlight="OFX, OFC e CSV"
-        description="Converta e limpe extratos bancários OFX, OFC e CSV em planilhas Excel (.xlsx) e CSV BR padronizadas e categorizadas."
+        description="Converta extratos OFX, OFC e CSV em Excel (.xlsx) e CSV BR padronizados."
         compact={transactions.length > 0}
       />
 
@@ -546,8 +546,6 @@ export function LimpaExtratoPage() {
             onRemoveTransactionIds={handleRemoveTransactionIds}
           />
 
-          <AdSlot slotId="utilia-extrato-resumo" label="Publicidade" format="horizontal" />
-
           <ExportBar
             visibleCount={filteredTransactions.length}
             totalCount={transactions.length}
@@ -599,17 +597,16 @@ export function LimpaExtratoPage() {
             showSourceColumn={loadedFiles.length > 1}
           />
         </div>
-      ) : (
-        <div className="py-4">
-          <AdSlot slotId="utilia-extrato-resumo" label="Publicidade" format="horizontal" />
-        </div>
-      )}
+      ) : null}
 
       <div className="mx-auto max-w-6xl">
         <CalculationFeedbackBar toolName="LimpaExtrato (OFX/OFC/CSV)" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['limpa-extrato']} />
+      <div className="mx-auto max-w-6xl py-2">
+        <AdSlot slotId="utilia-extrato-resumo" label="Publicidade" format="horizontal" />
+      </div>
       <RelatedTools currentToolId="limpa-extrato" />
       <ToolFaq title="Dúvidas sobre o LimpaExtrato" items={EXTRATO_FAQ} />
     </div>

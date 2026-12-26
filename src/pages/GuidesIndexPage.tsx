@@ -71,9 +71,9 @@ function guideMatchesQuery(guide: SeoGuide, rawQuery: string): boolean {
 
 export function GuidesIndexPage() {
   usePageMeta({
-    title: 'Guias Práticos — Rescisão CLT, OFX para Excel, XML NF-e e Reforma 2027 | Utilia',
+    title: 'Guias Práticos — Rescisão CLT, OFX para Excel, XML NF-e e Reforma Tributária | Utilia',
     description:
-      'Guias práticos e objetivos em português sobre rescisão CLT, aviso prévio, multa de 40% do FGTS, conversão de OFX/Nubank para Excel, XML de NF-e, CFOP, CLT vs PJ e Reforma Tributária 2027.',
+      'Guias práticos em português com exemplos conferidos e fontes oficiais: rescisão CLT, aviso prévio, multa de 40% do FGTS, OFX/OFC e Nubank para Excel, XML de NF-e, CFOP, CLT vs PJ e transição da Reforma Tributária (2026–2033).',
     canonicalPath: '/guias',
   });
 
@@ -126,8 +126,8 @@ export function GuidesIndexPage() {
           Respostas diretas com exemplos conferidos e fontes oficiais
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
-          Guias práticos com tabelas comparativas, simulações conferidas no motor de cálculo da
-          Utilia (tabelas 2026), links diretos para a legislação e acesso rápido a cada ferramenta.
+          Tabelas comparativas, exemplos conferidos no motor de cálculo da Utilia e links diretos
+          para a legislação oficial.
         </p>
       </div>
 

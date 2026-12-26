@@ -59,7 +59,7 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
         heading: 'Diferença entre OFX/OFC e CSV',
         paragraphs: [
           'O formato OFX (Open Financial Exchange) e seu antecessor OFC são padrões bancários criados para conciliação financeira e contábil. Eles trazem identificadores únicos por lançamento (FITID), permitindo que o LimpaExtrato remova automaticamente transações duplicadas quando você sobe extratos de períodos sobrepostos.',
-          'Já o CSV é uma tabela de texto simples, muito comum em faturas de cartão de crédito. O problema habitual ao abrir um CSV direto no Excel brasileiro é a quebra de acentos (ISO-8859-1 vs UTF-8) e a confusão entre vírgula e ponto e vírgula. Aqui a detecção de codificação e separador é 100% automática.',
+          'Já o CSV é uma tabela de texto simples, muito comum em faturas de cartão de crédito. O problema habitual ao abrir um CSV direto no Excel brasileiro é a quebra de acentos (ISO-8859-1 vs UTF-8) e a confusão entre vírgula e ponto e vírgula. Aqui a detecção de codificação e separador é automática.',
         ],
       },
       {
@@ -74,8 +74,8 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
             text: 'Totais consolidados de receitas e despesas agrupados por categoria para facilitar o controle mensal ou o envio ao contador.',
           },
           {
-            label: 'Privacidade garantida',
-            text: 'Todo o parsing acontece na memória do seu navegador. Seus dados bancários nunca são enviados pela internet.',
+            label: 'Processamento local',
+            text: 'A leitura do arquivo ocorre no seu navegador, sem enviar extratos bancários a servidores externos.',
           },
         ],
       },
@@ -85,7 +85,7 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
   'xml-nfe-excel': {
     title: 'Guia completo: extração de XML de NF-e e NFC-e para Excel',
     intro:
-      'Veja como organizar notas fiscais eletrônicas em lote para fechamento contábil, conferência de estoque e apuração de impostos sem enviar os arquivos fiscais da sua empresa para servidores externos.',
+      'Organize notas fiscais eletrônicas em lote para fechamento contábil, conferência de estoque e apuração de impostos — inclusive com CBS/IBS (NT 2025.002) e auditoria de notas canceladas.',
     sections: [
       {
         heading: 'NF-e (Modelo 55) vs NFC-e (Modelo 65): o que o conversor extrai',
@@ -96,14 +96,24 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
           headers: ['Aba no Excel', 'Principais colunas extraídas', 'Uso prático'],
           rows: [
             [
-              'Notas Fiscais',
-              'Data, Número, Série, Emitente, CNPJ, Destinatário, Produtos, Desconto, Frete, ICMS, ICMS ST, IPI, PIS, COFINS, Valor Total e Chave 44 dígitos',
-              'Conciliação de faturamento, conferência de compras e apuração tributária mensal',
+              '1. Notas Fiscais',
+              'Data, Número, Série, Status SEFAZ, Emitente, CNPJ, Destinatário, ICMS, IPI, PIS, COFINS, CBS, IBS, Valor Total e Chave 44 dígitos',
+              'Conciliação de faturamento, conferência de compras e apuração mensal',
             ],
             [
-              'Itens das Notas',
-              'Nº NF, Código do Produto, Descrição, NCM, CFOP, Unidade, Quantidade, Valor Unitário, Desconto e Total do Item',
-              'Conferência de entrada de estoque, auditoria de NCM/CFOP e formação de preço',
+              '2. Itens das Notas',
+              'Nº NF, Código, Descrição, NCM, CFOP, CST/CSOSN, Unidade, Quantidade, Unitário, Desconto, CBS e IBS',
+              'Entrada de estoque, auditoria de NCM/CFOP e formação de preço',
+            ],
+            [
+              '3. Por Fornecedor e 4. Por CFOP',
+              'Totais agrupados por CNPJ emitente e por código CFOP (bruto, desconto, líquido, CBS e IBS)',
+              'Escrituração fiscal e análise de compras por fornecedor',
+            ],
+            [
+              '5. Resumo Mensal e 6. Auditoria Fiscal',
+              'Evolução mês a mês, notas canceladas/denegadas, duplicidades, divergências de vProd e NCM/CFOP ausentes',
+              'Evitar escriturar nota cancelada e validar integridade do lote',
             ],
           ],
         },
@@ -120,8 +130,8 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
             text: 'No CSV exportado, a chave de 44 dígitos é formatada como texto para impedir que o Excel a transforme em notação científica (ex.: 3,52E+43).',
           },
           {
-            label: 'Segurança e LGPD empresarial',
-            text: 'Arquivos XML contêm CNPJs, valores comerciais, fornecedores e clientes. Por rodar 100% no navegador, nenhum dado fiscal sai da sua máquina.',
+            label: 'Arquivos fiscais locais (LGPD)',
+            text: 'XMLs contêm CNPJs, valores comerciais, fornecedores e clientes; o processamento permanece no seu dispositivo.',
           },
         ],
       },
@@ -149,7 +159,7 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
         },
       },
       {
-        heading: 'Nova regra do IRRF 2026 (isenção até R$ 5.000)',
+        heading: 'Regra do IRRF 2026 (isenção até R$ 5.000)',
         paragraphs: [
           'Com a regra de redução adicional do IRRF em 2026, trabalhadores com renda mensal tributável de até R$ 5.000,00 ficam totalmente isentos de imposto retido na fonte. Entre R$ 5.000,01 e R$ 7.350,00 aplica-se um redutor linear gradual; acima de R$ 7.350,00 vale a tabela progressiva tradicional (com escolha automática entre deduções legais ou desconto simplificado mensal).',
         ],
@@ -217,9 +227,9 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
   },
 
   'pdf-privado': {
-    title: 'Como juntar e dividir PDFs com segurança e privacidade',
+    title: 'Como juntar e dividir PDFs localmente no navegador',
     intro:
-      'Entenda por que manipular contratos, boletos, holerites e documentos pessoais localmente no navegador evita vazamentos de dados e veja como usar intervalos de páginas com agilidade.',
+      'Manipule contratos, boletos, holerites e documentos pessoais sem enviar arquivos para servidores externos e use intervalos de páginas com agilidade.',
     sections: [
       {
         heading: 'Por que evitar sites que fazem upload dos seus PDFs?',
@@ -387,9 +397,9 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
           headers: ['Período', 'Tributos que saem', 'Tributos que entram'],
           rows: [
             ['2026', 'Nenhum (fase de teste)', 'CBS 0,9% e IBS 0,1% (destaque operacional dispensado)'],
-            ['2027–2028', 'Extinção de PIS/COFINS e redução geral do IPI', 'CBS 10,4% (ref. 10,5% − 0,1 p.p.) + IBS 0,1% + Imposto Seletivo'],
+            ['2027–2028 (a partir de mar/2027)', 'Extinção de PIS/COFINS e redução geral do IPI', 'CBS 10,4% (ref. 10,5% − 0,1 p.p.) + IBS 0,1% + Imposto Seletivo'],
             ['2029–2032', 'Redução escalonada de ICMS e ISS (10% ao ano até 60%)', 'CBS 10,5% + aumento gradual do IBS (10% a 40%)'],
-            ['2033', 'Extinção definitiva dos 60% finais de ICMS e ISS', 'IVA Dual pleno: 100% CBS + 100% IBS (teto de referência 26,5%)'],
+            ['2033 (projeção plena)', 'Extinção definitiva dos 60% finais de ICMS e ISS', 'IVA Dual pleno: 100% CBS + 100% IBS (teto legal de referência 26,5%)'],
           ],
         },
       },

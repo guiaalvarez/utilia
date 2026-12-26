@@ -377,7 +377,7 @@ export function PdfPrivadoPage() {
         category="Dia a Dia & PDF"
         title="PDF Privado —"
         highlight="Juntar, Dividir, Rotacionar e Imagens → PDF"
-        description="Unifique contratos e boletos, extraia ou rotacione páginas e transforme fotos (JPG/PNG) em PDF de forma simples e rápida."
+        description="Junte, divida, rotacione páginas ou converta imagens JPG/PNG em PDF."
       />
 
       {toast && (
@@ -986,11 +986,13 @@ export function PdfPrivadoPage() {
           </div>
         )}
 
-        <AdSlot slotId="utilia-pdf-abaixo-acao" label="Publicidade" format="horizontal" />
         <CalculationFeedbackBar toolName="PDF Privado (Juntar e Dividir)" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['pdf-privado']} />
+      <div className="mx-auto max-w-5xl py-2">
+        <AdSlot slotId="utilia-pdf-abaixo-acao" label="Publicidade" format="horizontal" />
+      </div>
       <RelatedTools currentToolId="pdf-privado" />
       <ToolFaq title="Dúvidas sobre o PDF Privado" items={PDF_FAQ} />
     </div>

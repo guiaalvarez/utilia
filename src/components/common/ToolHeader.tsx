@@ -31,10 +31,10 @@ export function ToolHeader({
       : title;
 
   return (
-    <div className={compact ? 'pt-4 pb-2.5' : 'pt-4 pb-4 sm:pt-5 sm:pb-5'}>
+    <div className={compact ? 'pt-3 pb-2' : 'pt-3 pb-3 sm:pt-4 sm:pb-4'}>
       <nav
         aria-label="Navegação estrutural"
-        className="mb-3 flex min-w-0 items-center gap-1 text-xs text-slate-600 sm:gap-1.5"
+        className="mb-2 flex min-w-0 items-center gap-1 text-xs text-slate-600 sm:gap-1.5"
       >
         <Link
           to="/"

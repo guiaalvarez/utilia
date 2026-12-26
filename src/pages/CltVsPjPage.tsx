@@ -211,7 +211,7 @@ export function CltVsPjPage() {
         category="Trabalhista"
         title="CLT vs PJ &"
         highlight="Salário Líquido 2026"
-        description="Simule propostas de emprego comparando salário líquido real, benefícios, FGTS, 13º, férias, Simples Nacional (Anexo III, V, Fator R) e MEI."
+        description="Compare salário líquido real, benefícios, FGTS, 13º, férias, Simples e MEI."
       />
 
       {/* Seletor de Modo + Toggle IRRF 2026 */}
@@ -345,7 +345,7 @@ export function CltVsPjPage() {
                   <div className="flex flex-col items-stretch gap-2.5 shrink-0">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs">
-                        <span className="text-[11px] font-medium uppercase text-slate-300">
+                        <span className="text-xs font-medium uppercase text-slate-300">
                           Equivalente CLT / mês
                         </span>
                         <p className="mt-1 text-lg font-bold text-white tabular-nums">
@@ -353,7 +353,7 @@ export function CltVsPjPage() {
                         </p>
                       </div>
                       <div className="rounded-xl bg-emerald-500/20 px-4 py-3 border border-emerald-400/30">
-                        <span className="text-[11px] font-medium uppercase text-emerald-200">
+                        <span className="text-xs font-medium uppercase text-emerald-200">
                           Equivalente PJ / mês
                         </span>
                         <p className="mt-1 text-lg font-bold text-emerald-300 tabular-nums">

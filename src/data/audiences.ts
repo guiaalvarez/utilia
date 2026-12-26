@@ -28,7 +28,7 @@ export const AUDIENCE_HUBS: Record<AudienceId, AudienceHubConfig> = {
     highlight: 'Contadores, PJs e Empresas',
     subtitle:
       'Simule a transição da Reforma Tributária 2027, audite lotes de XML de NF-e, organize extratos bancários em Excel e emita recibos ou cobranças com QR Pix.',
-    seoTitle: 'Utilia para Empresas e Contadores — Reforma 2027, XML NF-e e Extratos',
+    seoTitle: 'Utilia para Empresas e Contadores — Reforma Tributária 2027, XML NF-e e Extratos',
     seoDescription:
       'Ferramentas fiscais e financeiras gratuitas para contadores, PJs e MEIs: Simulador Reforma Tributária 2027, Analisador de XML NF-e (.zip), LimpaExtrato e Recibo com QR Pix.',
     toolIds: ['reforma-tributaria', 'xml-nfe-excel', 'limpa-extrato', 'gerador-recibo-pdf', 'clt-vs-pj'],

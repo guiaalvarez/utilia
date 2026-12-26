@@ -298,7 +298,7 @@ export function XmlNfePage() {
         category="Fiscal & Empresas"
         title="Converter XML de NF-e"
         highlight="para Excel em Lote"
-        description="Extraia notas fiscais eletrônicas (NF-e e NFC-e), tributos (ICMS, IPI, PIS, COFINS, CBS e IBS) e todos os itens (NCM e CFOP) em planilhas .xlsx prontas."
+        description="Extraia NF-e/NFC-e, tributos (ICMS, IPI, PIS/COFINS, CBS/IBS) e itens (NCM/CFOP) para .xlsx."
         compact={hasData}
       />
 
@@ -564,15 +564,13 @@ export function XmlNfePage() {
                 <Package className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2.5 text-2xl font-bold text-slate-900">{stats.totalItems}</p>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-slate-500">
                 {stats.includesCancelled
                   ? 'Itens de todas as notas (inclui canceladas)'
                   : 'Itens de notas válidas (NCM/CFOP)'}
               </p>
             </div>
           </div>
-
-          <AdSlot slotId="utilia-nfe-abaixo-resumo" label="Publicidade" format="horizontal" />
 
           {/* Barra de exportação */}
           <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
@@ -1186,17 +1184,16 @@ export function XmlNfePage() {
             </div>
           </div>
         </div>
-      ) : (
-        <div className="py-4">
-          <AdSlot slotId="utilia-nfe-abaixo-resumo" label="Publicidade" format="horizontal" />
-        </div>
-      )}
+      ) : null}
 
       <div className="mx-auto max-w-6xl">
         <CalculationFeedbackBar toolName="Conversor XML NF-e para Excel" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['xml-nfe-excel']} />
+      <div className="mx-auto max-w-6xl py-2">
+        <AdSlot slotId="utilia-nfe-abaixo-resumo" label="Publicidade" format="horizontal" />
+      </div>
       <RelatedTools currentToolId="xml-nfe-excel" />
       <ToolFaq title="Dúvidas sobre XML de NF-e para Excel" items={NFE_FAQ} />
     </div>

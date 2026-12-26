@@ -1,9 +1,11 @@
 import { ArrowLeft, BookOpen, Compass, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { HUB_TOOLS } from '../data/tools';
+import { getToolById, HUB_TOOLS } from '../data/tools';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 export function NotFoundPage() {
+  const reformaTool = getToolById('reforma-tributaria');
+
   usePageMeta({
     title: 'Página não encontrada (404) | Utilia',
     description:
@@ -38,11 +40,11 @@ export function NotFoundPage() {
           Voltar para o início
         </Link>
         <Link
-          to="/ferramentas/reforma-tributaria"
+          to={reformaTool.path}
           className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
         >
           <Scale className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-          Simulador Reforma 2027
+          {reformaTool.name}
         </Link>
         <Link
           to="/guias"

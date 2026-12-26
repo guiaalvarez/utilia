@@ -18,6 +18,10 @@ const REFERENCE_TABLES: ReferenceTable[] = [
     rule: 'Início efetivo em 01/03/2027 (ADIs 8.053/8.071 STF) • CBS ref. 10,5% • Efetiva mar/2027–2028: 10,4% + IBS 0,1% • IBS 2033 editável: 16,0%',
     sources: [
       {
+        label: 'Emenda Constitucional nº 132/2023 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm',
+      },
+      {
         label: 'Cartilhas da Receita Federal — Reforma Tributária',
         url: 'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas',
       },
@@ -44,7 +48,7 @@ const REFERENCE_TABLES: ReferenceTable[] = [
     ],
     lastReview: '24/12/2026',
     details:
-      'Conforme o Comunicado Conjunto RFB/CGIBS (23/12/2026), em cumprimento ao acordo judicial homologado no STF em 21/12/2026 (ADIs 8.053 e 8.071, divulgado pela AGU) e regulamentado pelo Ato Conjunto RFB/CGIBS nº 15/2026, janeiro e fevereiro/2027 mantêm PIS/COFINS, ICMS e ISS sem recolhimento de CBS/IBS; a cobrança efetiva inicia em 01/03/2027 com CBS de 10,4% (referência 10,5% − 0,1 p.p.) + IBS inicial de 0,1%. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano sobre a carga estadual/municipal até 60%/40% e os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT). O simulador pondera o ano de 2027 (2 meses legados + 10 meses CBS/IBS), exibe referência de base líquida "por fora" (Art. 12 §2º LC 214/2025), usa a repartição oficial da LC 123/2006 (incluindo 6ª faixa fora do sublimite) e não inclui Imposto Seletivo (IS).',
+      'Regra vigente (base constitucional e teste 2026): EC nº 132/2023 e LC nº 214/2025 instituem CBS, IBS e IS (alíquotas de teste 2026 dispensadas — Art. 346). Regra transitória (2027–2032): conforme o Comunicado Conjunto RFB/CGIBS (23/12/2026), em cumprimento ao acordo judicial homologado no STF em 21/12/2026 (ADIs 8.053 e 8.071, divulgado pela AGU) e regulamentado pelo Ato Conjunto RFB/CGIBS nº 15/2026, janeiro e fevereiro/2027 mantêm PIS/COFINS, ICMS e ISS sem recolhimento de CBS/IBS; a cobrança efetiva inicia em 01/03/2027 com CBS de 10,4% (referência 10,5% − 0,1 p.p.) + IBS inicial de 0,1%. Entre 2029 e 2032, ICMS/ISS caem 10% ao ano sobre a carga estadual/municipal até 60%/40%. Projeção dependente de regulamentação (2033): os 60% finais migram ao IBS em 2033 (Art. 128 do ADCT), mas as alíquotas definitivas do IBS e os anexos finais do Simples dependem de resoluções futuras do Senado Federal, leis estaduais/municipais e regulamentação complementar do CGSN. O simulador pondera o ano de 2027 (2 meses legados + 10 meses CBS/IBS), exibe referência de base líquida "por fora" (Art. 12 §2º LC 214/2025), usa a repartição oficial da LC 123/2006 (incluindo 6ª faixa fora do sublimite) e não inclui Imposto Seletivo (IS).',
   },
   {
     area: 'INSS Progressivo 2026',

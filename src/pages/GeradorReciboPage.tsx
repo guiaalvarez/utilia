@@ -311,7 +311,7 @@ export function GeradorReciboPage() {
         category="Dia a Dia & PDF"
         title="Gerador de Recibo"
         highlight="em PDF Grátis"
-        description="Crie recibos profissionais de pagamento ou aluguel com valor por extenso automático, QR Code Pix e opção de 2 vias na mesma folha A4."
+        description="Gere recibos com valor por extenso, QR Code Pix e 2 vias em A4."
       />
 
       <div className="mx-auto max-w-6xl space-y-6">
@@ -897,11 +897,13 @@ export function GeradorReciboPage() {
           </div>
         </div>
 
-        <AdSlot slotId="utilia-recibo-abaixo-acao" label="Publicidade" format="horizontal" />
         <CalculationFeedbackBar toolName="Gerador de Recibo em PDF" />
       </div>
 
       <ToolGuide guide={TOOL_GUIDES['gerador-recibo-pdf']} />
+      <div className="mx-auto max-w-5xl py-2">
+        <AdSlot slotId="utilia-recibo-abaixo-acao" label="Publicidade" format="horizontal" />
+      </div>
       <RelatedTools currentToolId="gerador-recibo-pdf" />
       <ToolFaq title="Dúvidas sobre o Gerador de Recibo em PDF" items={RECIBO_FAQ} />
     </div>

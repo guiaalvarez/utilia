@@ -6,9 +6,9 @@ import { usePageMeta } from '../hooks/usePageMeta';
 
 export function SobrePage() {
   usePageMeta({
-    title: `Sobre a ${SITE_NAME} — Ferramentas Financeiras e Documentos 100% no Navegador`,
+    title: `Sobre a ${SITE_NAME} — Finanças, Tributos e Documentos no Navegador`,
     description:
-      'Conheça a Utilia: um hub gratuito e privado de ferramentas para finanças, tributos e documentos no Brasil, executando 100% no seu navegador sem upload para servidores.',
+      'Conheça a Utilia: utilitários brasileiros gratuitos para finanças, tributos e documentos, processados localmente no navegador sem cadastro.',
     canonicalPath: '/sobre',
   });
 
@@ -16,7 +16,7 @@ export function SobrePage() {
     <div className="mx-auto max-w-4xl py-10">
       <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
         <Lock className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-        <span>100% client-side • Privacidade desde a arquitetura</span>
+        <span>Processamento local • Sem cadastro</span>
       </div>
 
       <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
@@ -24,10 +24,9 @@ export function SobrePage() {
       </h1>
       <p className="mt-4 text-base leading-relaxed text-slate-600">
         A <strong>{SITE_NAME}</strong> é uma iniciativa independente brasileira mantida pela{' '}
-        <strong className="font-semibold text-slate-900">{SITE_MAINTAINER}</strong>, criada para
-        oferecer utilitários financeiros, tributários e de documentos rápidos, gratuitos e sem
-        cadastro. Todo o processamento ocorre na memória do seu próprio dispositivo, podendo ser
-        conferido a qualquer momento na aba <em>Network</em> do navegador.
+        <strong className="font-semibold text-slate-900">{SITE_MAINTAINER}</strong>, com utilitários
+        financeiros, tributários e de documentos que rodam diretamente na memória do seu dispositivo.
+        Você pode confirmar isso a qualquer momento na aba <em>Network</em> do navegador.
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -51,10 +50,10 @@ export function SobrePage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <Zap className="h-6 w-6 text-emerald-600" aria-hidden="true" />
-          <h2 className="mt-3 text-sm font-bold text-slate-900">Gratuita e imediata</h2>
+          <h2 className="mt-3 text-sm font-bold text-slate-900">Acesso imediato</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Sem paywall, sem marca d&rsquo;água e sem criar conta. O projeto é sustentado de forma
-            transparente por espaços discretos de publicidade.
+            Sem paywall, sem marca d&rsquo;água e sem criar conta. O projeto é mantido por espaços
+            discretos de publicidade.
           </p>
         </div>
       </div>

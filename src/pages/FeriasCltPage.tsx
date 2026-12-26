@@ -115,7 +115,7 @@ export function FeriasCltPage() {
         category="Trabalhista"
         title="Calculadora de"
         highlight="Férias CLT 2026"
-        description="Simule o valor líquido das suas férias com 1/3 constitucional, venda de 10 dias (abono pecuniário), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026."
+        description="Simule férias líquidas com 1/3, abono pecuniário (10 dias), 13º, INSS e IRRF."
       />
 
       <div className="mx-auto max-w-5xl space-y-6">
@@ -313,14 +313,14 @@ export function FeriasCltPage() {
                 <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
                   {formatBRL(result.netTotal)}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-300">
                   Bruto total {formatBRL(result.totalGross)} − Descontos{' '}
                   {formatBRL(result.totalDiscounts)}
                 </p>
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-300">
                   Pagamento até 2 dias antes do início das férias
                 </span>
                 <button
@@ -526,7 +526,7 @@ export function FeriasCltPage() {
           {schedule && (
             <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   1. Período Aquisitivo (12 meses)
                 </span>
                 <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
@@ -540,7 +540,7 @@ export function FeriasCltPage() {
               </div>
 
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                   2. Período Concessivo (Limite CLT)
                 </span>
                 <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
@@ -558,7 +558,7 @@ export function FeriasCltPage() {
                     : 'border-slate-200 bg-white'
                 }`}
               >
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   3. Prazo de Pagamento (Art. 145)
                 </span>
                 {schedule.paymentDeadline ? (

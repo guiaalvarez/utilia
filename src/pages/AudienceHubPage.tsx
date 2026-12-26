@@ -116,7 +116,7 @@ export function AudienceHubPage({ audienceId }: AudienceHubPageProps) {
             to="/#ferramentas"
             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
           >
-            Ver todas as ferramentas (10)
+            Ver todas as ferramentas ({HUB_TOOLS.length})
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>

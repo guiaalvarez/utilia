@@ -223,7 +223,7 @@ export function JurosCompostosPage() {
         category="Dia a Dia & PDF"
         title="Simulador de"
         highlight="Juros Compostos"
-        description="Projete o crescimento do seu patrimônio com aportes mensais, taxa equivalente composta (anual ou mensal), gráfico de evolução e estimativa de renda passiva."
+        description="Projete aportes mensais, juros compostos, evolução patrimonial e renda passiva."
       />
 
       <div className="mx-auto max-w-5xl space-y-6">
@@ -457,7 +457,7 @@ export function JurosCompostosPage() {
 
                 {applyInflation && (
                   <div className="pl-6">
-                    <label htmlFor="juros-inflation" className="block text-[11px] font-semibold text-slate-700">
+                    <label htmlFor="juros-inflation" className="block text-xs font-semibold text-slate-700">
                       Inflação anual estimada (IPCA % a.a.)
                     </label>
                     <input
@@ -612,30 +612,30 @@ export function JurosCompostosPage() {
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="min-w-0 rounded-xl bg-white/10 p-3.5">
-                  <span className="text-[11px] uppercase text-slate-300">Total Investido</span>
+                  <span className="text-xs uppercase text-slate-300">Total Investido</span>
                   <p className="mt-1 break-words text-base font-bold text-white tabular-nums">
                     {formatBRL(result.totalInvested)}
                   </p>
                 </div>
                 <div className="min-w-0 rounded-xl border border-emerald-400/30 bg-emerald-500/20 p-3.5">
-                  <span className="text-[11px] uppercase text-emerald-200">
+                  <span className="text-xs uppercase text-emerald-200">
                     {applyIr ? 'Juros Líquidos' : 'Total em Juros'}
                   </span>
                   <p className="mt-1 break-words text-base font-bold text-emerald-300 tabular-nums">
                     +{formatBRL(applyIr ? result.netTotalInterest : result.totalInterest)}
                   </p>
-                  <span className="text-[10px] text-emerald-100/80">
+                  <span className="text-xs text-emerald-100/90">
                     {applyIr
                       ? `${formatPercentBR(result.netInterestSharePercent, 1)} do total líquido`
                       : `${formatPercentBR(result.interestSharePercent, 1)} do total bruto`}
                   </span>
                 </div>
                 <div className="min-w-0 rounded-xl bg-white/10 p-3.5">
-                  <span className="text-[11px] uppercase text-slate-300">Renda Mensal Est.</span>
+                  <span className="text-xs uppercase text-slate-300">Renda Mensal Est.</span>
                   <p className="mt-1 break-words text-base font-bold text-white tabular-nums">
                     {formatBRL(result.estimatedMonthlyPassiveIncome)}
                   </p>
-                  <span className="text-[10px] text-slate-300">mantendo a mesma taxa</span>
+                  <span className="text-xs text-slate-300">mantendo a mesma taxa</span>
                 </div>
               </div>
                 </>

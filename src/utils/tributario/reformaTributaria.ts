@@ -92,9 +92,17 @@ export interface LegalReferenceEntry {
 
 export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
   {
+    norm: 'Emenda Constitucional nº 132/2023',
+    device: 'ADCT Arts. 124 a 133; CF/88 Arts. 156-A e 195, V',
+    effectivePeriod: 'Regra vigente (base constitucional da transição 2026–2032 e sistema pleno 2033)',
+    summary:
+      'Institui a Reforma Tributária sobre o consumo (CBS federal, IBS estadual/municipal e Imposto Seletivo), cria a transição escalonada de 2026 a 2032 e determina a extinção definitiva de ICMS e ISS a partir de 2033 (Art. 128 do ADCT).',
+    url: 'https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm',
+  },
+  {
     norm: 'Lei Complementar nº 123/2006',
     device: 'Art. 3º, II, §§ 2º, 9º, 9º-A, 10, 11 e 12; Art. 30, IV; Art. 31, IV',
-    effectivePeriod: 'Vigente (2026 e períodos subsequentes)',
+    effectivePeriod: 'Regra vigente (2026 e períodos subsequentes)',
     summary:
       'Limite geral de R$ 4.800.000,00 (ou R$ 400.000,00 × meses no ano de início de atividade). Empresa já ativa: excesso ≤ 20% (até R$ 5,76M) exclui em 1º/jan do ano seguinte; excesso > 20% exclui no mês subsequente ao excesso (nunca no próprio mês). Início de atividade: excesso ≤ 20% exclui no ano seguinte; excesso > 20% retroage ao início das atividades. RBAA acima do limite no ano anterior impede permanência no ano corrente.',
     url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
@@ -102,7 +110,7 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
   {
     norm: 'Lei Complementar nº 123/2006',
     device: 'Art. 13-A, Art. 19 e Art. 20, §§ 1º, 1º-A e 1º-B',
-    effectivePeriod: 'Vigente (2026–2028; transição IBS 2029–2033)',
+    effectivePeriod: 'Regra vigente (2026–2028; transição IBS 2029–2033)',
     summary:
       'Sublimite de R$ 3.600.000,00 (ou R$ 300.000,00 × meses no ano de início de atividade) para recolhimento de ICMS e ISS no DAS. Empresa já ativa: excesso ≤ 20% (até R$ 4,32M) produz efeitos em 1º/jan do ano seguinte; excesso > 20% produz efeitos no mês subsequente. Início de atividade: excesso > 20% retroage ao início das atividades.',
     url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
@@ -110,7 +118,7 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
   {
     norm: 'Lei Complementar nº 123/2006',
     device: 'Art. 18, §§ 1º, 2º, 5º-G e 16-A; Anexos I, III e V',
-    effectivePeriod: 'Redação vigente em 2026 e alterações para 2027+ (LC 214/2025 e LC 227/2026)',
+    effectivePeriod: 'Regra vigente em 2026 e alterações transitórias para 2027+ (LC 214/2025 e LC 227/2026)',
     summary:
       'Alíquota efetiva apurada pela RBT12 (proporcionalizada nos primeiros 12 meses de atividade — §2º), teto legal de 5% para o ISS dentro do DAS em 2026–2028 (§5º-G) e acréscimo de 20% sobre a parcela excedente a R$ 4,8M enquanto durar a permanência residual no ano (§16-A).',
     url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
@@ -118,7 +126,7 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
   {
     norm: 'Resolução CGSN nº 140/2018 (alterada pelas Res. CGSN nº 190, 196 e 199/2026)',
     device: 'Arts. 3º, 12, 21, 24, 45-B, 81, 144-H e 144-I',
-    effectivePeriod: 'Vigência consolidada 2026 e adequações a partir de 01/01/2027',
+    effectivePeriod: 'Regra vigente 2026 e adequações transitórias a partir de 01/01/2027',
     summary:
       'Regulamenta a proporcionalização de início de atividade (Art. 3º, Art. 12 §2º, Art. 21, Art. 81), a permanência de ICMS/ISS no DAS pelo teto da 5ª faixa na 6ª faixa quando o sublimite não produz efeitos no período (Art. 24) e a nova janela da RBT12 a partir de 2027 (12 meses anteriores ao mês anterior ao PA — defasagem de 1 mês).',
     limitations:
@@ -126,19 +134,43 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
     url: 'https://www8.receita.fazenda.gov.br/SimplesNacional/Documentos/Pagina.aspx?id=3',
   },
   {
-    norm: 'Lei Complementar nº 214/2025 e Lei Complementar nº 227/2026',
-    device: 'Art. 41 (Simples Híbrido) e alterações na LC nº 123/2006 (Anexos 2027–2033)',
-    effectivePeriod: 'Transição 2027–2032 e Sistema Pleno a partir de 2033',
+    norm: 'Lei Complementar nº 214/2025',
+    device: 'Art. 12 §2º (base por fora), Art. 14 (trava 26,5%), Art. 41 (Simples Híbrido) e Art. 346 (teste 2026)',
+    effectivePeriod: 'Regra vigente/transitória (2026–2032) e projeção dependente de regulamentação (2033)',
     summary:
-      'Faculta o recolhimento de CBS e IBS no regime regular (por fora do DAS) com transferência integral de créditos ao cliente B2B; substitui PIS/COFINS por CBS + fração inicial de IBS na repartição interna do DAS em 2027–2028 e ajusta a 6ª faixa (Anexo I: 18,90%; Anexo III: 32,90%; Anexo V: 30,40%).',
+      'Regulamenta CBS, IBS e IS; faculta o recolhimento de CBS e IBS no regime regular (por fora do DAS) com transferência integral de créditos ao cliente B2B; e define o modelo de transição 2026–2032.',
     limitations:
       'Para 2033 (extinção definitiva de ICMS/ISS — Art. 128 ADCT), as alíquotas definitivas do IBS e a consolidação final dos anexos do Simples dependem de resoluções futuras do Senado Federal, leis estaduais/municipais e regulamentação complementar do CGSN.',
     url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
   },
   {
+    norm: 'Lei Complementar nº 227/2026 (CGIBS e alterações na LC nº 123/2006)',
+    device: 'Instituição do CGIBS e atualização dos Anexos do Simples Nacional 2027–2033',
+    effectivePeriod: 'Regra transitória (2027–2028) e projeção dependente de regulamentação (2033)',
+    summary:
+      'Institui o Comitê Gestor do IBS (CGIBS) e ajusta a 6ª faixa do Simples Nacional para 2027–2028 (Anexo I: 18,90%; Anexo III: 32,90%; Anexo V: 30,40%), substituindo PIS/COFINS por CBS + fração inicial de IBS na repartição interna do DAS.',
+    url: 'https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm',
+  },
+  {
+    norm: 'Comunicado Conjunto RFB e CGIBS (23/12/2026) — Adiamento p/ 01/03/2027',
+    device: 'Ato Conjunto RFB/CGIBS nº 15/2026 (operacionalização)',
+    effectivePeriod: 'Regra transitória (jan–fev/2027 legados; CBS/IBS efetivos em 01/03/2027)',
+    summary:
+      'Estabelece que janeiro e fevereiro/2027 permanecem nas regras legadas (PIS/COFINS, ICMS e ISS) sem cobrança efetiva de CBS/IBS; o início efetivo ocorre em 01/03/2027.',
+    url: 'https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria',
+  },
+  {
+    norm: 'Acordo STF — ADIs 8.053 e 8.071 (Nota Oficial AGU)',
+    device: 'Decisão homologatória de 21/12/2026 (Min. Dias Toffoli)',
+    effectivePeriod: 'Regra transitória (efeitos imediatos na virada de 2027)',
+    summary:
+      'Homologa o acordo judicial que adia o início efetivo da cobrança de CBS e IBS para 01/03/2027, fundamentando a ponderação de 2027 (2 meses legados + 10 meses CBS/IBS).',
+    url: 'https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1',
+  },
+  {
     norm: 'Resoluções CGSN nº 196/2026 (DOU 24/11/2026) e nº 199/2026 (DOU Extra 22/12/2026)',
     device: 'Tabelas de partilha 2027–2028, cronograma de redução do teto de ISS (2029–2033) e regras transitórias',
-    effectivePeriod: 'Efeitos a partir de 01/01/2027 (autenticação gov.br em 05/04/2027)',
+    effectivePeriod: 'Regra transitória (efeitos a partir de 01/01/2027)',
     summary:
       'Reestruturam os percentuais internos de CBS, IBS, ICMS e ISS no DAS para 2027–2028 (Anexo I: CBS 15,33% + IBS 0,17%; Anexo III: CBS 15,43%–16,91% + IBS 0,17%–0,19%; Anexo V: CBS 16,96%–18,94% + IBS 0,19%–0,21%) e definem a redução escalonada do teto de ISS no Anexo V de 2029 (4,5%) até 2032 (3,0%) e substituição integral pelo IBS em 2033.',
     url: 'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas',
@@ -729,13 +761,27 @@ export function calculateReformaTransition(input: ReformaTransitionInput): Refor
   );
   const tax2033PorForaMonthly = sumCurrency(porForaCbs2033, porForaIbs2033);
 
-  const fullDebit2027 = mulCurrency(ivaBaseRevenue, cbs2027Eff + ibs2027Eff);
-  const fullCredit2027 = mulCurrency(purchases, cbs2027CreditRate + ibs2027CreditRate);
-  const creditUsable2027 = roundCurrency(Math.min(fullDebit2027, fullCredit2027));
+  // Créditos potenciais e aproveitáveis apurados separadamente por tributo (CBS federal × IBS subnacional),
+  // garantindo reconciliação exata ao centavo com `timeline` (sem compensação cruzada CBS <-> IBS).
+  const cbsDebit2027 = mulCurrency(ivaBaseRevenue, cbs2027Eff);
+  const cbsCredit2027 = mulCurrency(purchases, cbs2027CreditRate);
+  const ibsDebit2027 = mulCurrency(ivaBaseRevenue, ibs2027Eff);
+  const ibsCredit2027 = mulCurrency(purchases, ibs2027CreditRate);
+  const fullCredit2027 = sumCurrency(cbsCredit2027, ibsCredit2027);
+  const creditUsable2027 = sumCurrency(
+    Math.min(cbsDebit2027, cbsCredit2027),
+    Math.min(ibsDebit2027, ibsCredit2027),
+  );
 
-  const fullDebit2033 = mulCurrency(ivaBaseRevenue, cbs2033Eff + ibs2033Eff);
-  const fullCredit2033 = mulCurrency(purchases, cbs2033CreditRate + ibs2033CreditRate);
-  const creditUsable2033 = roundCurrency(Math.min(fullDebit2033, fullCredit2033));
+  const cbsDebit2033 = mulCurrency(ivaBaseRevenue, cbs2033Eff);
+  const cbsCredit2033 = mulCurrency(purchases, cbs2033CreditRate);
+  const ibsDebit2033 = mulCurrency(ivaBaseRevenue, ibs2033Eff);
+  const ibsCredit2033 = mulCurrency(purchases, ibs2033CreditRate);
+  const fullCredit2033 = sumCurrency(cbsCredit2033, ibsCredit2033);
+  const creditUsable2033 = sumCurrency(
+    Math.min(cbsDebit2033, cbsCredit2033),
+    Math.min(ibsDebit2033, ibsCredit2033),
+  );
 
   const rateClassification: ReformaRateClassification = {
     legalTest2026: '0,9% CBS + 0,1% IBS (alíquotas legais de teste dispensadas — Art. 346 LC nº 214/2025)',

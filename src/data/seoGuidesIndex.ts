@@ -99,7 +99,7 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
     publishedAt: '2026-12-02',
     updatedAt: '2026-12-21',
     summary:
-      'Entenda o que há dentro de um arquivo OFX bancário, por que o Excel direto quebra datas e acentos e como visualizá-lo com segurança localmente no navegador.',
+      'Entenda o que há dentro de um arquivo OFX bancário, por que o Excel direto quebra datas e acentos e como abrir e converter para .xlsx no navegador.',
     searchKeywords: ['abrir ofx', 'o que e ofx', 'google sheets', 'extrato bancario'],
   },
   {
@@ -111,7 +111,7 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
     publishedAt: '2026-12-05',
     updatedAt: '2026-12-24',
     summary:
-      'Converta até 200 XMLs ou lotes .zip de NF-e/NFC-e em planilha Excel de 6 abas com CBS/IBS (NT 2025.002), resumo por fornecedor, CFOP e auditoria fiscal.',
+      'Arraste até 200 XMLs de NF-e/NFC-e ou lotes .zip para gerar planilha Excel com 6 abas: tributos legados, CBS/IBS (NT 2025.002), resumo por fornecedor, CFOP e auditoria.',
     searchKeywords: ['xml', 'nfe', 'nf-e', 'nfce', 'zip', 'sefaz', 'excel', 'cbs', 'ibs', 'auditoria'],
   },
   {

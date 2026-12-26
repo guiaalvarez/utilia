@@ -52,6 +52,15 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
 
   const groupedTools = useMemo(() => getToolsGroupedByCategory(), []);
   const reformaTool = useMemo(() => getToolById('reforma-tributaria'), []);
+  const footerFeaturedTools = useMemo(
+    () => [
+      reformaTool,
+      getToolById('clt-vs-pj'),
+      getToolById('limpa-extrato'),
+      getToolById('pdf-privado'),
+    ],
+    [reformaTool],
+  );
   const activeTool = useMemo(
     () => HUB_TOOLS.find((t) => t.path === location.pathname),
     [location.pathname],
@@ -281,8 +290,8 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                 aria-haspopup="true"
                 title={
                   activeTool
-                    ? `Ferramenta ativa: ${activeTool.name} — abrir todas as 10 ferramentas`
-                    : 'Abrir todas as 10 ferramentas por categoria'
+                    ? `Ferramenta ativa: ${activeTool.name} — abrir todas as ${HUB_TOOLS.length} ferramentas`
+                    : `Abrir todas as ${HUB_TOOLS.length} ferramentas por categoria`
                 }
                 className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                   activeTool || activeHub || megaOpen
@@ -308,9 +317,9 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                 <div
                   role="region"
                   aria-label="Catálogo completo de ferramentas"
-                  className="absolute left-0 mt-2 w-[680px] -translate-x-12 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl xl:w-[740px] xl:-translate-x-8"
+                  className="absolute left-0 mt-2 w-[700px] -translate-x-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl xl:w-[780px] xl:-translate-x-8"
                 >
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+                  <div className="grid grid-cols-3 gap-x-5 gap-y-4">
                     {groupedTools.map((group) => (
                       <div key={group.category}>
                         <p className="mb-2 px-2 text-xs font-bold uppercase tracking-wider text-slate-600">
@@ -783,26 +792,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
 
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Ferramentas
-                </h3>
-                <ul className="mt-3 space-y-2 text-xs text-slate-600">
-                  {HUB_TOOLS.map((t) => (
-                    <li key={t.id}>
-                      <Link
-                        to={t.path}
-                        aria-current={location.pathname === t.path ? 'page' : undefined}
-                        className={footerLinkClass(t.path)}
-                      >
-                        {t.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Por Perfil &amp; Guias
+                  Por Perfil
                 </h3>
                 <ul className="mt-3 space-y-2 text-xs text-slate-600">
                   {AUDIENCE_HUB_LIST.map((hub) => (
@@ -812,7 +802,34 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                         aria-current={location.pathname === hub.path ? 'page' : undefined}
                         className={footerLinkClass(hub.path)}
                       >
-                        {hub.title} {hub.highlight}
+                        {hub.badge}
+                      </Link>
+                    </li>
+                  ))}
+                  <li>
+                    <Link
+                      to="/#ferramentas"
+                      className="transition-colors hover:text-emerald-700 hover:underline"
+                    >
+                      Todas as ferramentas ({HUB_TOOLS.length})
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  Destaques &amp; Guias
+                </h3>
+                <ul className="mt-3 space-y-2 text-xs text-slate-600">
+                  {footerFeaturedTools.map((t) => (
+                    <li key={t.id}>
+                      <Link
+                        to={t.path}
+                        aria-current={location.pathname === t.path ? 'page' : undefined}
+                        className={footerLinkClass(t.path)}
+                      >
+                        {t.shortName}
                       </Link>
                     </li>
                   ))}

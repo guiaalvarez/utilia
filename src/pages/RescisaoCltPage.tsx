@@ -250,7 +250,7 @@ export function RescisaoCltPage() {
         category="Trabalhista"
         title="Calculadora de"
         highlight="Rescisão CLT"
-        description="Simule todas as verbas rescisórias (saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF, multa do FGTS e seguro-desemprego)."
+        description="Simule aviso prévio, 13º, férias + 1/3, INSS, IRRF, multa do FGTS e seguro-desemprego."
       />
 
       <div className="mx-auto max-w-5xl space-y-6">
@@ -665,7 +665,7 @@ export function RescisaoCltPage() {
                   <p className="mt-1 text-2xl font-bold text-white tabular-nums">
                     {formatBRL(result.totalWithFgts)}
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-300">
+                  <p className="mt-1 text-xs text-slate-300">
                     {result.fgtsWithdrawable > 0
                       ? `Inclui ${formatBRL(result.fgtsWithdrawable)} de FGTS${
                           result.fgtsPenaltyRate > 0
@@ -678,7 +678,7 @@ export function RescisaoCltPage() {
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-300">
                   Tabelas INSS, IRRF e Seguro-Desemprego 2026
                 </span>
                 <button
@@ -923,7 +923,7 @@ export function RescisaoCltPage() {
                               {item.label} ({item.dateBR})
                             </span>
                             {isCurrent && (
-                              <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-xs font-semibold text-white">
                                 Data atual
                               </span>
                             )}

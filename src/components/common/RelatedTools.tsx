@@ -47,14 +47,10 @@ interface RelatedToolsProps {
 }
 
 export function RelatedTools({ currentToolId }: RelatedToolsProps) {
-  const others = getRelatedToolsFor(currentToolId);
+  const others = getRelatedToolsFor(currentToolId).slice(0, 3);
   const matchingGuides = getRelatedGuideIndexForTool(currentToolId, 3);
   const guideGridCols =
-    matchingGuides.length === 1
-      ? 'md:grid-cols-1'
-      : matchingGuides.length === 2
-        ? 'md:grid-cols-2'
-        : 'md:grid-cols-3';
+    matchingGuides.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3';
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -80,7 +76,7 @@ export function RelatedTools({ currentToolId }: RelatedToolsProps) {
                 className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-emerald-300 hover:shadow-sm"
               >
                 <div>
-                  <span className="text-[11px] font-semibold text-emerald-700">
+                  <span className="text-xs font-semibold text-emerald-700">
                     {guide.category} • {guide.readingMinutes} min
                   </span>
                   <h3 className="mt-1 text-sm font-bold leading-snug text-slate-900 group-hover:text-emerald-700">
@@ -124,7 +120,7 @@ export function RelatedTools({ currentToolId }: RelatedToolsProps) {
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-colors group-hover:bg-emerald-50 group-hover:text-emerald-600">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
                       {tool.category}
                     </span>
                   </div>

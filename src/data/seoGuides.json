@@ -562,7 +562,7 @@
     {
       "slug": "como-converter-ofx-para-excel",
       "title": "Como converter arquivo OFX para Excel (.xlsx) sem erros de acento, data ou sinal",
-      "seoTitle": "Como converter OFX para Excel (.xlsx) Grátis e Sem Upload | Utilia",
+      "seoTitle": "Como converter OFX e OFC para Excel (.xlsx) | Utilia",
       "seoDescription": "Passo a passo com exemplo real de entrada OFX → saída Excel para converter extratos de Itaú, Bradesco, BB, Santander, Nubank e Caixa com acentos corretos.",
       "category": "Extratos OFX & CSV",
       "toolId": "limpa-extrato",
@@ -721,7 +721,7 @@
         },
         {
           "question": "O arquivo do Nubank é enviado para algum servidor durante a conversão?",
-          "answer": "Não. A leitura do arquivo e a geração da planilha `.xlsx` acontecem integralmente na memória do seu navegador."
+          "answer": "Não. A leitura do arquivo e a geração da planilha `.xlsx` acontecem localmente no seu dispositivo."
         }
       ],
       "sources": [
@@ -837,7 +837,7 @@
       "publishedAt": "2026-12-05",
       "updatedAt": "2026-12-24",
       "revisionNote": "Incluído exemplo numérico conferido com as 2 NF-e demonstrativas do parser (com CBS/IBS da NT 2025.002 e 1 nota cancelada cStat 101).",
-      "summary": "Em vez de abrir nota por nota ou depender de macros frágeis, você pode arrastar até **200 arquivos XML** de NF-e/NFC-e (ou o lote `.zip` baixado da SEFAZ/ERP) no [XML de NF-e para Excel](/ferramentas/xml-nfe-excel) e gerar uma planilha `.xlsx` com **6 abas**, incluindo tributos legados, **CBS/IBS** ([NT 2025.002 — Portal Nacional NF-e](https://www.nfe.fazenda.gov.br/portal/principal.aspx)) e auditoria automática de notas canceladas ou divergentes.",
+      "summary": "Arraste até **200 arquivos XML** de NF-e/NFC-e (ou o lote `.zip` da SEFAZ/ERP) no [XML de NF-e para Excel](/ferramentas/xml-nfe-excel) para gerar uma planilha `.xlsx` com **6 abas**: tributos legados, **CBS/IBS** ([NT 2025.002 — Portal Nacional NF-e](https://www.nfe.fazenda.gov.br/portal/principal.aspx)), agrupamentos por fornecedor/CFOP e auditoria automática de notas canceladas ou divergentes.",
       "sections": [
         {
           "heading": "Exemplo conferido de lote XML → planilha Excel (com auditoria e CBS/IBS)",
@@ -919,7 +919,7 @@
         },
         {
           "question": "Os XMLs fiscais da minha empresa são enviados para algum servidor?",
-          "answer": "Não. A descompactação do `.zip`, a auditoria e a criação do Excel acontecem 100% no navegador do usuário."
+          "answer": "Não. A descompactação do `.zip`, a auditoria e a criação do Excel acontecem localmente no seu navegador."
         }
       ],
       "sources": [
@@ -1165,7 +1165,7 @@
       "toolId": "reforma-tributaria",
       "ctaLabel": "Simular impacto da Reforma Tributária na minha empresa",
       "ctaClosingTitle": "Projete os números reais do seu CNPJ de 2026 a 2033",
-      "ctaClosingDescription": "Escolha seu CNAE, regime atual e volume de compras com crédito no Simulador Reforma Tributária 2027, compare o Simples Híbrido e exporte o comparativo em Excel ou PDF.",
+      "ctaClosingDescription": "Escolha seu CNAE, regime atual e volume de compras com crédito no Simulador da Reforma Tributária, compare o Simples Híbrido e exporte o comparativo em Excel ou PDF.",
       "faqTitle": "Dúvidas sobre a Reforma Tributária 2027 (CBS, IBS e Simples)",
       "faqSubtitle": "Alíquota de referência vs. efetiva, início em março/2027, trava de 26,5%, Simples Híbrido e MEI.",
       "author": "Utilia",
@@ -1390,7 +1390,7 @@
       ],
       "faq": [
         {
-          "question": "Por que na faixa de R$ 5.000 CLT o múltiplo PJ subiu para 1,70x–1,87x em 2026?",
+          "question": "Por que na faixa de R$ 5.000 CLT o múltiplo PJ subiu para 1,71x–1,88x em 2026?",
           "answer": "Por dois fatores combinados: primeiro, o redutor adicional da [Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm) zerou o IRRF de R$ 312,89 sobre o salário bruto de R$ 5.000, aumentando o líquido CLT para R$ 4.498,49; segundo, custos fixos do PJ (R$ 250 de contabilidade + R$ 500 de plano de saúde nos 12 meses) pesam proporcionalmente mais em faturamentos menores."
         },
         {
