@@ -58,7 +58,7 @@ export function RelatedTools({ currentToolId }: RelatedToolsProps) {
 
   return (
     <div className="mx-auto max-w-6xl">
-      {matchingGuides.length > 0 && (
+      {matchingGuides.length >= 2 && (
         <section aria-label="Guias sobre este tema" className="pt-8 pb-2">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-base font-bold text-slate-900">

@@ -374,7 +374,7 @@ export function PdfPrivadoPage() {
   return (
     <div>
       <ToolHeader
-        category="Documentos PDF"
+        category="Dia a Dia & PDF"
         title="PDF Privado —"
         highlight="Juntar, Dividir, Rotacionar e Imagens → PDF"
         description="Unifique contratos e boletos, extraia ou rotacione páginas e transforme fotos (JPG/PNG) em PDF de forma simples e rápida."

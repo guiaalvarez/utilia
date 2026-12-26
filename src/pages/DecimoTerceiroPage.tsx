@@ -90,7 +90,7 @@ export function DecimoTerceiroPage() {
   return (
     <div>
       <ToolHeader
-        category="Trabalhista & Renda"
+        category="Trabalhista"
         title="Calculadora de"
         highlight="13º Salário 2026"
         description="Descubra o valor exato da 1ª parcela (sem descontos) e da 2ª parcela (com INSS e IRRF 2026) do seu décimo terceiro integral ou proporcional."

@@ -112,7 +112,7 @@ export function FeriasCltPage() {
   return (
     <div>
       <ToolHeader
-        category="Trabalhista & Renda"
+        category="Trabalhista"
         title="Calculadora de"
         highlight="Férias CLT 2026"
         description="Simule o valor líquido das suas férias com 1/3 constitucional, venda de 10 dias (abono pecuniário), adiantamento da 1ª parcela do 13º, INSS e IRRF 2026."

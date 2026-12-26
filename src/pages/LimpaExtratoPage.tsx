@@ -366,7 +366,7 @@ export function LimpaExtratoPage() {
       )}
 
       <ToolHeader
-        category="Planilhas & Notas"
+        category="Fiscal & Empresas"
         title="LimpaExtrato —"
         highlight="OFX, OFC e CSV"
         description="Converta e limpe extratos bancários OFX, OFC e CSV em planilhas Excel (.xlsx) e CSV BR padronizadas e categorizadas."

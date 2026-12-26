@@ -220,7 +220,7 @@ export function JurosCompostosPage() {
   return (
     <div>
       <ToolHeader
-        category="Trabalhista & Renda"
+        category="Dia a Dia & PDF"
         title="Simulador de"
         highlight="Juros Compostos"
         description="Projete o crescimento do seu patrimônio com aportes mensais, taxa equivalente composta (anual ou mensal), gráfico de evolução e estimativa de renda passiva."

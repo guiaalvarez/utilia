@@ -308,7 +308,7 @@ export function GeradorReciboPage() {
       )}
 
       <ToolHeader
-        category="Documentos PDF"
+        category="Dia a Dia & PDF"
         title="Gerador de Recibo"
         highlight="em PDF Grátis"
         description="Crie recibos profissionais de pagamento ou aluguel com valor por extenso automático, QR Code Pix e opção de 2 vias na mesma folha A4."

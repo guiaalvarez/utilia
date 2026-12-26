@@ -261,7 +261,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
               <span className="text-lg font-bold tracking-tight text-slate-900 leading-none">
                 Utilia
               </span>
-              <span className="mt-0.5 text-[11px] font-medium text-slate-500">
+              <span className="mt-0.5 text-xs font-medium text-slate-600">
                 Finanças, Tributos &amp; Documentos
               </span>
             </div>
@@ -292,11 +292,9 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
               >
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
                 <span>
-                  {activeTool
-                    ? `Ferramentas • ${activeTool.name}`
-                    : activeHub
-                      ? `Ferramentas • ${activeHub.id === 'empresas' ? 'Empresas' : activeHub.id === 'trabalhadores' ? 'Trabalhadores' : 'Dia a Dia'}`
-                      : 'Ferramentas (10)'}
+                  {activeHub
+                    ? `Ferramentas • ${activeHub.id === 'empresas' ? 'Empresas' : activeHub.id === 'trabalhadores' ? 'Trabalhadores' : 'Dia a Dia'}`
+                    : 'Ferramentas'}
                 </span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 shrink-0 transition-transform ${
@@ -315,7 +313,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                   <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                     {groupedTools.map((group) => (
                       <div key={group.category}>
-                        <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <p className="mb-2 px-2 text-xs font-bold uppercase tracking-wider text-slate-600">
                           {group.category}
                         </p>
                         <ul className="space-y-1">
@@ -354,7 +352,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                                     >
                                       {tool.name}
                                     </span>
-                                    <span className="block text-[11px] leading-snug text-slate-600">
+                                    <span className="block text-xs leading-snug text-slate-600">
                                       {tool.tagline}
                                     </span>
                                   </div>
@@ -407,7 +405,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
               )}
             </div>
 
-            {/* Atalho direto 1: Simulador Reforma Tributária 2027 (nome canônico da fonte única) */}
+            {/* Atalho direto 1: Simulador Reforma Tributária 2027 */}
             <Link
               to={reformaTool.path}
               aria-current={location.pathname === reformaTool.path ? 'page' : undefined}
@@ -417,7 +415,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              {reformaTool.name}
+              {reformaTool.shortName}
             </Link>
 
             {/* Atalho direto 2: Guias Práticos */}

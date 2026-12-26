@@ -202,7 +202,7 @@ export const TOOL_GUIDE_JOURNEYS: Record<ToolId, string[]> = {
   ],
   'juros-compostos': [],
   'pdf-privado': [],
-  'gerador-recibo-pdf': ['clt-ou-pj-quanto-pedir-para-compensar'],
+  'gerador-recibo-pdf': [],
 };
 
 export function getRelatedGuideIndexForTool(

@@ -247,7 +247,7 @@ export function RescisaoCltPage() {
   return (
     <div>
       <ToolHeader
-        category="Trabalhista & Renda"
+        category="Trabalhista"
         title="Calculadora de"
         highlight="Rescisão CLT"
         description="Simule todas as verbas rescisórias (saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF, multa do FGTS e seguro-desemprego)."

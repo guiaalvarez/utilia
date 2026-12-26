@@ -140,7 +140,7 @@ const PROFILE_PRESETS: ProfilePreset[] = [
   {
     id: 'profissao-reg',
     label: 'Profissão Regulamentada (–30%)',
-    tag: 'Contadores, Advogados...',
+    tag: 'Profissões liberais',
     mode: 'transicao',
     revenue: '35000,00',
     purchases: '6000,00',
@@ -662,53 +662,37 @@ export function ReformaTributariaPage() {
   return (
     <div>
       <ToolHeader
-        category="Reforma 2027"
+        category="Fiscal & Empresas"
         title="Simulador da"
         highlight="Reforma Tributária 2027"
-        description="Projete a virada de 2027 (CBS de referência 10,5%, efetiva 10,4% em 2027–2028 + IBS inicial 0,1%) até 2033, decomponha cada tributo e compare o Simples Nacional Por Dentro × Híbrido."
+        description="Simule CBS e IBS de 2027 a 2033 (projeção sujeita a regulamentação) e compare o Simples Híbrido."
       />
 
-      {/* Sumário discreto com âncoras copiáveis */}
-      <div className="mx-auto mb-5 max-w-5xl">
-        <PageToc
-          items={[
-            { id: 'simulador', label: 'Simulador' },
-            { id: 'comparativo-multicliente', label: 'Comparativo multicliente' },
-            { id: 'faq', label: 'Perguntas frequentes' },
-          ]}
-        />
-      </div>
-
-      {/* Presets rápidos por perfil */}
+      {/* Presets compactos por perfil (1 linha em desktop para manter o resultado acima da dobra) */}
       <div
         id="simulador"
-        className="mx-auto mb-5 max-w-5xl scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+        className="mx-auto mb-3 max-w-5xl scroll-mt-32 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs"
       >
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+        <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-600">
             <Sparkles className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            Comece por um perfil pronto (1 clique)
+            Perfis:
           </span>
-          <span className="text-xs text-slate-600">
-            Preenche automaticamente regime, faturamento, créditos e enquadramento
-          </span>
-        </div>
-        <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {PROFILE_PRESETS.map((preset) => {
             const active = activePresetId === preset.id;
             return (
               <button
                 key={preset.id}
                 type="button"
+                title={preset.tag}
                 onClick={() => applyPreset(preset)}
-                className={`shrink-0 cursor-pointer rounded-xl border px-3 py-2 text-left transition-all ${
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all ${
                   active
-                    ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-2xs'
-                    : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                    : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40'
                 }`}
               >
-                <span className="block text-xs font-bold">{preset.label}</span>
-                <span className="block text-[11px] text-slate-600">{preset.tag}</span>
+                {preset.label}
               </button>
             );
           })}
@@ -716,11 +700,11 @@ export function ReformaTributariaPage() {
       </div>
 
       {exportStatus && (
-        <div className="mx-auto mb-4 max-w-5xl">
+        <div className="mx-auto mb-3 max-w-5xl">
           <div
             role="status"
             aria-live="polite"
-            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-900"
+            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-900"
           >
             <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
             <span>{exportStatus}</span>
@@ -728,39 +712,39 @@ export function ReformaTributariaPage() {
         </div>
       )}
 
-      {/* Seletor de Modo */}
-      <div className="mx-auto mb-6 flex max-w-5xl flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+      {/* Seletor de Modo (1 linha em desktop) */}
+      <div className="mx-auto mb-4 flex max-w-5xl flex-col items-stretch justify-between gap-2.5 sm:flex-row sm:items-center">
         <div
           role="tablist"
-          className="grid w-full grid-cols-1 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs sm:inline-flex sm:w-auto"
+          className="grid w-full grid-cols-1 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-2xs sm:inline-flex sm:w-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'transicao'}
             onClick={() => setMode('transicao')}
-            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:text-sm ${
               mode === 'transicao'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Transição 2027–2033 (CBS/IBS)</span>
+            <span>Transição 2027–2033</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'simples-hibrido'}
             onClick={() => setMode('simples-hibrido')}
-            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:py-2 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all sm:text-sm ${
               mode === 'simples-hibrido'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <ArrowRightLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Simples Híbrido (Por Dentro × Por Fora)</span>
+            <span>Simples Híbrido</span>
           </button>
         </div>
 
@@ -768,14 +752,14 @@ export function ReformaTributariaPage() {
           <button
             type="button"
             onClick={handleJumpToMulticliente}
-            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-900"
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-900"
           >
             <Users className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-            <span>Comparativo multicliente ({savedScenarios.length})</span>
+            <span>Comparativo ({savedScenarios.length})</span>
           </button>
-          <span className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+          <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
             <Scale className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-            Cartilha RFB (18/12/2026) • LC nº 214/2025
+            01/03/2027 • LC 214 e 227
           </span>
         </div>
       </div>
@@ -797,48 +781,53 @@ export function ReformaTributariaPage() {
               </div>
 
               <div className="space-y-4">
-                <div>
-                  <label htmlFor="ref-cnae-search" className="block text-xs font-semibold text-slate-700">
-                    Simular por CNAE / Atividade (opcional)
-                  </label>
-                  <input
-                    id="ref-cnae-search"
-                    type="text"
-                    value={cnaeQuery}
-                    onChange={(e) => setCnaeQuery(e.target.value)}
-                    placeholder="Filtrar CNAE (ex.: software, 6201)"
-                    title="Filtre por atividade econômica ou código CNAE (ex.: software, médico, comércio, 6201)"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
-                  />
-                  <select
-                    id="ref-cnae"
-                    aria-label="Selecionar CNAE típico"
-                    value={selectedCnaeCode}
-                    title={
-                      selectedCnae
-                        ? `${selectedCnae.code} — ${selectedCnae.label}`
-                        : 'Selecione um CNAE típico para preencher a simulação'
-                    }
-                    onChange={(e) => applyCnaeProfile(e.target.value)}
-                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
-                  >
-                    <option value="">
-                      {filteredCnaes.length === REFORMA_CNAE_PROFILES.length
-                        ? 'Escolha um CNAE na lista...'
-                        : `${filteredCnaes.length} CNAE(s) — selecione...`}
-                    </option>
-                    {filteredCnaes.map((c) => (
-                      <option key={c.code} value={c.code} title={`${c.code} — ${c.label}`}>
-                        {c.code} — {c.shortLabel}
+                <details className="group rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+                  <summary className="cursor-pointer select-none text-xs font-semibold text-slate-700 hover:text-emerald-800">
+                    Filtrar por CNAE / Atividade (opcional)
+                  </summary>
+                  <div className="mt-2.5">
+                    <label htmlFor="ref-cnae-search" className="sr-only">
+                      Filtrar CNAE / Atividade
+                    </label>
+                    <input
+                      id="ref-cnae-search"
+                      type="text"
+                      value={cnaeQuery}
+                      onChange={(e) => setCnaeQuery(e.target.value)}
+                      placeholder="Filtrar CNAE (ex.: software, 6201)"
+                      title="Filtre por atividade econômica ou código CNAE (ex.: software, médico, comércio, 6201)"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                    />
+                    <select
+                      id="ref-cnae"
+                      aria-label="Selecionar CNAE típico"
+                      value={selectedCnaeCode}
+                      title={
+                        selectedCnae
+                          ? `${selectedCnae.code} — ${selectedCnae.label}`
+                          : 'Selecione um CNAE típico para preencher a simulação'
+                      }
+                      onChange={(e) => applyCnaeProfile(e.target.value)}
+                      className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                    >
+                      <option value="">
+                        {filteredCnaes.length === REFORMA_CNAE_PROFILES.length
+                          ? 'Escolha um CNAE na lista...'
+                          : `${filteredCnaes.length} CNAE(s) — selecione...`}
                       </option>
-                    ))}
-                  </select>
-                  {selectedCnae && (
-                    <p className="mt-1 text-xs leading-snug text-emerald-800">
-                      {selectedCnae.note}
-                    </p>
-                  )}
-                </div>
+                      {filteredCnaes.map((c) => (
+                        <option key={c.code} value={c.code} title={`${c.code} — ${c.label}`}>
+                          {c.code} — {c.shortLabel}
+                        </option>
+                      ))}
+                    </select>
+                    {selectedCnae && (
+                      <p className="mt-1 text-xs leading-snug text-emerald-800">
+                        {selectedCnae.note}
+                      </p>
+                    )}
+                  </div>
+                </details>
 
                 <div>
                   <label htmlFor="ref-revenue" className="block text-xs font-semibold text-slate-700">
@@ -1664,7 +1653,20 @@ export function ReformaTributariaPage() {
                 </div>
 
                 {/* Período de Apuração (PA) e Vigência da Tabela */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                <details
+                  open={
+                    !simplesReady ||
+                    simples.simulationStatus === 'pendente-informacao' ||
+                    simples.simplesCeilingExceeded ||
+                    simples.requiresExternalSubnationalRate
+                  }
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3"
+                >
+                  <summary className="cursor-pointer select-none text-xs font-semibold text-slate-800 hover:text-emerald-800">
+                    Parâmetros avançados (tabela {simplesPeriod}, PA, RBT12/RBA/RBAA e abertura)
+                  </summary>
+                  <div className="mt-3 space-y-3">
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
                       <label htmlFor="simp-period" className="block text-xs font-semibold text-slate-700">
@@ -1967,10 +1969,12 @@ export function ReformaTributariaPage() {
                       Ano-calendário seguinte (a partir de 01/01/{simplesPaYear + 1} — aplica excessos ≤ 20%)
                     </option>
                   </select>
-                  <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                  <p className="mt-1 text-xs leading-snug text-slate-600">
                     Excessos de até 20% só produzem efeito em 1º de janeiro do ano seguinte; excessos &gt; 20% valem no mês subsequente (ou retroativamente no ano de início de atividade).
                   </p>
                 </div>
+                  </div>
+                </details>
 
                 {simples.externalSubnationalAppliesNow && !simples.simplesCeilingExceeded && (
                   <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs">
@@ -2455,7 +2459,7 @@ export function ReformaTributariaPage() {
                     </p>
 
                     {simples.estimatedPremises.length > 0 && (
-                      <div className="mt-3 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-sky-100">
+                      <div className="mt-3 rounded-xl border border-sky-300/35 bg-sky-500/15 px-3.5 py-2.5 text-xs leading-relaxed text-sky-50">
                         <strong className="text-white">Premissas estimadas nesta simulação:</strong>{' '}
                         {simples.estimatedPremises.join(' ')}
                       </div>
@@ -2741,6 +2745,15 @@ export function ReformaTributariaPage() {
 
       <ToolGuide guide={TOOL_GUIDES['reforma-tributaria']} />
       <RelatedTools currentToolId="reforma-tributaria" />
+      <div className="mx-auto mt-4 max-w-5xl">
+        <PageToc
+          items={[
+            { id: 'simulador', label: 'Voltar ao simulador' },
+            { id: 'comparativo-multicliente', label: 'Comparativo multicliente' },
+            { id: 'faq', label: 'Perguntas frequentes' },
+          ]}
+        />
+      </div>
       <ToolFaq title="Dúvidas sobre a Reforma Tributária 2027 (CBS e IBS)" items={REFORMA_FAQ} />
     </div>
   );

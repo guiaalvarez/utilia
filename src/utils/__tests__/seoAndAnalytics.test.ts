@@ -167,13 +167,14 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
     expect(getGuidesByToolId('reforma-tributaria').length).toBeGreaterThanOrEqual(1);
     expect(getGuidesByToolId('clt-vs-pj').length).toBeGreaterThanOrEqual(1);
 
-    // Ferramentas sem guias temáticos fortes (PDF Privado e Juros Compostos) não devem empurrar guias desconexos
+    // Ferramentas sem guias temáticos fortes (PDF Privado, Juros Compostos e Recibo) não devem empurrar guias desconexos
     expect(getRelatedGuidesForTool('pdf-privado', 3)).toHaveLength(0);
     expect(getRelatedGuidesForTool('juros-compostos', 3)).toHaveLength(0);
+    expect(getRelatedGuidesForTool('gerador-recibo-pdf', 3)).toHaveLength(0);
 
     // Demais ferramentas exibem somente guias tematicamente relevantes (1 a 3 itens únicos, sem preenchimento forçado)
     for (const tool of HUB_TOOLS.filter(
-      (t) => t.id !== 'pdf-privado' && t.id !== 'juros-compostos',
+      (t) => t.id !== 'pdf-privado' && t.id !== 'juros-compostos' && t.id !== 'gerador-recibo-pdf',
     )) {
       const relGuides = getRelatedGuidesForTool(tool.id, 3);
       expect(relGuides.length).toBeGreaterThanOrEqual(1);

@@ -59,30 +59,6 @@ export function AudienceHubPage({ audienceId }: AudienceHubPageProps) {
         </p>
       </div>
 
-      {/* Atalhos por tarefa */}
-      <section aria-label="O que você precisa fazer agora">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-          O que você precisa fazer?
-        </h2>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {hub.tasks.map((task) => (
-            <Link
-              key={task.to}
-              to={task.to}
-              className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-2xs transition-all hover:border-emerald-400 hover:bg-emerald-50/30"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900 group-hover:text-emerald-800">
-                  {task.label}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">{task.hint}</p>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          ))}
-        </div>
-      </section>
-
       {/* Painel interativo dedicado por perfil */}
       {audienceId === 'empresas' && <EmpresasDiagnosticoWidget />}
       {audienceId === 'trabalhadores' && <TrabalhistaCompletaWidget />}

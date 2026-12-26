@@ -18,7 +18,7 @@ export function AdSlot({
     return null;
   }
 
-  const heightClass = format === 'banner' ? 'min-h-[90px]' : 'min-h-[82px]';
+  const heightClass = format === 'banner' ? 'min-h-[120px]' : 'min-h-[100px]';
 
   return (
     <aside

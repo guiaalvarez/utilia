@@ -14,10 +14,9 @@ export type ToolId =
   | 'gerador-recibo-pdf';
 
 export type ToolCategory =
-  | 'Reforma 2027'
-  | 'Planilhas & Notas'
-  | 'Trabalhista & Renda'
-  | 'Documentos PDF';
+  | 'Fiscal & Empresas'
+  | 'Trabalhista'
+  | 'Dia a Dia & PDF';
 
 export interface ToolFaqItem {
   question: string;
@@ -61,17 +60,15 @@ export function getToolById(id: string): HubTool {
 
 export const TOOL_CATEGORIES: Array<'Todas' | ToolCategory> = [
   'Todas',
-  'Reforma 2027',
-  'Planilhas & Notas',
-  'Trabalhista & Renda',
-  'Documentos PDF',
+  'Fiscal & Empresas',
+  'Trabalhista',
+  'Dia a Dia & PDF',
 ];
 
 export const TOOL_CATEGORY_LIST: ToolCategory[] = [
-  'Reforma 2027',
-  'Planilhas & Notas',
-  'Trabalhista & Renda',
-  'Documentos PDF',
+  'Fiscal & Empresas',
+  'Trabalhista',
+  'Dia a Dia & PDF',
 ];
 
 /**

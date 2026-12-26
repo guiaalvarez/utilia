@@ -208,7 +208,7 @@ export function CltVsPjPage() {
   return (
     <div>
       <ToolHeader
-        category="Trabalhista & Renda"
+        category="Trabalhista"
         title="CLT vs PJ &"
         highlight="Salário Líquido 2026"
         description="Simule propostas de emprego comparando salário líquido real, benefícios, FGTS, 13º, férias, Simples Nacional (Anexo III, V, Fator R) e MEI."
