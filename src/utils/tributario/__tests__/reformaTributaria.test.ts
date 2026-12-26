@@ -4,7 +4,10 @@ import {
   calculateReformaTransition,
   calculateSimplesHibrido,
   describeRbt12Window,
+  normalizeSimplesPeriod,
   SIMPLES_BRACKETS_BY_PERIOD,
+  SIMPLES_ISS_CAP_BY_PERIOD,
+  SimplesTablePeriod,
 } from '../reformaTributaria';
 
 describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 214/2025)', () => {
@@ -93,6 +96,7 @@ describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 21
       clientType: 'b2c',
       sectorReduction: 'padrao',
       pricingMode: 'manter-margem',
+      rbaaConfirmedNoExcess: true,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
@@ -107,6 +111,7 @@ describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 21
       clientType: 'b2b',
       sectorReduction: 'padrao',
       pricingMode: 'manter-margem',
+      rbaaConfirmedNoExcess: true,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
@@ -122,6 +127,7 @@ describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 21
       clientType: 'b2b',
       sectorReduction: 'padrao',
       pricingMode: 'mesmo-preco',
+      rbaaConfirmedNoExcess: true,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
@@ -168,6 +174,7 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
     sectorReduction: 'padrao' as const,
     pricingMode: 'manter-margem' as const,
     simplesPeriod: '2026' as const,
+    rbaaConfirmedNoExcess: true,
     cbsRefRate: 10.5,
     ibsRefRate: 16.0,
   };
@@ -584,6 +591,7 @@ describe('Quinta Rodada — RBAA (Sublimite e Limite Geral), PA Mensal, Proporci
     paYear: 2026,
     paMonth: 6,
     rbt12Mode: 'manual' as const,
+    rbaaConfirmedNoExcess: true,
     cbsRefRate: 10.5,
     ibsRefRate: 16.0,
   };
@@ -1107,6 +1115,171 @@ describe('Quinta Rodada — RBAA (Sublimite e Limite Geral), PA Mensal, Proporci
       expect(currentRow?.purchaseRatioPercent).toBe(2.5);
       expect(floorRow?.label).toContain('+2,5 p.p.');
       expect(floorRow?.label).not.toContain('15 p.p.');
+    });
+  });
+
+  describe('Travas permanentes de integridade normativa (Etapa 1–4)', () => {
+    const ALL_PERIODS: SimplesTablePeriod[] = [
+      '2026',
+      '2027',
+      '2028',
+      '2029',
+      '2030',
+      '2031',
+      '2032',
+      '2033',
+    ];
+
+    it('soma exatamente 100% nas repartições tributárias de todas as 144 faixas (8 anos × 3 anexos × 6 faixas)', () => {
+      for (const period of ALL_PERIODS) {
+        const meta = SIMPLES_BRACKETS_BY_PERIOD[period];
+        expect(meta).toBeDefined();
+        for (const anexo of ['anexo1', 'anexo3', 'anexo5'] as const) {
+          const rows = meta.tables[anexo];
+          expect(rows).toHaveLength(6);
+          rows.forEach((row, idx) => {
+            const sum =
+              period === '2033'
+                ? row.federalConsumptionShare + row.ibsShare + row.nonConsumptionShare
+                : row.federalConsumptionShare +
+                  row.subnationalShare +
+                  row.ibsShare +
+                  row.nonConsumptionShare;
+            expect(
+              Math.abs(sum - 1),
+              `${period} ${anexo} faixa ${idx + 1} soma=${sum}`,
+            ).toBeLessThan(0.0002);
+          });
+        }
+      }
+    });
+
+    it('suporta 2029–2032 individualmente sem redirecionar para 2033 e aplica teto progressivo de ISS (Res. CGSN 199/2026)', () => {
+      expect(normalizeSimplesPeriod(undefined, 2029)).toBe('2029');
+      expect(normalizeSimplesPeriod(undefined, 2030)).toBe('2030');
+      expect(normalizeSimplesPeriod(undefined, 2031)).toBe('2031');
+      expect(normalizeSimplesPeriod(undefined, 2032)).toBe('2032');
+      expect(normalizeSimplesPeriod(undefined, 2033)).toBe('2033');
+      expect(() => normalizeSimplesPeriod(undefined, 2025)).toThrow();
+      expect(() => normalizeSimplesPeriod(undefined, 2034)).toThrow();
+
+      expect(SIMPLES_ISS_CAP_BY_PERIOD['2029']).toBe(0.045);
+      expect(SIMPLES_ISS_CAP_BY_PERIOD['2030']).toBe(0.04);
+      expect(SIMPLES_ISS_CAP_BY_PERIOD['2031']).toBe(0.035);
+      expect(SIMPLES_ISS_CAP_BY_PERIOD['2032']).toBe(0.03);
+      expect(SIMPLES_ISS_CAP_BY_PERIOD['2033']).toBe(0);
+
+      for (const year of ['2029', '2030', '2031', '2032'] as const) {
+        const res = calculateSimplesHibrido({
+          monthlyRevenue: 50_000,
+          anexo: 'anexo5',
+          creditablePurchases: 10_000,
+          clientType: 'b2b',
+          sectorReduction: 'padrao',
+          simplesPeriod: year,
+          paYear: Number(year),
+          paMonth: 6,
+          rbaaConfirmedNoExcess: true,
+          cbsRefRate: 10.5,
+          ibsRefRate: 16.0,
+        });
+        expect(res.simplesPeriod).toBe(year);
+        expect(res.simplesTableStatus).toBe('pending-regulation-transition');
+        expect(res.simulationStatus).toBe('depende-regulamentacao');
+        expect(res.recommended).toBe('INDETERMINADO');
+        expect(res.isConclusive).toBe(false);
+      }
+
+      // Garante que a parcela de IBS cresce monotonicamente de 2029 a 2032 no Anexo V 1ª faixa
+      const ibs2029 = SIMPLES_BRACKETS_BY_PERIOD['2029'].tables.anexo5[0].ibsShare;
+      const ibs2030 = SIMPLES_BRACKETS_BY_PERIOD['2030'].tables.anexo5[0].ibsShare;
+      const ibs2031 = SIMPLES_BRACKETS_BY_PERIOD['2031'].tables.anexo5[0].ibsShare;
+      const ibs2032 = SIMPLES_BRACKETS_BY_PERIOD['2032'].tables.anexo5[0].ibsShare;
+      expect(ibs2029).toBeLessThan(ibs2030);
+      expect(ibs2030).toBeLessThan(ibs2031);
+      expect(ibs2031).toBeLessThan(ibs2032);
+    });
+
+    it('bloqueia conclusão (INDETERMINADO) para empresa já ativa sem RBAA nem confirmação explícita', () => {
+      const semRbaa = calculateSimplesHibrido({
+        monthlyRevenue: 30_000,
+        anexo: 'anexo3',
+        creditablePurchases: 5_000,
+        clientType: 'b2b',
+        sectorReduction: 'padrao',
+        simplesPeriod: '2026',
+        paYear: 2026,
+        paMonth: 6,
+        cbsRefRate: 10.5,
+        ibsRefRate: 16.0,
+      });
+      expect(semRbaa.requiresRbaaConfirmation).toBe(true);
+      expect(semRbaa.isConclusive).toBe(false);
+      expect(semRbaa.recommended).toBe('INDETERMINADO');
+      expect(semRbaa.simulationStatus).toBe('pendente-informacao');
+
+      const comConfirmacao = calculateSimplesHibrido({
+        monthlyRevenue: 30_000,
+        anexo: 'anexo3',
+        creditablePurchases: 5_000,
+        clientType: 'b2b',
+        sectorReduction: 'padrao',
+        simplesPeriod: '2026',
+        paYear: 2026,
+        paMonth: 6,
+        rbaaConfirmedNoExcess: true,
+        cbsRefRate: 10.5,
+        ibsRefRate: 16.0,
+      });
+      expect(comConfirmacao.requiresRbaaConfirmation).toBe(false);
+      expect(comConfirmacao.isConclusive).toBe(true);
+      expect(['POR_DENTRO', 'HIBRIDO', 'EMPATE']).toContain(comConfirmacao.recommended);
+    });
+
+    it('aplica caminho de cálculo real distinto entre fev/2027 (legado 2026) e mar/2027 (CBS+IBS 2027)', () => {
+      const fev2027 = calculateSimplesHibrido({
+        monthlyRevenue: 350_000,
+        anexo: 'anexo3',
+        creditablePurchases: 50_000,
+        clientType: 'b2b',
+        sectorReduction: 'padrao',
+        simplesPeriod: '2027',
+        paYear: 2027,
+        paMonth: 2,
+        rbt12Mode: 'manual',
+        rbt12Manual: 4_200_000,
+        rbaManual: 700_000,
+        rbaaConfirmedNoExcess: true,
+        cbsRefRate: 10.5,
+        ibsRefRate: 16.0,
+      });
+      const mar2027 = calculateSimplesHibrido({
+        monthlyRevenue: 350_000,
+        anexo: 'anexo3',
+        creditablePurchases: 50_000,
+        clientType: 'b2b',
+        sectorReduction: 'padrao',
+        simplesPeriod: '2027',
+        paYear: 2027,
+        paMonth: 3,
+        rbt12Mode: 'manual',
+        rbt12Manual: 4_200_000,
+        rbaManual: 1_050_000,
+        rbaaConfirmedNoExcess: true,
+        cbsRefRate: 10.5,
+        ibsRefRate: 16.0,
+      });
+
+      expect(fev2027.isJanFeb2027Deferred).toBe(true);
+      expect(fev2027.effectiveDasTableUsed).toBe('2026');
+      expect(fev2027.dasConsumptionBreakdownLabel).toContain('PIS/COFINS');
+
+      expect(mar2027.isJanFeb2027Deferred).toBe(false);
+      expect(mar2027.effectiveDasTableUsed).toBe('2027');
+      expect(mar2027.dasConsumptionBreakdownLabel).toContain('CBS');
+
+      // Na 6ª faixa do Anexo III, 2026 (33,00%) != 2027 (32,90%), provando cálculo realmente distinto
+      expect(fev2027.porDentroDasTotal).not.toBe(mar2027.porDentroDasTotal);
     });
   });
 });

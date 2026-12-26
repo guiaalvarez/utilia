@@ -36,7 +36,18 @@
 - [ ] **Fontes oficiais, referências legais, notas de atualização/modificação e botão de erro** ficam posicionados **ao final da página** (abaixo da ferramenta/guia), nunca interrompendo o fluxo principal acima ou no meio do formulário.
 - [ ] Validar explicitamente em **`360px` reais** quando o navegador suportar; se o webview embutido não emular `360px`, registrar essa limitação no relatório.
 
-## 6. Validação Técnica Pré-Entrega
+## 6. Regras de Integridade de Cálculo e Legislação
+
+Toda alteração futura nas calculadoras ou tabelas tributárias **deve** respeitar estas 4 travas permanentes:
+
+1. **Sem fallback silencioso:** nunca mapear um ano/regra ausente para outro ano sem aviso explícito e bloqueio de conclusão (usar `switch` exaustivo com `never` check ou lançar erro explícito).
+2. **Dado crítico ausente = `INDETERMINADO`:** campos que definem enquadramento ou elegibilidade (como RBAA do ano anterior para empresas já ativas, mês do excesso ou alíquota externa após sublimite) não podem ser ignorados para gerar recomendação definitiva (`isConclusive` deve ser `false`).
+3. **Aviso exige caminho de cálculo real:** é proibido adicionar apenas um alerta textual para uma regra excepcional (como jan–fev/2027) se o motor continuar aplicando a fórmula padrão.
+4. **Fonte oficial obrigatória:** toda alteração de alíquota, teto ou tabela precisa citar a norma/resolução oficial e atualizar o teste unitário correspondente no mesmo commit.
+
+---
+
+## 7. Validação Técnica Pré-Entrega
 - [ ] `npx tsc -b` sem erros.
 - [ ] `npx vitest run --pool=threads --maxWorkers=1` passando 100% (com testes novos para cada bug de lógica/ranking corrigido).
 - [ ] `npm run build` (incl. `postbuild-seo.mjs`) passando sem erros.

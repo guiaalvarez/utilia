@@ -162,6 +162,54 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
       'Tabela comparativa por faixa salarial em 2026 considerando IRRF isento até R$ 5 mil, FGTS, Fator R, Anexo III vs V, pró-labore, contabilidade e 11 meses faturados.',
     searchKeywords: ['clt', 'pj', 'salario', 'fator r', 'anexo iii', 'anexo v', 'pro-labore', 'irrf 2026'],
   },
+  {
+    slug: 'cdb-lci-ou-lca-qual-rende-mais',
+    title: 'CDB, LCI ou LCA: qual rende mais com a tabela regressiva do IR?',
+    category: 'Juros Compostos & Renda Fixa',
+    toolId: 'juros-compostos',
+    readingMinutes: 4,
+    publishedAt: '2026-12-26',
+    updatedAt: '2026-12-26',
+    summary:
+      'Entenda a diferença prática entre CDB, LCI e LCA, a equivalência com a tabela regressiva do IR (22,5% a 15%) e compare R$ 10.000 em diferentes prazos.',
+    searchKeywords: ['cdb', 'lci', 'lca', 'ir regressivo', 'isento', 'cdi', 'renda fixa', 'juros compostos'],
+  },
+  {
+    slug: 'caixinha-cofrinho-conta-remunerada-100-cdi',
+    title: 'Caixinha, cofrinho e conta remunerada (100% do CDI): como funcionam os juros e o IOF',
+    category: 'Juros Compostos & Renda Fixa',
+    toolId: 'juros-compostos',
+    readingMinutes: 4,
+    publishedAt: '2026-12-26',
+    updatedAt: '2026-12-26',
+    summary:
+      'Como os juros compostos agem na caixinha ou conta remunerada a 100% do CDI, efeito do IOF nos primeiros 30 dias e impacto de aportes mensais.',
+    searchKeywords: ['caixinha', 'cofrinho', 'conta remunerada', '100 cdi', 'iof', '30 dias', 'aportes'],
+  },
+  {
+    slug: 'quanto-rende-1000-e-10000-reais',
+    title: 'Quanto rende R$ 1.000 e R$ 10.000? Comparativo por prazo com IR regressivo',
+    category: 'Juros Compostos & Renda Fixa',
+    toolId: 'juros-compostos',
+    readingMinutes: 3,
+    publishedAt: '2026-12-26',
+    updatedAt: '2026-12-26',
+    summary:
+      'Tabelas prontas de quanto rendem R$ 1.000 e R$ 10.000 a 12% a.a. (exemplo ilustrativo) em 1, 6, 12, 24, 60 e 120 meses com desconto de IR regressivo.',
+    searchKeywords: ['quanto rende 1000', 'quanto rende 10000', '12 a.a.', 'rendimento', 'juros compostos', 'ir'],
+  },
+  {
+    slug: 'juros-compostos-vs-inflacao-ipca-ganho-real',
+    title: 'Juros compostos vs. inflação (IPCA): rendimento nominal e ganho real',
+    category: 'Juros Compostos & Renda Fixa',
+    toolId: 'juros-compostos',
+    readingMinutes: 3,
+    publishedAt: '2026-12-26',
+    updatedAt: '2026-12-26',
+    summary:
+      'Compare rendimento nominal líquido vs. poder de compra real descontando o IPCA de 4,5% a.a. em simulações de 1 a 20 anos.',
+    searchKeywords: ['ipca', 'inflacao', 'ganho real', 'nominal', 'fisher', 'juros compostos'],
+  },
 ];
 
 /**
@@ -200,7 +248,11 @@ export const TOOL_GUIDE_JOURNEYS: Record<ToolId, string[]> = {
     'quanto-vou-receber-se-for-demitido',
     'multa-40-fgts-e-saque-rescisao',
   ],
-  'juros-compostos': [],
+  'juros-compostos': [
+    'cdb-lci-ou-lca-qual-rende-mais',
+    'caixinha-cofrinho-conta-remunerada-100-cdi',
+    'quanto-rende-1000-e-10000-reais',
+  ],
   'pdf-privado': [],
   'gerador-recibo-pdf': [],
 };

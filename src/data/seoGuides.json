@@ -1441,6 +1441,375 @@
           "note": "Art. 458, §2º, IV (assistência médica empresarial)"
         }
       ]
+    },
+    {
+      "slug": "cdb-lci-ou-lca-qual-rende-mais",
+      "title": "CDB, LCI ou LCA: qual rende mais com a tabela regressiva do IR?",
+      "seoTitle": "CDB, LCI ou LCA: Qual Rende Mais? Comparativo com IR Regressivo | Utilia",
+      "seoDescription": "Entenda a diferença prática entre CDB, LCI e LCA, veja a equivalência exata com a tabela regressiva do IR (22,5% a 15%) e compare R$ 10.000 em diferentes prazos.",
+      "category": "Juros Compostos & Renda Fixa",
+      "toolId": "juros-compostos",
+      "ctaLabel": "Simular CDB × LCI/LCA agora",
+      "ctaClosingTitle": "Compare a taxa real do seu banco em poucos segundos",
+      "ctaClosingDescription": "No Simulador de Juros Compostos você ativa ou desativa o IR regressivo e compara na hora quanto sobra líquido em cada prazo.",
+      "faqTitle": "Dúvidas sobre CDB, LCI e LCA",
+      "faqSubtitle": "Imposto de Renda, carência, cobertura do FGC e equivalência de taxas.",
+      "author": "Equipe Editorial Utilia",
+      "reviewer": "Equipe Editorial Utilia",
+      "publishedAt": "2026-12-26",
+      "updatedAt": "2026-12-26",
+      "revisionNote": "Publicação inicial com exemplos conferidos no Simulador de Juros Compostos da Utilia (CDI ilustrativo de 12% a.a.) e tabela regressiva da Lei nº 11.033/2004.",
+      "summary": "A diferença central no rendimento líquido está no Imposto de Renda: **LCI e LCA são isentas de IR** para pessoa física, enquanto o **CDB sofre desconto regressivo de 22,5% a 15%** sobre o lucro no resgate ([Lei nº 11.033/2004](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm)). Por isso, um CDB de 100% do CDI só empata com uma LCI/LCA de **77,5% do CDI** até 6 meses, **80%** até 1 ano, **82,5%** até 2 anos e **85%** acima de 2 anos.",
+      "sections": [
+        {
+          "heading": "Diferença prática entre os três títulos",
+          "paragraphs": [
+            "Todos são títulos de renda fixa emitidos por bancos e cobertos pelo FGC (Fundo Garantidor de Créditos) até o limite regulamentar por CPF e instituição. O que muda na prática é para onde vai o dinheiro captado, a tributação e o prazo de resgate:"
+          ],
+          "bullets": [
+            "**CDB (Certificado de Depósito Bancário):** captação livre do banco. Pode ter liquidez diária ou vencimento fechado. Tem IR regressivo (22,5% a 15%) e IOF se resgatado antes de 30 dias.",
+            "**LCI (Letra de Crédito Imobiliário):** lastreada em crédito imobiliário. Isenta de IR para pessoa física e geralmente exige prazo mínimo de carência antes de resgatar.",
+            "**LCA (Letra de Crédito do Agronegócio):** lastreada no agronegócio. Também isenta de IR para pessoa física, com carência mínima e rentabilidade parecida com a LCI."
+          ]
+        },
+        {
+          "heading": "Comparativo real: R$ 10.000 em CDB 100% CDI × LCI/LCA",
+          "paragraphs": [
+            "**Premissa ilustrativa:** CDI constante de **12,00% a.a.** (taxa mensal equivalente de **0,9489% a.m.**), sem aportes extras. Uma LCI/LCA de **90% do CDI** equivale a **10,80% a.a.** (**0,8583% a.m.**) e uma de **85% do CDI** equivale a **10,20% a.a.** — valores usados apenas como exemplo."
+          ],
+          "table": {
+            "headers": [
+              "Prazo",
+              "Alíquota IR no CDB",
+              "LCI/LCA equivalente",
+              "CDB 100% CDI (líq.)",
+              "LCI/LCA 90% CDI",
+              "LCI/LCA 85% CDI"
+            ],
+            "rows": [
+              ["6 meses", "22,5%", "77,5% do CDI", "R$ 10.451,83", "R$ 10.526,16", "R$ 10.497,62"],
+              ["12 meses", "20,0%", "80,0% do CDI", "R$ 10.960,00", "R$ 11.080,00", "R$ 11.020,00"],
+              ["24 meses", "17,5%", "82,5% do CDI", "R$ 12.098,80", "R$ 12.276,64", "R$ 12.144,04"],
+              ["36 meses", "15,0%", "85,0% do CDI", "R$ 13.441,89", "R$ 13.602,52", "R$ 13.382,73"],
+              ["60 meses", "15,0%", "85,0% do CDI", "R$ 16.479,91", "R$ 16.699,32", "R$ 16.252,04"]
+            ]
+          },
+          "callout": "**Por que a LCI 85% perde do CDB 100% em 36 e 60 meses?** Mesmo com a equivalência simples de 85% (100% × 0,85), nos juros compostos o CDB reaplica os rendimentos brutos antes do desconto final do IR no resgate. Quanto maior o prazo, maior esse efeito de diferimento fiscal."
+        },
+        {
+          "heading": "Qual escolher em cada situação?",
+          "paragraphs": [],
+          "bullets": [
+            "**Reserva de emergência:** priorize liquidez diária (CDB 100% do CDI ou conta remunerada), porque LCI/LCA costumam ter carência.",
+            "**Prazo de 6 a 12 meses:** se a LCI/LCA pagar acima de **80% do CDI**, ela tende a bater o CDB de 100% do CDI com folga.",
+            "**Prazo acima de 2 anos:** compare sempre o valor final líquido no [Simulador de Juros Compostos](/ferramentas/juros-compostos) usando a opção *LCI / LCA* (que desliga o IR automaticamente)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "LCI e LCA têm cobrança de IOF se eu resgatar cedo?",
+          "answer": "Não, LCI e LCA para pessoa física são isentas de IR e também não têm tabela regressiva de IOF — mas costumam bloquear o resgate durante o prazo de carência mínimo definido pelo banco e pela regulamentação vigente."
+        },
+        {
+          "question": "O desconto do IR no CDB incide sobre todo o dinheiro?",
+          "answer": "Não. A alíquota regressiva (22,5% a 15%) incide **apenas sobre o lucro (juros)**, nunca sobre o valor que você depositou."
+        },
+        {
+          "question": "E se o CDI mudar durante a aplicação?",
+          "answer": "Títulos pós-fixados acompanham a variação diária da taxa DI. O comparativo acima usa 12% a.a. apenas como referência fixa para mostrar o impacto matemático do IR e do prazo."
+        },
+        {
+          "question": "Qual é a garantia se o banco emissor quebrar?",
+          "answer": "CDB, LCI e LCA contam com a cobertura do FGC (Fundo Garantidor de Créditos) até R$ 250 mil por CPF por instituição financeira (observado o teto global de R$ 1 milhão renovado a cada 4 anos)."
+        },
+        {
+          "question": "Posso simular uma LCI de 92% ou 95% do CDI na calculadora?",
+          "answer": "Sim. Basta multiplicar a taxa anual do CDI pelo percentual da LCI (ex.: 12% × 0,92 = 11,04% a.a.), desmarcar o IR regressivo e comparar o resultado final líquido."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Lei nº 11.033/2004 — Tabela regressiva de IR em Renda Fixa (Planalto)",
+          "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm",
+          "note": "Art. 1º (22,5% até 180d, 20% até 360d, 17,5% até 720d e 15% acima de 720d)"
+        },
+        {
+          "label": "Banco Central do Brasil — Taxa Selic e referências de juros",
+          "url": "https://www.bcb.gov.br/estabilidadefinanceira/selic",
+          "note": "Referência variável de mercado (CDI acompanha a Selic de perto)"
+        }
+      ]
+    },
+    {
+      "slug": "caixinha-cofrinho-conta-remunerada-100-cdi",
+      "title": "Caixinha, cofrinho e conta remunerada (100% do CDI): como funcionam os juros e o IOF",
+      "seoTitle": "Caixinha e Cofrinho 100% do CDI: Juros Compostos, IOF e Aportes | Utilia",
+      "seoDescription": "Veja como os juros compostos agem na caixinha ou conta remunerada a 100% do CDI, como o IOF pesa nos primeiros 30 dias e quanto R$ 5.000 rendem parados vs. com R$ 200/mês.",
+      "category": "Juros Compostos & Renda Fixa",
+      "toolId": "juros-compostos",
+      "ctaLabel": "Simular minha caixinha agora",
+      "ctaClosingTitle": "Projete sua reserva de emergência com aportes mensais",
+      "ctaClosingDescription": "Informe quanto já está na caixinha e o quanto pretende guardar por mês para ver o saldo líquido estimado após o IR regressivo.",
+      "faqTitle": "Dúvidas sobre caixinhas e contas remuneradas",
+      "faqSubtitle": "IOF dos primeiros 30 dias, incidência de IR e diferença entre dinheiro parado e aportes mensais.",
+      "author": "Equipe Editorial Utilia",
+      "reviewer": "Equipe Editorial Utilia",
+      "publishedAt": "2026-12-26",
+      "updatedAt": "2026-12-26",
+      "revisionNote": "Publicação inicial com simulações conferidas no Simulador de Juros Compostos da Utilia (CDI ilustrativo de 12% a.a.) e regras gerais de IOF/IR.",
+      "summary": "Caixinhas, cofrinhos e contas remuneradas que pagam **100% do CDI** costumam aplicar o saldo em CDB ou RDB de liquidez diária. Os **juros compostos** rendem todo dia útil sobre o saldo do dia anterior, mas resgatar antes de **30 dias** dispara a tabela regressiva do **IOF** (96% do lucro no 1º dia até 0% no 30º dia), além do **IR regressivo** (22,5% a 15%).",
+      "sections": [
+        {
+          "heading": "Como o IOF come quase todo o lucro nos primeiros 30 dias",
+          "paragraphs": [
+            "O IOF (Imposto sobre Operações Financeiras) só existe para resgates feitos em menos de 30 dias corridos da data do depósito, e incide **somente sobre o rendimento**. Do 30º dia em diante, a alíquota cai para **0%** e fica apenas o IR regressivo.",
+            "Na prática, cada depósito na caixinha tem seu próprio relógio de 30 dias. Se você mexer na conta com frequência, os aplicativos geralmente resgatam primeiro os aportes mais antigos (para reduzir IOF e IR) ou os mais recentes, conforme a regra da instituição."
+          ],
+          "table": {
+            "headers": ["Dias corridos do depósito", "IOF sobre o lucro", "O que sobra antes do IR"],
+            "rows": [
+              ["1 dia", "96%", "4% do lucro bruto"],
+              ["10 dias", "66%", "34% do lucro bruto"],
+              ["15 dias", "50%", "50% do lucro bruto"],
+              ["20 dias", "33%", "67% do lucro bruto"],
+              ["25 dias", "16%", "84% do lucro bruto"],
+              ["30 dias ou mais", "0%", "100% do lucro bruto"]
+            ]
+          }
+        },
+        {
+          "heading": "Dinheiro parado vs. aportes mensais (R$ 5.000 a 100% do CDI)",
+          "paragraphs": [
+            "**Premissa ilustrativa:** CDI constante de **12,00% a.a.** (**0,9489% a.m.**) e desconto de IR regressivo no resgate. Compare deixar R$ 5.000,00 parados contra somar **R$ 200,00 todo mês**:"
+          ],
+          "table": {
+            "headers": [
+              "Prazo",
+              "R$ 5.000 parados (líq.)",
+              "Juros líq. (parado)",
+              "Total investido (+R$ 200/m)",
+              "Saldo líq. (+R$ 200/m)",
+              "Juros líq. (+R$ 200/m)"
+            ],
+            "rows": [
+              ["6 meses", "R$ 5.225,91", "R$ 225,91", "R$ 6.200,00", "R$ 6.448,26", "R$ 248,26"],
+              ["12 meses", "R$ 5.480,00", "R$ 480,00", "R$ 7.400,00", "R$ 7.983,44", "R$ 583,44"],
+              ["24 meses", "R$ 6.049,40", "R$ 1.049,40", "R$ 9.800,00", "R$ 11.313,15", "R$ 1.513,15"],
+              ["60 meses", "R$ 8.239,95", "R$ 3.239,95", "R$ 17.000,00", "R$ 23.697,97", "R$ 6.697,97"],
+              ["120 meses", "R$ 13.949,85", "R$ 8.949,85", "R$ 29.000,00", "R$ 55.277,96", "R$ 26.277,96"]
+            ]
+          },
+          "callout": "**Efeito bola de neve:** em 10 anos (120 meses), aportar R$ 200/mês soma R$ 24.000,00 a mais do seu bolso, mas o patrimônio líquido final salta de R$ 13.949,85 para **R$ 55.277,96** — quase metade desse valor (R$ 26.277,96) vem apenas de juros líquidos."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Toda conta remunerada a 100% do CDI rende em fins de semana?",
+          "answer": "Não. O CDI só é apurado em **dias úteis** (cerca de 252 dias úteis por ano). A taxa mensal equivalente usada no simulador já distribui o rendimento anual composto de forma uniforme para facilitar a projeção."
+        },
+        {
+          "question": "O IOF pode deixar meu saldo menor do que o valor depositado?",
+          "answer": "Não. Tanto o IOF quanto o IR incidem apenas sobre o rendimento positivo do período. No pior cenário (resgate no 1º dia), você saca o depósito original intacto mais uma fração mínima do lucro."
+        },
+        {
+          "question": "Quando a alíquota do IR cai de 22,5% para 20% na caixinha?",
+          "answer": "No 181º dia corrido após cada depósito. Até 180 dias é 22,5%; de 181 a 360 dias cai para 20%; de 361 a 720 dias vai para 17,5%; e acima de 720 dias atinge o piso de 15%."
+        },
+        {
+          "question": "Vale a pena deixar dinheiro na caixinha se eu for usar em menos de 15 dias?",
+          "answer": "O dinheiro não perde valor, mas o rendimento líquido será mínimo por causa do IOF (50% a 96% do lucro). Ainda assim, é melhor que deixar parado na conta corrente rendendo zero."
+        },
+        {
+          "question": "Caixinha com liquidez diária tem proteção do FGC?",
+          "answer": "Caixinhas lastreadas em CDB ou RDB têm cobertura do FGC até o limite regulamentar. Já caixinhas que aplicam em fundos ou títulos públicos seguem regras próprias (Tesouro Direto tem garantia do Tesouro Nacional)."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Decreto nº 6.306/2007 — Regulamento do IOF (Planalto)",
+          "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/decreto/d6306.htm",
+          "note": "Anexo com tabela regressiva de IOF sobre aplicações financeiras (30 dias)"
+        },
+        {
+          "label": "Lei nº 11.033/2004 — Tabela regressiva de IR em Renda Fixa (Planalto)",
+          "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm",
+          "note": "Alíquotas de 22,5% a 15% conforme o prazo"
+        }
+      ]
+    },
+    {
+      "slug": "quanto-rende-1000-e-10000-reais",
+      "title": "Quanto rende R$ 1.000 e R$ 10.000? Comparativo por prazo com IR regressivo",
+      "seoTitle": "Quanto rende R$ 1.000 e R$ 10.000 em 1 mês, 1 ano e 10 anos? | Utilia",
+      "seoDescription": "Tabelas prontas mostrando quanto rendem R$ 1.000 e R$ 10.000 a 12% a.a. (exemplo ilustrativo) em 1, 6, 12, 24, 60 e 120 meses já com desconto do IR regressivo.",
+      "category": "Juros Compostos & Renda Fixa",
+      "toolId": "juros-compostos",
+      "ctaLabel": "Simular outro valor na calculadora",
+      "ctaClosingTitle": "Teste o seu valor inicial e prazo exato",
+      "ctaClosingDescription": "Abra o Simulador de Juros Compostos para ajustar a taxa real do seu investimento, adicionar aportes mensais e descontar a inflação.",
+      "faqTitle": "Dúvidas sobre rendimento de R$ 1.000 e R$ 10.000",
+      "faqSubtitle": "Como os valores escalam, efeito da taxa composta e desconto de impostos.",
+      "author": "Equipe Editorial Utilia",
+      "reviewer": "Equipe Editorial Utilia",
+      "publishedAt": "2026-12-26",
+      "updatedAt": "2026-12-26",
+      "revisionNote": "Publicação inicial com tabelas calculadas diretamente pelo motor de Juros Compostos da Utilia (taxa ilustrativa de 12% a.a. e IR regressivo).",
+      "summary": "Usando uma taxa ilustrativa de **12,00% a.a.** (**0,9489% a.m.**), **R$ 1.000,00** rendem **R$ 7,35 líquidos** em 1 mês, **R$ 96,00** em 1 ano e **R$ 1.789,97** em 10 anos (já após IR). Já **R$ 10.000,00** multiplicam exatamente por dez: **R$ 73,54** em 1 mês, **R$ 960,00** em 1 ano e **R$ 17.899,71 líquidos** em 10 anos.",
+      "sections": [
+        {
+          "heading": "Quanto rende R$ 1.000,00 (taxa ilustrativa de 12% a.a.)",
+          "paragraphs": [
+            "Valores brutos, alíquota regressiva de IR ([Lei nº 11.033/2004](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm)) e valor final líquido sem aportes adicionais. A taxa de 12% a.a. é usada apenas como exemplo (o CDI varia conforme a Selic)."
+          ],
+          "table": {
+            "headers": ["Prazo", "Montante bruto", "Juros brutos", "IR regressivo", "Rendimento líq.", "Total líquido"],
+            "rows": [
+              ["1 mês", "R$ 1.009,49", "R$ 9,49", "22,5% (R$ 2,14)", "R$ 7,35", "R$ 1.007,35"],
+              ["6 meses", "R$ 1.058,30", "R$ 58,30", "22,5% (R$ 13,12)", "R$ 45,18", "R$ 1.045,18"],
+              ["12 meses", "R$ 1.120,00", "R$ 120,00", "20,0% (R$ 24,00)", "R$ 96,00", "R$ 1.096,00"],
+              ["24 meses", "R$ 1.254,40", "R$ 254,40", "17,5% (R$ 44,52)", "R$ 209,88", "R$ 1.209,88"],
+              ["60 meses (5 anos)", "R$ 1.762,34", "R$ 762,34", "15,0% (R$ 114,35)", "R$ 647,99", "R$ 1.647,99"],
+              ["120 meses (10 anos)", "R$ 3.105,85", "R$ 2.105,85", "15,0% (R$ 315,88)", "R$ 1.789,97", "R$ 2.789,97"]
+            ]
+          }
+        },
+        {
+          "heading": "Quanto rende R$ 10.000,00 (taxa ilustrativa de 12% a.a.)",
+          "paragraphs": [
+            "Repare no efeito do prazo: nos primeiros 12 meses, o lucro líquido é de **R$ 960,00**. Em 10 anos (120 meses), o mesmo valor **quase triplica líquido** para **R$ 27.899,71** — sem você depositar um centavo a mais."
+          ],
+          "table": {
+            "headers": ["Prazo", "Montante bruto", "Juros brutos", "IR regressivo", "Rendimento líq.", "Total líquido"],
+            "rows": [
+              ["1 mês", "R$ 10.094,89", "R$ 94,89", "22,5% (R$ 21,35)", "R$ 73,54", "R$ 10.073,54"],
+              ["6 meses", "R$ 10.583,01", "R$ 583,01", "22,5% (R$ 131,18)", "R$ 451,83", "R$ 10.451,83"],
+              ["12 meses", "R$ 11.200,00", "R$ 1.200,00", "20,0% (R$ 240,00)", "R$ 960,00", "R$ 10.960,00"],
+              ["24 meses", "R$ 12.544,00", "R$ 2.544,00", "17,5% (R$ 445,20)", "R$ 2.098,80", "R$ 12.098,80"],
+              ["60 meses (5 anos)", "R$ 17.623,42", "R$ 7.623,42", "15,0% (R$ 1.143,51)", "R$ 6.479,91", "R$ 16.479,91"],
+              ["120 meses (10 anos)", "R$ 31.058,48", "R$ 21.058,48", "15,0% (R$ 3.158,77)", "R$ 17.899,71", "R$ 27.899,71"]
+            ]
+          },
+          "callout": "Na linha de **1 mês**, se você resgatar exatamente no 30º dia corrido, o IOF já caiu para 0%. Se sacar antes do 30º dia, o IOF reduz o rendimento líquido proporcionalmente. Quer simular com aportes mensais ou outra taxa? Abra o [Simulador de Juros Compostos](/ferramentas/juros-compostos)."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Por que 12% ao ano não dá 1% ao mês?",
+          "answer": "Porque em juros compostos, 1% ao mês acumulado por 12 meses dá (1,01)^12 − 1 = **12,68% ao ano**, não 12%. A taxa mensal equivalente exata de 12% a.a. é (1,12)^(1/12) − 1 ≈ **0,9489% a.m.**"
+        },
+        {
+          "question": "Esses valores descontam a inflação?",
+          "answer": "Não — as tabelas acima mostram o valor **nominal líquido** após IR. Para ver o poder de compra real em reais de hoje, confira o [guia de Juros Compostos vs. Inflação (IPCA)](/guias/juros-compostos-vs-inflacao-ipca-ganho-real)."
+        },
+        {
+          "question": "E se eu investir R$ 1.000 todo mês em vez de uma única vez?",
+          "answer": "O resultado muda drasticamente porque os aportes mensais acumulam juros compostos sobre cada depósito. Use o campo *Aporte Mensal* no [Simulador de Juros Compostos](/ferramentas/juros-compostos) para ver a curva completa."
+        },
+        {
+          "question": "Em R$ 10.000 por 10 anos, quanto vai para o Imposto de Renda?",
+          "answer": "No exemplo ilustrativo de 12% a.a., os juros brutos somam R$ 21.058,48. Com a alíquota mínima de 15% (acima de 720 dias), o IR fica em **R$ 3.158,77** e o lucro líquido é de **R$ 17.899,71**."
+        },
+        {
+          "question": "Os valores servem para Tesouro Selic ou CDB?",
+          "answer": "Sim, desde que a rentabilidade líquida efetiva seja próxima de 12% a.a. (lembrando que no Tesouro Selic acima de R$ 10 mil há taxa de custódia da B3 de 0,20% a.a. sobre o excedente)."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Lei nº 11.033/2004 — Tabela regressiva de IR em Renda Fixa (Planalto)",
+          "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm",
+          "note": "Alíquotas de 22,5%, 20%, 17,5% e 15% aplicadas nos exemplos"
+        },
+        {
+          "label": "Banco Central do Brasil — Taxa Selic",
+          "url": "https://www.bcb.gov.br/estabilidadefinanceira/selic",
+          "note": "Referência variável de juros no Brasil"
+        }
+      ]
+    },
+    {
+      "slug": "juros-compostos-vs-inflacao-ipca-ganho-real",
+      "title": "Juros compostos vs. inflação (IPCA): rendimento nominal e ganho real",
+      "seoTitle": "Juros Compostos vs. Inflação (IPCA): Como Calcular o Ganho Real | Utilia",
+      "seoDescription": "Descubra por que o saldo final do seu simulador pode enganar sem descontar o IPCA. Tabela real de R$ 10.000 em 1 a 20 anos comparando valor líquido e poder de compra.",
+      "category": "Juros Compostos & Renda Fixa",
+      "toolId": "juros-compostos",
+      "ctaLabel": "Simular com desconto de IPCA",
+      "ctaClosingTitle": "Veja o poder de compra real da sua meta",
+      "ctaClosingDescription": "Marque a opção 'Descontar inflação estimada' no Simulador de Juros Compostos para enxergar seu patrimônio futuro em reais de hoje.",
+      "faqTitle": "Dúvidas sobre ganho real e inflação",
+      "faqSubtitle": "Diferença entre rendimento nominal e real e como aplicar a fórmula de Fisher.",
+      "author": "Equipe Editorial Utilia",
+      "reviewer": "Equipe Editorial Utilia",
+      "publishedAt": "2026-12-26",
+      "updatedAt": "2026-12-26",
+      "revisionNote": "Publicação inicial com deflação composta conferida no Simulador de Juros Compostos da Utilia (12% a.a. ilustrativo vs. IPCA de 4,5% a.a.).",
+      "summary": "O **rendimento nominal** é o número que aparece no extrato do banco; o **ganho real** é o que sobra de poder de compra depois de descontar a inflação (IPCA). Em 20 anos, **R$ 10.000,00** aplicados a **12% a.a.** viram **R$ 83.493,49 líquidos** após IR — mas com inflação média de **4,5% a.a.**, isso compra o equivalente a **R$ 34.619,98 de hoje**.",
+      "sections": [
+        {
+          "heading": "Por que olhar só o valor final engana no longo prazo",
+          "paragraphs": [
+            "Quando uma simulação mostra R$ 83 mil daqui a 20 anos, o cérebro compara esse valor com o preço das coisas hoje. Só que a inflação corrói o poder de compra **de forma composta**, ano após ano, exatamente como os juros.",
+            "**Premissa ilustrativa:** aplicação única de **R$ 10.000,00** a **12,00% a.a.** com IR regressivo, deflacionada por um IPCA médio hipotético de **4,50% a.a.**:"
+          ],
+          "table": {
+            "headers": ["Prazo", "Bruto nominal", "Líquido após IR", "Valor real (IPCA 4,5%)", "Perda pela inflação"],
+            "rows": [
+              ["1 ano (12m)", "R$ 11.200,00", "R$ 10.960,00", "R$ 10.488,04", "R$ 471,96"],
+              ["2 anos (24m)", "R$ 12.544,00", "R$ 12.098,80", "R$ 11.079,23", "R$ 1.019,57"],
+              ["5 anos (60m)", "R$ 17.623,42", "R$ 16.479,91", "R$ 13.224,32", "R$ 3.255,59"],
+              ["10 anos (120m)", "R$ 31.058,48", "R$ 27.899,71", "R$ 17.965,40", "R$ 9.934,31"],
+              ["20 anos (240m)", "R$ 96.462,93", "R$ 83.493,49", "R$ 34.619,98", "R$ 48.873,51"]
+            ]
+          },
+          "callout": "Em 20 anos, mais de metade da diferença nominal (R$ 48.873,51) serve apenas para repor o aumento dos preços. Mesmo assim, o capital mais que **triplica em poder de compra real** (de R$ 10.000 para R$ 34.619,98)."
+        },
+        {
+          "heading": "Como calcular na mão (fórmula exata)",
+          "paragraphs": [
+            "Não basta subtrair uma taxa da outra (`12% − 4,5%`). A conta correta divide os fatores (equação de Fisher):"
+          ],
+          "bullets": [
+            "**Taxa real anual (antes do IR):** `(1 + 0,12) ÷ (1 + 0,045) − 1 ≈ 7,18% a.a.` (e não `7,5%`).",
+            "**Deflação do montante final:** `Valor Real = Valor Líquido ÷ (1 + IPCA)^anos`. É exatamente essa fórmula que o [Simulador de Juros Compostos](/ferramentas/juros-compostos) usa."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "question": "Qual IPCA usar para planejar o longo prazo?",
+          "answer": "Não existe valor garantido. Uma faixa comum para simulação conservadora fica entre 4% e 5% ao ano — sempre vale testar dois cenários no simulador (um otimista e um mais alto)."
+        },
+        {
+          "question": "O IR é descontado sobre o ganho nominal ou só sobre o ganho real?",
+          "answer": "No Brasil, o IR da renda fixa incide sobre todo o **lucro nominal**, incluindo a parcela que apenas repôs a inflação. Por isso o simulador desconta o IR primeiro e deflaciona o montante líquido depois."
+        },
+        {
+          "question": "Se o investimento render exatamente o IPCA, eu ganho ou perco?",
+          "answer": "Em títulos tributados pelo IR, se o rendimento bruto empatar com a inflação, o desconto de 15% a 22,5% sobre o ganho nominal faz você ter **ganho real ligeiramente negativo** após o imposto."
+        },
+        {
+          "question": "O que é a equação de Fisher?",
+          "answer": "É a fórmula composta que separa juros reais da inflação: `(1 + taxa nominal) = (1 + taxa real) × (1 + inflação)`. É mais precisa do que simplesmente subtrair o IPCA da taxa do investimento."
+        },
+        {
+          "question": "Como vejo o valor real da minha meta no simulador?",
+          "answer": "Na aba *Meta Inversa* ou *Projetar Patrimônio* do [Simulador de Juros Compostos](/ferramentas/juros-compostos), marque **Descontar inflação estimada** e informe o IPCA anual desejado (ex.: 4,5%)."
+        }
+      ],
+      "sources": [
+        {
+          "label": "IBGE — Índice Nacional de Preços ao Consumidor Amplo (IPCA)",
+          "url": "https://www.ibge.gov.br/estatisticas/economicas/precos-e-custos/9256-indice-nacional-de-precos-ao-consumidor-amplo.html",
+          "note": "Indicador oficial de inflação do Brasil"
+        },
+        {
+          "label": "Lei nº 11.033/2004 — Tabela regressiva de IR em Renda Fixa (Planalto)",
+          "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm",
+          "note": "Tributação sobre o rendimento nominal no resgate"
+        }
+      ]
     }
   ]
 }

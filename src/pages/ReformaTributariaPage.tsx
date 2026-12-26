@@ -200,6 +200,7 @@ export function ReformaTributariaPage() {
   const [simplesRbt12ManualStr, setSimplesRbt12ManualStr] = useState('600000,00');
   const [simplesRbaManualStr, setSimplesRbaManualStr] = useState('600000,00');
   const [simplesRbaaManualStr, setSimplesRbaaManualStr] = useState('');
+  const [simplesRbaaConfirmedNoExcess, setSimplesRbaaConfirmedNoExcess] = useState(false);
   const [simplesActivityStartDate, setSimplesActivityStartDate] = useState('');
   const [simplesPaMonth, setSimplesPaMonth] = useState<number>(6);
   const [simplesSublimitExcessMonth, setSimplesSublimitExcessMonth] = useState<number | null>(null);
@@ -504,6 +505,7 @@ export function ReformaTributariaPage() {
             ? parsedSimplesRbaManual
             : undefined,
         rbaaManual: parsedSimplesRbaaManual,
+        rbaaConfirmedNoExcess: simplesRbaaConfirmedNoExcess,
         analysisHorizon: simplesHorizon,
         externalSubnationalRate: parsedSimplesExternalSubRate ?? undefined,
         cbsRefRate: parsedCbsRef ?? 10.5,
@@ -527,6 +529,7 @@ export function ReformaTributariaPage() {
       parsedSimplesRbt12Manual,
       parsedSimplesRbaManual,
       parsedSimplesRbaaManual,
+      simplesRbaaConfirmedNoExcess,
       simplesHorizon,
       parsedSimplesExternalSubRate,
       parsedCbsRef,
@@ -540,6 +543,7 @@ export function ReformaTributariaPage() {
     if (
       mode === 'simples-hibrido' &&
       (!simplesReady ||
+        simples.requiresRbaaConfirmation ||
         simples.simulationStatus === 'pendente-informacao' ||
         simples.simplesCeilingExceeded ||
         simples.requiresExternalSubnationalRate)
@@ -549,6 +553,7 @@ export function ReformaTributariaPage() {
   }, [
     mode,
     simplesReady,
+    simples.requiresRbaaConfirmation,
     simples.simulationStatus,
     simples.simplesCeilingExceeded,
     simples.requiresExternalSubnationalRate,
@@ -1719,22 +1724,14 @@ export function ReformaTributariaPage() {
                         <option value="2026">2026 — LC nº 123/2006 (oficial)</option>
                         <option value="2027">2027 — CGSN 196 e 199/2026 (CBS + IBS)</option>
                         <option value="2028">2028 — CGSN 196 e 199/2026 (transição)</option>
-                        <option value="2029" disabled>
-                          2029 — Aguardando tabela CGSN (transição IBS)
-                        </option>
-                        <option value="2030" disabled>
-                          2030 — Aguardando tabela CGSN (transição IBS)
-                        </option>
-                        <option value="2031" disabled>
-                          2031 — Aguardando tabela CGSN (transição IBS)
-                        </option>
-                        <option value="2032" disabled>
-                          2032 — Aguardando tabela CGSN (transição IBS)
-                        </option>
-                        <option value="2033">2033 — Pleno (depende regulamentação)</option>
+                        <option value="2029">2029 — Transição proj. (ISS 4,5% / IBS 10%)</option>
+                        <option value="2030">2030 — Transição proj. (ISS 4,0% / IBS 20%)</option>
+                        <option value="2031">2031 — Transição proj. (ISS 3,5% / IBS 30%)</option>
+                        <option value="2032">2032 — Transição proj. (ISS 3,0% / IBS 40%)</option>
+                        <option value="2033">2033 — Pleno proj. (depende regulamentação)</option>
                       </select>
                       <p className="mt-1 text-[11px] leading-snug text-slate-600">
-                        Anos 2029–2032 ainda não têm anexos publicados pelo CGSN; use 2028 (oficial) ou 2033 (projeção indicativa).
+                        Anos 2029–2033 refletem o cronograma EC 132/2023 + Res. CGSN 199/2026 como projeção indicativa (status INDETERMINADO até resolução final do CGSN).
                       </p>
                     </div>
                     <div>
@@ -1885,15 +1882,29 @@ export function ReformaTributariaPage() {
                         htmlFor="simp-rbaa-manual"
                         className="block text-xs font-semibold text-slate-700"
                       >
-                        RBAA ({simplesPaYear - 1}) — acumulado no ano-calendário anterior (opcional)
+                        RBAA ({simplesPaYear - 1}) — acumulado no ano-calendário anterior (obrigatória p/ conclusão)
                       </label>
                       <CurrencyInput
                         id="simp-rbaa-manual"
                         value={simplesRbaaManualStr}
-                        onChange={setSimplesRbaaManualStr}
-                        placeholder="Deixe vazio se não excedeu"
+                        onChange={(v) => {
+                          setSimplesRbaaManualStr(v);
+                          if (v.trim()) setSimplesRbaaConfirmedNoExcess(false);
+                        }}
+                        placeholder="Informe o valor ou confirme abaixo"
                         error={simplesRbaaError}
                       />
+                      <label className="mt-2 flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={simplesRbaaConfirmedNoExcess}
+                          onChange={(e) => setSimplesRbaaConfirmedNoExcess(e.target.checked)}
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-emerald-600"
+                        />
+                        <span>
+                          Confirmo que a RBAA de {simplesPaYear - 1} não ultrapassou sublimite ({formatBRL(simples.rbaaEffectiveSublimit)}) nem limite geral ({formatBRL(simples.rbaaEffectiveCeiling)}).
+                        </span>
+                      </label>
                       <p className="mt-1 text-xs leading-snug text-slate-600">
                         Verifica separadamente sublimite ({formatBRL(simples.rbaaEffectiveSublimit)}) e limite geral ({formatBRL(simples.rbaaEffectiveCeiling)}) de {simplesPaYear - 1}, cujos efeitos vigoram desde 01/01/{simplesPaYear}.
                       </p>

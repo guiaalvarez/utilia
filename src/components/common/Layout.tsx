@@ -276,8 +276,8 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
             </div>
           </Link>
 
-          {/* Navegação desktop: Mega-menu Ferramentas + 2 atalhos diretos + Busca Ctrl+K */}
-          <nav aria-label="Navegação principal" className="hidden items-center gap-1.5 lg:flex">
+          {/* Navegação desktop: Mega-menu Ferramentas + Guias + Busca Ctrl+K */}
+          <nav aria-label="Navegação principal" className="hidden items-center gap-2 lg:flex">
             {/* Mega-menu único "Ferramentas" */}
             <div ref={megaContainerRef} className="relative">
               <button
@@ -293,7 +293,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                     ? `Ferramenta ativa: ${activeTool.name} — abrir todas as ${HUB_TOOLS.length} ferramentas`
                     : `Abrir todas as ${HUB_TOOLS.length} ferramentas por categoria`
                 }
-                className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
                   activeTool || activeHub || megaOpen
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                     : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-slate-50'
@@ -414,35 +414,24 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
               )}
             </div>
 
-            {/* Atalho direto 1: Simulador Reforma Tributária 2027 */}
-            <Link
-              to={reformaTool.path}
-              aria-current={location.pathname === reformaTool.path ? 'page' : undefined}
-              className={`whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-                location.pathname === reformaTool.path
-                  ? 'bg-emerald-50 text-emerald-800'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-            >
-              {reformaTool.shortName}
-            </Link>
-
-            {/* Atalho direto 2: Guias Práticos */}
+            {/* Atalho direto: Guias Práticos */}
             <Link
               to="/guias"
               aria-current={isGuidesActive ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
                 isGuidesActive
-                  ? 'bg-emerald-50 text-emerald-800'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Guias</span>
             </Link>
 
+            <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
+
             {/* Busca rápida (Ctrl+K) */}
-            <div ref={searchContainerRef} className="relative ml-1">
+            <div ref={searchContainerRef} className="relative">
               <button
                 type="button"
                 onClick={() => {
@@ -451,7 +440,7 @@ export function Layout({ children, hideFooter = false }: LayoutProps) {
                 }}
                 aria-label="Abrir busca rápida (Ctrl+K)"
                 aria-expanded={searchOpen}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
               >
                 <Search className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                 <span>Buscar</span>

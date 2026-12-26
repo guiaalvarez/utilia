@@ -345,6 +345,7 @@ describe('§5 Reforma Tributária — Simples versionado, Sublimite, B2C estrito
       clientType: 'b2c',
       sectorReduction: 'padrao',
       pricingMode: 'manter-margem',
+      rbaaConfirmedNoExcess: true,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
@@ -570,6 +571,7 @@ describe('Segunda Rodada — Cobertura Estendida de Fronteiras, Modalidades e Li
       creditablePurchases: 20000,
       clientType: 'b2b' as const,
       sectorReduction: 'padrao' as const,
+      rbaaConfirmedNoExcess: true,
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     };

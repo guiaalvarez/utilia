@@ -12,15 +12,24 @@ export type PurchaseCreditProfile = 'padrao' | 'mesma-aliquota';
 
 export type SimplesAnexoReforma = 'anexo1' | 'anexo3' | 'anexo5';
 
-export type SimplesTablePeriod = '2026' | '2027' | '2028' | '2033';
+export type SimplesTablePeriod =
+  | '2026'
+  | '2027'
+  | '2028'
+  | '2029'
+  | '2030'
+  | '2031'
+  | '2032'
+  | '2033';
 
-/** Aceita o alias legado '2027-2028' (normalizado para '2027') sem quebrar integrações existentes. */
+/** Aceita o alias legado '2027-2028' (normalizado explicitamente para '2027') sem quebrar integrações existentes. */
 export type SimplesTablePeriodInput = SimplesTablePeriod | '2027-2028';
 
 export type SimplesTableStatus =
   | 'official-2026'
   | 'official-transition-2027'
   | 'official-transition-2028'
+  | 'pending-regulation-transition'
   | 'pending-regulation-2033';
 
 export type SimplesPricingMode = 'manter-margem' | 'mesmo-preco';
@@ -387,6 +396,12 @@ export interface SimplesHibridoInput {
    */
   previousYearCeilingExceeded?: boolean;
   /**
+   * Confirmação explícita do usuário de que a RBAA do ano anterior não ultrapassou sublimite nem limite geral,
+   * liberando resultado conclusivo quando o valor exato da RBAA não é digitado.
+   * Sem `rbaaManual`, sem os booleanos de excesso e sem esta confirmação, empresas já ativas retornam `INDETERMINADO`.
+   */
+  rbaaConfirmedNoExcess?: boolean;
+  /**
    * Horizonte temporal avaliado para efeitos de sublimite e exclusão:
    * - 'ano-corrente': período atual (`paYear` / `paMonth`).
    * - 'ano-seguinte': a partir de 1º de janeiro do ano-calendário subsequente (`paYear + 1`).
@@ -472,6 +487,12 @@ export interface SimplesHibridoResult {
   sublimitEffectStartLabel: string | null;
   /** True quando o excesso > 20% do sublimite exige informar o mês do excesso para definir se já vigora neste PA */
   requiresSublimitExcessMonth: boolean;
+  /** True quando empresa já ativa não informou RBAA nem confirmou ausência de excesso no ano anterior */
+  requiresRbaaConfirmation: boolean;
+  /** Tabela efetivamente aplicada no cálculo do DAS (ex.: '2026' em jan–fev/2027 devido ao adiamento RFB/CGIBS) */
+  effectiveDasTableUsed: SimplesTablePeriod;
+  /** True quando PA é jan/2027 ou fev/2027 e o motor aplica o regime legado (PIS/COFINS + ICMS/ISS) */
+  isJanFeb2027Deferred: boolean;
   /** True somente quando o impedimento de ICMS/ISS no DAS está EFETIVAMENTE ativo no PA/horizonte analisado */
   externalSubnationalAppliesNow: boolean;
   /** True quando o sublimite foi ultrapassado mas ICMS/ISS ainda permanece no DAS neste PA (excesso ≤ 20% no ano ou excesso > 20% no próprio mês) */
@@ -853,6 +874,68 @@ export interface SimplesBracketRow {
   federalConsumptionShare: number;
   /** Participação específica do IBS na repartição interna do DAS (0 em 2026; 0,17%–0,21% em 2027–2028; integral em 2033) */
   ibsShare: number;
+  /**
+   * Participação dos tributos não-consumo (IRPJ + CSLL + CPP) na repartição interna do DAS.
+   * Deve somar exatamente 1,00 (100%) com os tributos sobre consumo em toda faixa/anexo/ano.
+   */
+  nonConsumptionShare: number;
+}
+
+const r4 = (n: number): number => Math.round(n * 10000) / 10000;
+
+/**
+ * Gera a partição de transição gradual ICMS/ISS → IBS para 2029–2032 (EC nº 132/2023 + Res. CGSN nº 199/2026):
+ * - 2029: 90% ICMS/ISS + 10% IBS
+ * - 2030: 80% ICMS/ISS + 20% IBS
+ * - 2031: 70% ICMS/ISS + 30% IBS
+ * - 2032: 60% ICMS/ISS + 40% IBS
+ * Mantém a soma exata de 100,00% em todas as faixas e sinaliza status `pending-regulation-transition`.
+ */
+function buildTransitionYearTables(
+  base2027_2028: Record<SimplesAnexoReforma, SimplesBracketRow[]>,
+  legacySubnationalRatio: number,
+): Record<SimplesAnexoReforma, SimplesBracketRow[]> {
+  const buildAnnex = (rows: SimplesBracketRow[]): SimplesBracketRow[] =>
+    rows.map((row) => {
+      if (row.subnationalShare === 0) {
+        return { ...row };
+      }
+      const nextSubnational = r4(row.subnationalShare * legacySubnationalRatio);
+      const shiftedToIbs = r4(row.subnationalShare - nextSubnational);
+      const nextIbs = r4(row.ibsShare + shiftedToIbs);
+      return {
+        ...row,
+        subnationalShare: nextSubnational,
+        ibsShare: nextIbs,
+        consumptionShare: r4(row.federalConsumptionShare + nextSubnational + nextIbs),
+      };
+    });
+
+  return {
+    anexo1: buildAnnex(base2027_2028.anexo1),
+    anexo3: buildAnnex(base2027_2028.anexo3),
+    anexo5: buildAnnex(base2027_2028.anexo5),
+  };
+}
+
+/**
+ * Teto progressivo do ISS dentro do DAS nos anexos de serviços (III e V) conforme
+ * LC nº 123/2006 (Art. 18 §5º-G) e Resolução CGSN nº 199/2026 (DOU Extra 22/12/2026):
+ * 2026–2028: 5,0% | 2029: 4,5% | 2030: 4,0% | 2031: 3,5% | 2032: 3,0% | 2033: 0% (ISS extinto).
+ */
+export const SIMPLES_ISS_CAP_BY_PERIOD: Record<SimplesTablePeriod, number> = {
+  '2026': 0.05,
+  '2027': 0.05,
+  '2028': 0.05,
+  '2029': 0.045,
+  '2030': 0.04,
+  '2031': 0.035,
+  '2032': 0.03,
+  '2033': 0,
+};
+
+function assertNever(value: never): never {
+  throw new Error(`Período do Simples Nacional não suportado: ${String(value)}`);
 }
 
 /**
@@ -861,28 +944,28 @@ export interface SimplesBracketRow {
  */
 const SIMPLES_BRACKETS_2026: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
   anexo1: [
-    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.155, ibsShare: 0 }, // PIS 2,76 + COFINS 12,74 + ICMS 34,00
-    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.155, ibsShare: 0 },
-    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.155, ibsShare: 0 },
-    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.155, ibsShare: 0 },
-    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.155, ibsShare: 0 },
-    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0 }, // PIS 6,13 + COFINS 28,27 (ICMS fora)
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.155, ibsShare: 0, nonConsumptionShare: 0.505 }, // PIS 2,76 + COFINS 12,74 + ICMS 34,00
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.155, ibsShare: 0, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.155, ibsShare: 0, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.155, ibsShare: 0, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.155, ibsShare: 0, nonConsumptionShare: 0.51 },
+    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0, nonConsumptionShare: 0.656 }, // PIS 6,13 + COFINS 28,27 (ICMS fora)
   ],
   anexo3: [
-    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.156, ibsShare: 0 }, // PIS 2,78 + COFINS 12,82 + ISS 33,50
-    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.32, federalConsumptionShare: 0.171, ibsShare: 0 }, // PIS 3,05 + COFINS 14,05 + ISS 32,00
-    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.166, ibsShare: 0 }, // PIS 2,96 + COFINS 13,64 + ISS 32,50
-    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.166, ibsShare: 0 },
-    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.156, ibsShare: 0 },
-    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0 }, // PIS 3,47 + COFINS 16,03 (ISS fora)
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.156, ibsShare: 0, nonConsumptionShare: 0.509 }, // PIS 2,78 + COFINS 12,82 + ISS 33,50
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.32, federalConsumptionShare: 0.171, ibsShare: 0, nonConsumptionShare: 0.509 }, // PIS 3,05 + COFINS 14,05 + ISS 32,00
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.166, ibsShare: 0, nonConsumptionShare: 0.509 }, // PIS 2,96 + COFINS 13,64 + ISS 32,50
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.166, ibsShare: 0, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.156, ibsShare: 0, nonConsumptionShare: 0.509 },
+    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 }, // PIS 3,47 + COFINS 16,03 (ISS fora)
   ],
   anexo5: [
-    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.14, federalConsumptionShare: 0.1715, ibsShare: 0 }, // PIS 3,05 + COFINS 14,10 + ISS 14,00
-    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.17, federalConsumptionShare: 0.1715, ibsShare: 0 }, // PIS 3,05 + COFINS 14,10 + ISS 17,00
-    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.19, federalConsumptionShare: 0.1815, ibsShare: 0 }, // PIS 3,23 + COFINS 14,92 + ISS 19,00 (Planalto LC 123/06)
-    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.21, federalConsumptionShare: 0.1915, ibsShare: 0 }, // PIS 3,41 + COFINS 15,74 + ISS 21,00 (Planalto LC 123/06)
-    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.235, federalConsumptionShare: 0.1715, ibsShare: 0 }, // PIS 3,05 + COFINS 14,10 + ISS 23,50 (Planalto LC 123/06)
-    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0 }, // PIS 3,56 + COFINS 16,44 (ISS fora)
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.14, federalConsumptionShare: 0.1715, ibsShare: 0, nonConsumptionShare: 0.6885 }, // PIS 3,05 + COFINS 14,10 + ISS 14,00
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.17, federalConsumptionShare: 0.1715, ibsShare: 0, nonConsumptionShare: 0.6585 }, // PIS 3,05 + COFINS 14,10 + ISS 17,00
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.19, federalConsumptionShare: 0.1815, ibsShare: 0, nonConsumptionShare: 0.6285 }, // PIS 3,23 + COFINS 14,92 + ISS 19,00 (Planalto LC 123/06)
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.21, federalConsumptionShare: 0.1915, ibsShare: 0, nonConsumptionShare: 0.5985 }, // PIS 3,41 + COFINS 15,74 + ISS 21,00 (Planalto LC 123/06)
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.235, federalConsumptionShare: 0.1715, ibsShare: 0, nonConsumptionShare: 0.5935 }, // PIS 3,05 + COFINS 14,10 + ISS 23,50 (Planalto LC 123/06)
+    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0, nonConsumptionShare: 0.8 }, // PIS 3,56 + COFINS 16,44 (ISS fora)
   ],
 };
 
@@ -890,68 +973,74 @@ const SIMPLES_BRACKETS_2026: Record<SimplesAnexoReforma, SimplesBracketRow[]> = 
  * Tabelas oficiais 2027 e 2028 — LC nº 123/2006 alterada pela LC nº 214/2025 e LC nº 227/2026,
  * regulamentadas pelas Resoluções CGSN nº 196/2026 (DOU 24/11/2026) e nº 199/2026 (DOU Extra 22/12/2026):
  * - PIS e COFINS substituídos integralmente por CBS + parcela inicial de IBS (0,17% a 0,21%) nas faixas 1 a 5;
+ * - Anexo V 1ª faixa (Res. CGSN 199/2026 revogou a tabela anterior da Res. 196): CBS 16,96% + IBS 0,19% + ISS 14,00%
+ *   + IRPJ 25,00% + CSLL 15,00% + CPP 28,85% = 100,00%;
  * - ICMS e ISS permanecem no DAS em 2027–2028 (teto legal do ISS mantido em 5% pela Res. CGSN 199/2026);
- * - 6ª faixa ajustada em -0,10 p.p. na alíquota nominal (Anexo I: 18,90%; Anexo III: 32,90%; Anexo V: 30,40%)
- *   com nova repartição federal (CBS 34,02% no Anexo I; 19,29% no Anexo III; 19,78% no Anexo V).
+ * - 6ª faixa ajustada em -0,10 p.p. na alíquota nominal (Anexo I: 18,90%; Anexo III: 32,90%; Anexo V: 30,40%).
  */
 const SIMPLES_BRACKETS_2027_2028: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
   anexo1: [
-    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.1533, ibsShare: 0.0017 }, // CBS 15,33 + IBS 0,17 + ICMS 34,00
-    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.1533, ibsShare: 0.0017 },
-    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.1533, ibsShare: 0.0017 },
-    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.1533, ibsShare: 0.0017 },
-    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.1533, ibsShare: 0.0017 },
-    { limit: 4_800_000, rate: 0.189, deduction: 378_000, consumptionShare: 0.3402, subnationalShare: 0, federalConsumptionShare: 0.3402, ibsShare: 0 }, // IRPJ 13,58 + CSLL 10,06 + CBS 34,02 + CPP 42,34
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.1533, ibsShare: 0.0017, nonConsumptionShare: 0.505 },
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.34, federalConsumptionShare: 0.1533, ibsShare: 0.0017, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.1533, ibsShare: 0.0017, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.1533, ibsShare: 0.0017, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.335, federalConsumptionShare: 0.1533, ibsShare: 0.0017, nonConsumptionShare: 0.51 },
+    { limit: 4_800_000, rate: 0.189, deduction: 378_000, consumptionShare: 0.3402, subnationalShare: 0, federalConsumptionShare: 0.3402, ibsShare: 0, nonConsumptionShare: 0.6598 }, // IRPJ 13,58 + CSLL 10,06 + CBS 34,02 + CPP 42,34
   ],
   anexo3: [
-    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.1543, ibsShare: 0.0017 }, // CBS 15,43 + IBS 0,17 + ISS 33,50
-    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.32, federalConsumptionShare: 0.1691, ibsShare: 0.0019 }, // CBS 16,91 + IBS 0,19 + ISS 32,00
-    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.1641, ibsShare: 0.0019 }, // CBS 16,41 + IBS 0,19 + ISS 32,50
-    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.1641, ibsShare: 0.0019 },
-    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.1543, ibsShare: 0.0017 },
-    { limit: 4_800_000, rate: 0.329, deduction: 648_000, consumptionShare: 0.1929, subnationalShare: 0, federalConsumptionShare: 0.1929, ibsShare: 0 }, // IRPJ 35,09 + CSLL 15,04 + CBS 19,29 + CPP 30,58
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.1543, ibsShare: 0.0017, nonConsumptionShare: 0.509 },
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.32, federalConsumptionShare: 0.1691, ibsShare: 0.0019, nonConsumptionShare: 0.509 },
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.1641, ibsShare: 0.0019, nonConsumptionShare: 0.509 },
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.325, federalConsumptionShare: 0.1641, ibsShare: 0.0019, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.335, federalConsumptionShare: 0.1543, ibsShare: 0.0017, nonConsumptionShare: 0.509 },
+    { limit: 4_800_000, rate: 0.329, deduction: 648_000, consumptionShare: 0.1929, subnationalShare: 0, federalConsumptionShare: 0.1929, ibsShare: 0, nonConsumptionShare: 0.8071 }, // IRPJ 35,09 + CSLL 15,04 + CBS 19,29 + CPP 30,58
   ],
   anexo5: [
-    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.14, federalConsumptionShare: 0.1696, ibsShare: 0.0019 }, // CBS 16,96 + IBS 0,19 + ISS 14,00
-    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.17, federalConsumptionShare: 0.1696, ibsShare: 0.0019 },
-    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.19, federalConsumptionShare: 0.1795, ibsShare: 0.002 }, // CBS 17,95 + IBS 0,20 + ISS 19,00
-    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.21, federalConsumptionShare: 0.1894, ibsShare: 0.0021 }, // CBS 18,94 + IBS 0,21 + ISS 21,00
-    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.235, federalConsumptionShare: 0.1696, ibsShare: 0.0019 }, // CBS 16,96 + IBS 0,19 + ISS 23,50
-    { limit: 4_800_000, rate: 0.304, deduction: 540_000, consumptionShare: 0.1978, subnationalShare: 0, federalConsumptionShare: 0.1978, ibsShare: 0 }, // IRPJ 35,10 + CSLL 15,54 + CBS 19,78 + CPP 29,58
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.14, federalConsumptionShare: 0.1696, ibsShare: 0.0019, nonConsumptionShare: 0.6885 }, // IRPJ 25 + CSLL 15 + CBS 16,96 + CPP 28,85 + ISS 14 + IBS 0,19
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.17, federalConsumptionShare: 0.1696, ibsShare: 0.0019, nonConsumptionShare: 0.6585 },
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.19, federalConsumptionShare: 0.1795, ibsShare: 0.002, nonConsumptionShare: 0.6285 },
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.21, federalConsumptionShare: 0.1894, ibsShare: 0.0021, nonConsumptionShare: 0.5985 },
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.235, federalConsumptionShare: 0.1696, ibsShare: 0.0019, nonConsumptionShare: 0.5935 },
+    { limit: 4_800_000, rate: 0.304, deduction: 540_000, consumptionShare: 0.1978, subnationalShare: 0, federalConsumptionShare: 0.1978, ibsShare: 0, nonConsumptionShare: 0.8022 }, // IRPJ 35,10 + CSLL 15,54 + CBS 19,78 + CPP 29,58
   ],
 };
+
+const SIMPLES_BRACKETS_2029_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.9);
+const SIMPLES_BRACKETS_2030_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.8);
+const SIMPLES_BRACKETS_2031_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.7);
+const SIMPLES_BRACKETS_2032_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.6);
 
 /**
  * Projeção indicativa para 2033 (sistema pleno — Art. 128 ADCT):
  * ICMS e ISS são definitivamente extintos e suas parcelas na repartição interna do DAS passam integralmente ao IBS.
- * ATENÇÃO: alíquotas definitivas de IBS, sublimite definitivo do IBS e consolidação final dos anexos de 2033 ainda
- * dependem de regulamentação futura (Senado Federal, leis estaduais/municipais e resoluções CGSN).
- * Por isso, o motor marca 2033 expressamente como `depende-regulamentacao` / `INDETERMINADO`.
+ * Baseada na partilha da Res. CGSN nº 199/2026 (Anexo V 1ª faixa: CBS 16,96% + IBS 14,19% = 31,15%;
+ * soma total com IRPJ 25% + CSLL 15% + CPP 28,85% = 100,00%).
+ * ATENÇÃO: alíquotas definitivas de IBS, sublimite definitivo e anexos finais de 2033 ainda dependem de regulamentação futura.
  */
 const SIMPLES_BRACKETS_2033_PROJECTED: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
   anexo1: [
-    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.3417, federalConsumptionShare: 0.1533, ibsShare: 0.3417 },
-    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.3417, federalConsumptionShare: 0.1533, ibsShare: 0.3417 },
-    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367 },
-    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367 },
-    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367 },
-    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0 },
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.3417, federalConsumptionShare: 0.1533, ibsShare: 0.3417, nonConsumptionShare: 0.505 },
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.3417, federalConsumptionShare: 0.1533, ibsShare: 0.3417, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367, nonConsumptionShare: 0.51 },
+    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0, nonConsumptionShare: 0.656 },
   ],
   anexo3: [
-    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.3367, federalConsumptionShare: 0.1543, ibsShare: 0.3367 },
-    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.3219, federalConsumptionShare: 0.1691, ibsShare: 0.3219 },
-    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.3269, federalConsumptionShare: 0.1641, ibsShare: 0.3269 },
-    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.3269, federalConsumptionShare: 0.1641, ibsShare: 0.3269 },
-    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.3367, federalConsumptionShare: 0.1543, ibsShare: 0.3367 },
-    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0 },
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.3367, federalConsumptionShare: 0.1543, ibsShare: 0.3367, nonConsumptionShare: 0.509 },
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.3219, federalConsumptionShare: 0.1691, ibsShare: 0.3219, nonConsumptionShare: 0.509 },
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.3269, federalConsumptionShare: 0.1641, ibsShare: 0.3269, nonConsumptionShare: 0.509 },
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.3269, federalConsumptionShare: 0.1641, ibsShare: 0.3269, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.3367, federalConsumptionShare: 0.1543, ibsShare: 0.3367, nonConsumptionShare: 0.509 },
+    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 },
   ],
   anexo5: [
-    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.1419, federalConsumptionShare: 0.1696, ibsShare: 0.1419 },
-    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.1719, federalConsumptionShare: 0.1696, ibsShare: 0.1719 },
-    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.192, federalConsumptionShare: 0.1795, ibsShare: 0.192 },
-    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.2121, federalConsumptionShare: 0.1894, ibsShare: 0.2121 },
-    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.2369, federalConsumptionShare: 0.1696, ibsShare: 0.2369 },
-    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0 },
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.1419, federalConsumptionShare: 0.1696, ibsShare: 0.1419, nonConsumptionShare: 0.6885 },
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.1719, federalConsumptionShare: 0.1696, ibsShare: 0.1719, nonConsumptionShare: 0.6585 },
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.192, federalConsumptionShare: 0.1795, ibsShare: 0.192, nonConsumptionShare: 0.6285 },
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.2121, federalConsumptionShare: 0.1894, ibsShare: 0.2121, nonConsumptionShare: 0.5985 },
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.2369, federalConsumptionShare: 0.1696, ibsShare: 0.2369, nonConsumptionShare: 0.5935 },
+    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0, nonConsumptionShare: 0.8 },
   ],
 };
 
@@ -985,29 +1074,91 @@ export const SIMPLES_BRACKETS_BY_PERIOD: Record<
       'Vigência 2028 (LC nº 214/2025, LC nº 227/2026, Res. CGSN nº 196/2026 e nº 199/2026): segundo ano da transição com CBS + IBS inicial (0,17%–0,21%) + ICMS/ISS no DAS (teto ISS 5% mantido até 31/12/2028; redução gradual do ISS inicia em 2029) e 6ª faixa ajustada (18,90% / 32,90% / 30,40%).',
     tables: SIMPLES_BRACKETS_2027_2028,
   },
+  '2029': {
+    status: 'pending-regulation-transition',
+    effectiveRange: '01/01/2029 a 31/12/2029 (transição projetada — depende de regulamentação CGSN)',
+    legalNote:
+      'Transição 2029 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 90% da parcela subnacional em ICMS/ISS + 10% migrados para IBS; teto do ISS nos Anexos III e V cai para 4,5%. Anexos definitivos de 2029 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
+    tables: SIMPLES_BRACKETS_2029_PROJECTED,
+  },
+  '2030': {
+    status: 'pending-regulation-transition',
+    effectiveRange: '01/01/2030 a 31/12/2030 (transição projetada — depende de regulamentação CGSN)',
+    legalNote:
+      'Transição 2030 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 80% da parcela subnacional em ICMS/ISS + 20% migrados para IBS; teto do ISS nos Anexos III e V cai para 4,0%. Anexos definitivos de 2030 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
+    tables: SIMPLES_BRACKETS_2030_PROJECTED,
+  },
+  '2031': {
+    status: 'pending-regulation-transition',
+    effectiveRange: '01/01/2031 a 31/12/2031 (transição projetada — depende de regulamentação CGSN)',
+    legalNote:
+      'Transição 2031 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 70% da parcela subnacional em ICMS/ISS + 30% migrados para IBS; teto do ISS nos Anexos III e V cai para 3,5%. Anexos definitivos de 2031 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
+    tables: SIMPLES_BRACKETS_2031_PROJECTED,
+  },
+  '2032': {
+    status: 'pending-regulation-transition',
+    effectiveRange: '01/01/2032 a 31/12/2032 (transição projetada — depende de regulamentação CGSN)',
+    legalNote:
+      'Transição 2032 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 60% da parcela subnacional em ICMS/ISS + 40% migrados para IBS; teto do ISS nos Anexos III e V cai para 3,0%. Anexos definitivos de 2032 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
+    tables: SIMPLES_BRACKETS_2032_PROJECTED,
+  },
   '2033': {
     status: 'pending-regulation-2033',
     effectiveRange: 'A partir de 01/01/2033 (projeção — depende de regulamentação futura)',
     legalNote:
-      'Projeção indicativa 2033 (Art. 128 ADCT): ICMS e ISS extintos e substituídos integralmente pelo IBS na partilha do DAS. Alíquotas definitivas do IBS, sublimite definitivo e anexos finais do CGSN para 2033 ainda dependem de regulamentação futura — por isso o simulador NÃO emite recomendação definitiva para 2033.',
+      'Projeção indicativa 2033 (Art. 128 ADCT): ICMS e ISS extintos e substituídos integralmente pelo IBS na partilha do DAS (teto ISS 0%). Alíquotas definitivas do IBS, sublimite definitivo e anexos finais do CGSN para 2033 ainda dependem de regulamentação futura — por isso o simulador NÃO emite recomendação definitiva para 2033.',
     tables: SIMPLES_BRACKETS_2033_PROJECTED,
   },
 };
 
+/**
+ * Resolução estrita e exaustiva do período da tabela do Simples Nacional.
+ * Nunca redireciona silenciosamente 2029–2032 para 2033 nem aceita anos fora de 2026–2033 sem erro explícito.
+ */
 export function normalizeSimplesPeriod(
   period?: SimplesTablePeriodInput,
   paYear?: number,
 ): SimplesTablePeriod {
   if (typeof paYear === 'number' && Number.isFinite(paYear)) {
-    if (paYear <= 2026) return '2026';
-    if (paYear === 2027) return '2027';
-    if (paYear === 2028) return '2028';
-    return '2033';
+    const yearInt = Math.trunc(paYear);
+    switch (yearInt) {
+      case 2026:
+        return '2026';
+      case 2027:
+        return '2027';
+      case 2028:
+        return '2028';
+      case 2029:
+        return '2029';
+      case 2030:
+        return '2030';
+      case 2031:
+        return '2031';
+      case 2032:
+        return '2032';
+      case 2033:
+        return '2033';
+      default:
+        throw new Error(
+          `Ano-calendário ${yearInt} sem tabela do Simples Nacional suportada (anos suportados: 2026 a 2033).`,
+        );
+    }
   }
-  if (!period || period === '2026') return '2026';
-  if (period === '2027-2028' || period === '2027') return '2027';
-  if (period === '2028') return '2028';
-  return '2033';
+  if (!period) return '2026';
+  if (period === '2027-2028') return '2027';
+  switch (period) {
+    case '2026':
+    case '2027':
+    case '2028':
+    case '2029':
+    case '2030':
+    case '2031':
+    case '2032':
+    case '2033':
+      return period;
+    default:
+      return assertNever(period);
+  }
 }
 
 const MONTH_SHORT_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
@@ -1125,9 +1276,11 @@ function getFifthBracketSubnationalCeilingRate(
   const row5 = SIMPLES_BRACKETS_BY_PERIOD[period].tables[anexo][4];
   const eff5 = (3_600_000 * row5.rate - row5.deduction) / 3_600_000;
   const rawSubnational = eff5 * row5.subnationalShare;
-  // Nos anexos de serviços (III e V), em 2026–2028 vigora o teto legal de 5% do ISS (Art. 18 §5º-G LC 123/06)
+  // Nos anexos de serviços (III e V), aplica teto progressivo oficial do ISS (Res. CGSN nº 199/2026):
+  // 2026–2028: 5,0% | 2029: 4,5% | 2030: 4,0% | 2031: 3,5% | 2032: 3,0% | 2033: 0% (extinto)
   if ((anexo === 'anexo3' || anexo === 'anexo5') && period !== '2033') {
-    return Math.min(0.05, rawSubnational);
+    const issCap = SIMPLES_ISS_CAP_BY_PERIOD[period];
+    return Math.min(issCap, rawSubnational);
   }
   return rawSubnational;
 }
@@ -1655,13 +1808,27 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
                     : ` Efeito a partir de 01/01/${paYear + 1} (Art. 20, §1º-A, I LC nº 123/2006).`
             }`;
 
+  // Validação de RBAA obrigatória para empresas já ativas no ano anterior
+  const hasExplicitRbaaInfo =
+    rbaa !== null ||
+    Boolean(input.previousYearSublimitExceeded) ||
+    Boolean(input.previousYearCeilingExceeded) ||
+    Boolean(input.rbaaConfirmedNoExcess);
+  const requiresRbaaConfirmation = !isOpeningYear && !hasExplicitRbaaInfo;
+
+  // Caminho de cálculo explícito para jan–fev/2027 (adiamento RFB/CGIBS de 23/12/2026 / ADIs 8.053 e 8.071 STF):
+  // mantém tabela legada de 2026 (PIS/COFINS + ICMS/ISS) em jan–fev/2027 e aplica tabela 2027 (CBS + IBS inicial) de mar–dez/2027.
+  const isJanFeb2027Deferred =
+    simplesPeriod === '2027' && paMonth !== null && (paMonth === 1 || paMonth === 2);
+  const effectiveDasTableUsed: SimplesTablePeriod = isJanFeb2027Deferred ? '2026' : simplesPeriod;
+
   const {
     rate: dasRate,
     consumptionShare,
     federalOnlyRate,
     federalConsumptionShare,
     breakdownLabel: dasConsumptionBreakdownLabel,
-  } = calcDasEffective(rbt12, input.anexo, simplesPeriod, externalSubnationalAppliesNow);
+  } = calcDasEffective(rbt12, input.anexo, effectiveDasTableUsed, externalSubnationalAppliesNow);
 
   const { multiplier } = getReductionMultiplier(input.sectorReduction);
   const creditMultiplier = purchaseProfile === 'mesma-aliquota' ? multiplier : 1;
@@ -1767,6 +1934,11 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
       `Mês em que a RBA ultrapassou ${formatMoneyBRInline(effectiveGeneralCeilingTolerance20)} (> 20% do limite geral) — necessário para determinar se este ${paLabel} ainda recolhe o último DAS ou já está excluído do Simples.`,
     );
   }
+  if (requiresRbaaConfirmation) {
+    missingFields.push(
+      `RBAA de ${paYear - 1} não informada — informe a Receita Bruta Acumulada no Ano-calendário Anterior (${paYear - 1}) ou confirme que não houve excesso de sublimite/limite geral para liberar recomendação conclusiva.`,
+    );
+  }
   if (requiresExternalSubnationalRate) {
     missingFields.push(
       `Alíquota externa de ${subnationalTaxName} (%) recolhida fora do DAS — obrigatória com impedimento do sublimite ativo neste período (${sublimitEffectStartLabel}).`,
@@ -1785,9 +1957,9 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
       `RBA de ${paYear} não informada separadamente — assumida igual ao RBT12 (${formatMoneyBRInline(rba)}).`,
     );
   }
-  if (simplesPeriod === '2027' && paMonth !== null && (paMonth === 1 || paMonth === 2)) {
+  if (isJanFeb2027Deferred) {
     estimatedPremises.push(
-      `PA ${formatMonthYearNumeric(2027, paMonth)} (jan–fev/2027): sujeito à harmonização operacional entre a vigência nominal de 01/01/2027 das Resoluções CGSN nº 196/199 e o adiamento da cobrança de CBS/IBS para 01/03/2027 (Comunicado Conjunto RFB/CGIBS de 23/12/2026).`,
+      `PA ${formatMonthYearNumeric(2027, paMonth!)} (jan–fev/2027): motor aplicou a tabela legada de 2026 (PIS/COFINS + ${subnationalTaxName}) devido ao adiamento da cobrança de CBS/IBS para 01/03/2027 (Comunicado Conjunto RFB/CGIBS de 23/12/2026 / ADIs 8.053 e 8.071 STF).`,
     );
   }
 
@@ -1809,12 +1981,15 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
       : isOpeningYear && rbaExceededCeilingTol20
         ? 'Simples Nacional não aplicável (exclusão retroativa ao início de atividade)'
         : 'Simples Nacional não aplicável (limite geral ultrapassado)';
-  } else if (requiresSublimitExcessMonth || requiresExternalSubnationalRate) {
+  } else if (requiresRbaaConfirmation || requiresSublimitExcessMonth || requiresExternalSubnationalRate) {
     simulationStatus = 'pendente-informacao';
     simulationStatusLabel = 'Simulação incompleta — depende de informação adicional';
   } else if (simplesPeriod === '2033') {
     simulationStatus = 'depende-regulamentacao';
     simulationStatusLabel = 'Projeção indicativa 2033 — depende de regulamentação futura';
+  } else if (periodMeta.status === 'pending-regulation-transition') {
+    simulationStatus = 'depende-regulamentacao';
+    simulationStatusLabel = `Transição projetada ${simplesPeriod} — depende de resolução futura do CGSN`;
   } else if (estimatedPremises.length > 0) {
     simulationStatus = 'estimada';
     simulationStatusLabel = 'Simulação válida com premissas estimadas';
@@ -1845,12 +2020,18 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   } else if (simplesCeilingExceeded) {
     recommended = 'NAO_APLICAVEL';
     summaryReason = simplesCeilingWarning!;
+  } else if (requiresRbaaConfirmation) {
+    recommended = 'INDETERMINADO';
+    summaryReason = `Resultado ainda não conclusivo: como a empresa já estava ativa em ${paYear - 1}, informe a RBAA de ${paYear - 1} ou confirme explicitamente que não houve excesso de sublimite/limite geral no ano anterior.`;
   } else if (requiresSublimitExcessMonth) {
     recommended = 'INDETERMINADO';
     summaryReason = `Resultado ainda não conclusivo no ${paLabel}: como a RBA (${formatMoneyBRInline(rba)}) ultrapassou ${formatMoneyBRInline(effectiveSublimitTolerance20)} (> 20% do sublimite), precisamos saber em qual mês ocorreu o excesso para determinar se o ${subnationalTaxName} já sai do DAS neste PA (mês subsequente) ou ainda permanece no DAS (se o excesso ocorreu neste próprio mês — Art. 20, §1º-A, II da LC nº 123/2006).`;
   } else if (requiresExternalSubnationalRate) {
     recommended = 'INDETERMINADO';
     summaryReason = `Resultado ainda não conclusivo: como o ${subnationalTaxName} passa a ser recolhido fora do DAS neste período (${sublimitEffectStartLabel}), não substituímos a alíquota ausente por zero nem emitimos recomendação definitiva. Informe a alíquota externa de ${subnationalTaxName} (%) ao lado para recalcular e comparar corretamente Por Dentro × Híbrido.`;
+  } else if (periodMeta.status === 'pending-regulation-transition') {
+    recommended = 'INDETERMINADO';
+    summaryReason = `Projeção de transição para ${simplesPeriod} sem recomendação definitiva: o cronograma gradual ICMS/ISS → IBS (e redução progressiva do teto de ISS no Anexo V para ${(SIMPLES_ISS_CAP_BY_PERIOD[simplesPeriod] * 100).toFixed(1).replace('.', ',')}% — Res. CGSN nº 199/2026) está modelado indicativamente, mas os anexos oficiais de ${simplesPeriod} ainda dependem de resolução futura do CGSN.`;
   } else if (simplesPeriod === '2033') {
     recommended = 'INDETERMINADO';
     summaryReason = `Projeção indicativa para 2033 sem recomendação definitiva: embora ICMS e ISS sejam extintos em 2033 (Art. 128 ADCT) e substituídos integralmente pelo IBS na partilha do DAS, as alíquotas definitivas do IBS e os anexos finais do Simples Nacional para 2033 ainda dependem de resoluções futuras do Senado Federal, leis estaduais/municipais e regulamentação complementar do CGSN.`;
@@ -1941,6 +2122,9 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
     sublimitEffectTiming,
     sublimitEffectStartLabel,
     requiresSublimitExcessMonth,
+    requiresRbaaConfirmation,
+    effectiveDasTableUsed,
+    isJanFeb2027Deferred,
     externalSubnationalAppliesNow,
     subnationalRemainsInDasThisYear,
     simplesCeilingExceeded,
