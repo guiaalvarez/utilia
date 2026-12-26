@@ -199,7 +199,11 @@ export function ReformaTributariaPage() {
   const [simplesRbt12Mode, setSimplesRbt12Mode] = useState<SimplesRbt12Mode>('estimado-mensal');
   const [simplesRbt12ManualStr, setSimplesRbt12ManualStr] = useState('600000,00');
   const [simplesRbaManualStr, setSimplesRbaManualStr] = useState('600000,00');
-  const [simplesPrevYearSublimit, setSimplesPrevYearSublimit] = useState(false);
+  const [simplesRbaaManualStr, setSimplesRbaaManualStr] = useState('');
+  const [simplesActivityStartDate, setSimplesActivityStartDate] = useState('');
+  const [simplesPaMonth, setSimplesPaMonth] = useState<number>(6);
+  const [simplesSublimitExcessMonth, setSimplesSublimitExcessMonth] = useState<number | null>(null);
+  const [simplesCeilingExcessMonth, setSimplesCeilingExcessMonth] = useState<number | null>(null);
   const [simplesHorizon, setSimplesHorizon] = useState<SimplesAnalysisHorizon>('ano-corrente');
   const [simplesPurchases, setSimplesPurchases] = useState('10000,00');
   const [simplesAnexo, setSimplesAnexo] = useState<SimplesAnexoReforma>('anexo3');
@@ -302,6 +306,8 @@ export function ReformaTributariaPage() {
   const parsedSimplesRev = parseMoneyInput(simplesRevenue);
   const parsedSimplesRbt12Manual = parseMoneyInput(simplesRbt12ManualStr);
   const parsedSimplesRbaManual = parseMoneyInput(simplesRbaManualStr);
+  const parsedSimplesRbaaManual =
+    simplesRbaaManualStr.trim() !== '' ? parseMoneyInput(simplesRbaaManualStr) : null;
   const parsedSimplesPurchRaw = parseMoneyInput(simplesPurchases);
   const parsedSimplesPurch = parsedSimplesPurchRaw ?? 0;
   const parsedSimplesExternalSubRate =
@@ -318,7 +324,7 @@ export function ReformaTributariaPage() {
       ? simplesRbt12ManualStr.includes('-')
         ? 'Valores negativos não são permitidos no RBT12.'
         : parsedSimplesRbt12Manual === null || parsedSimplesRbt12Manual < 0
-          ? 'Informe o RBT12 efetivo dos últimos 12 meses (R$ 0,00 ou maior).'
+          ? 'Informe o RBT12 efetivo da janela legal (R$ 0,00 ou maior).'
           : parsedSimplesRbt12Manual > MAX_CURRENCY_VALUE
             ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
             : null
@@ -330,6 +336,16 @@ export function ReformaTributariaPage() {
         : parsedSimplesRbaManual === null || parsedSimplesRbaManual < 0
           ? 'Informe a RBA acumulada no ano-calendário (R$ 0,00 ou maior).'
           : parsedSimplesRbaManual > MAX_CURRENCY_VALUE
+            ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
+            : null
+      : null;
+  const simplesRbaaError =
+    simplesRbaaManualStr.trim() !== ''
+      ? simplesRbaaManualStr.includes('-')
+        ? 'Valores negativos não são permitidos na RBAA.'
+        : parsedSimplesRbaaManual === null || parsedSimplesRbaaManual < 0
+          ? 'Informe uma RBAA válida (R$ 0,00 ou maior) ou deixe em branco.'
+          : parsedSimplesRbaaManual > MAX_CURRENCY_VALUE
             ? 'Valor máximo suportado: R$ 1.000.000.000,00.'
             : null
       : null;
@@ -378,6 +394,7 @@ export function ReformaTributariaPage() {
     !simplesRevError &&
     !simplesRbt12Error &&
     !simplesRbaError &&
+    !simplesRbaaError &&
     !simplesPurchError &&
     !simplesExternalSubRateError &&
     !cbsError &&
@@ -458,6 +475,8 @@ export function ReformaTributariaPage() {
     }, 60);
   };
 
+  const simplesPaYear = Number(simplesPeriod);
+
   const simples = useMemo(
     () =>
       calculateSimplesHibrido({
@@ -469,6 +488,11 @@ export function ReformaTributariaPage() {
         purchaseCreditProfile,
         pricingMode,
         simplesPeriod,
+        paYear: simplesPaYear,
+        paMonth: simplesPaMonth,
+        sublimitExcessMonth: simplesSublimitExcessMonth,
+        ceilingExcessMonth: simplesCeilingExcessMonth,
+        activityStartDate: simplesActivityStartDate || null,
         rbt12Mode: simplesRbt12Mode,
         rbt12Manual:
           simplesRbt12Mode === 'manual' && parsedSimplesRbt12Manual !== null
@@ -478,7 +502,7 @@ export function ReformaTributariaPage() {
           simplesRbt12Mode === 'manual' && parsedSimplesRbaManual !== null
             ? parsedSimplesRbaManual
             : undefined,
-        previousYearSublimitExceeded: simplesPrevYearSublimit,
+        rbaaManual: parsedSimplesRbaaManual,
         analysisHorizon: simplesHorizon,
         externalSubnationalRate: parsedSimplesExternalSubRate ?? undefined,
         cbsRefRate: parsedCbsRef ?? 10.5,
@@ -493,10 +517,15 @@ export function ReformaTributariaPage() {
       purchaseCreditProfile,
       pricingMode,
       simplesPeriod,
+      simplesPaYear,
+      simplesPaMonth,
+      simplesSublimitExcessMonth,
+      simplesCeilingExcessMonth,
+      simplesActivityStartDate,
       simplesRbt12Mode,
       parsedSimplesRbt12Manual,
       parsedSimplesRbaManual,
-      simplesPrevYearSublimit,
+      parsedSimplesRbaaManual,
       simplesHorizon,
       parsedSimplesExternalSubRate,
       parsedCbsRef,
@@ -1634,11 +1663,78 @@ export function ReformaTributariaPage() {
                   />
                 </div>
 
-                {/* Apuração de RBT12 (faixa DAS) e RBA (sublimite e exclusão): Estimado (12x) vs Manual Efetivo */}
+                {/* Período de Apuração (PA) e Vigência da Tabela */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="simp-period" className="block text-xs font-semibold text-slate-700">
+                        Ano / Tabela do Simples
+                      </label>
+                      <select
+                        id="simp-period"
+                        value={simplesPeriod}
+                        onChange={(e) => setSimplesPeriod(e.target.value as SimplesTablePeriod)}
+                        className="mt-1 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800"
+                      >
+                        <option value="2026">2026 — LC nº 123/2006 (oficial)</option>
+                        <option value="2027">2027 — CGSN 196 e 199/2026 (CBS + IBS)</option>
+                        <option value="2028">2028 — CGSN 196 e 199/2026 (transição)</option>
+                        <option value="2033">2033 — Pleno (depende regulamentação)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="simp-pa-month" className="block text-xs font-semibold text-slate-700">
+                        Mês do Período de Apuração (PA)
+                      </label>
+                      <select
+                        id="simp-pa-month"
+                        value={simplesPaMonth}
+                        onChange={(e) => {
+                          const nextMonth = Number(e.target.value);
+                          setSimplesPaMonth(nextMonth);
+                          if (simplesSublimitExcessMonth !== null && simplesSublimitExcessMonth > nextMonth) {
+                            setSimplesSublimitExcessMonth(nextMonth);
+                          }
+                          if (simplesCeilingExcessMonth !== null && simplesCeilingExcessMonth > nextMonth) {
+                            setSimplesCeilingExcessMonth(nextMonth);
+                          }
+                        }}
+                        className="mt-1 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800"
+                      >
+                        {[
+                          '01 — Janeiro',
+                          '02 — Fevereiro',
+                          '03 — Março',
+                          '04 — Abril',
+                          '05 — Maio',
+                          '06 — Junho',
+                          '07 — Julho',
+                          '08 — Agosto',
+                          '09 — Setembro',
+                          '10 — Outubro',
+                          '11 — Novembro',
+                          '12 — Dezembro',
+                        ].map((label, idx) => (
+                          <option key={label} value={idx + 1}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <p className="text-[11px] leading-snug text-slate-700">
+                    <strong>Janela legal da RBT12 ({simples.paLabel}):</strong> {simples.rbt12WindowLabel}
+                  </p>
+                  <p className="text-[11px] leading-snug text-slate-600">
+                    {simples.simplesTableLegalNote}
+                  </p>
+                </div>
+
+                {/* Apuração de RBT12 (faixa DAS), RBA (ano corrente) e RBAA (ano anterior) */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-800">
-                      RBT12 (faixa DAS) e RBA (sublimite / teto)
+                      RBT12 (faixa DAS), RBA ({simplesPaYear}) e RBAA ({simplesPaYear - 1})
                     </span>
                     <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 tabular-nums">
                       RBT12 {formatBRL(simples.rbt12)} • RBA {formatBRL(simples.rba)}
@@ -1680,7 +1776,7 @@ export function ReformaTributariaPage() {
                           : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'
                       }`}
                     >
-                      Informar RBT12 e RBA reais
+                      Informar RBT12 / RBA reais
                     </button>
                   </div>
 
@@ -1691,7 +1787,11 @@ export function ReformaTributariaPage() {
                           htmlFor="simp-rbt12-manual"
                           className="block text-xs font-semibold text-slate-700"
                         >
-                          RBT12 — últimos 12 meses anteriores (define faixa/alíquota do DAS)
+                          RBT12 — {simples.rbt12WindowRule === '12-meses-anteriores-ao-mes-anterior'
+                            ? '12 meses anteriores ao mês anterior ao PA (define faixa do DAS)'
+                            : simples.rbt12WindowRule === 'proporcional-inicio-atividade'
+                              ? 'receita proporcionalizada de início de atividade (define faixa do DAS)'
+                              : '12 meses imediatamente anteriores ao PA (define faixa do DAS)'}
                         </label>
                         <CurrencyInput
                           id="simp-rbt12-manual"
@@ -1705,7 +1805,7 @@ export function ReformaTributariaPage() {
                           htmlFor="simp-rba-manual"
                           className="block text-xs font-semibold text-slate-700"
                         >
-                          RBA — acumulado no ano-calendário, jan até o mês (verifica sublimite R$ 3,6M e teto R$ 4,8M)
+                          RBA ({simplesPaYear}) — acumulado no ano-calendário até o PA (sublimite {formatBRL(simples.effectiveSublimit)} / teto {formatBRL(simples.effectiveGeneralCeiling)})
                         </label>
                         <CurrencyInput
                           id="simp-rba-manual"
@@ -1714,32 +1814,145 @@ export function ReformaTributariaPage() {
                           error={simplesRbaError}
                         />
                       </div>
-                      <label className="flex cursor-pointer items-start gap-2 text-[11px] font-medium leading-snug text-slate-700">
-                        <input
-                          type="checkbox"
-                          checked={simplesPrevYearSublimit}
-                          onChange={(e) => setSimplesPrevYearSublimit(e.target.checked)}
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-emerald-600"
-                        />
-                        <span>
-                          A empresa já ultrapassou R$ 3,6 milhões no ano-calendário anterior (RBAA) — impedimento de {simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} no DAS ativo desde 1º/jan
-                        </span>
-                      </label>
-                      <p className="text-[11px] leading-snug text-slate-600">
-                        Separação conforme LC nº 123/2006 e Manual do Simples Nacional (RFB): o <strong>RBT12</strong> define a faixa do DAS (Art. 18, §1º), enquanto a <strong>RBA</strong> determina o sublimite (Art. 20, §1º-A) e a exclusão (Art. 3º, §§ 9º/9º-A).
-                      </p>
                     </div>
                   ) : (
                     <p className="text-[11px] leading-snug text-slate-600">
-                      <strong>Premissa estimada:</strong> projeta RBT12 = RBA = 12× o faturamento mensal. Se seu faturamento varia ao longo do ano, selecione <em>Informar RBT12 e RBA reais</em>.
+                      <strong>Premissa estimada:</strong> {simples.rbt12MethodNote}
                     </p>
                   )}
+
+                  {/* RBAA (Ano-calendário Anterior) — sempre disponível se não for ano de abertura */}
+                  {!simples.isOpeningYear && (
+                    <div className="border-t border-slate-200/80 pt-2.5">
+                      <label
+                        htmlFor="simp-rbaa-manual"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        RBAA ({simplesPaYear - 1}) — acumulado no ano-calendário anterior (opcional)
+                      </label>
+                      <CurrencyInput
+                        id="simp-rbaa-manual"
+                        value={simplesRbaaManualStr}
+                        onChange={setSimplesRbaaManualStr}
+                        placeholder="Deixe vazio se não excedeu"
+                        error={simplesRbaaError}
+                      />
+                      <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                        Verifica separadamente sublimite ({formatBRL(simples.rbaaEffectiveSublimit)}) e limite geral ({formatBRL(simples.rbaaEffectiveCeiling)}) de {simplesPaYear - 1}, cujos efeitos vigoram desde 01/01/{simplesPaYear}.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Data de início de atividade (proporcionalização — Art. 3º §§ 2º, 10–12 LC 123/2006) */}
+                  <div className="border-t border-slate-200/80 pt-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="simp-start-date"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Início de atividade (opcional — para empresa aberta em {simplesPaYear} ou {simplesPaYear - 1})
+                      </label>
+                      {simplesActivityStartDate && (
+                        <button
+                          type="button"
+                          onClick={() => setSimplesActivityStartDate('')}
+                          className="cursor-pointer text-[11px] font-semibold text-slate-600 underline hover:text-rose-600"
+                        >
+                          Limpar
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      id="simp-start-date"
+                      type="date"
+                      value={simplesActivityStartDate}
+                      onChange={(e) => setSimplesActivityStartDate(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    />
+                    {simples.proportionalizationNote ? (
+                      <p className="mt-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-emerald-950">
+                        {simples.proportionalizationNote}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                        Aplica limites proporcionais (R$ 300 mil e R$ 400 mil × meses ativos) e verifica retroatividade em caso de excesso &gt; 20%.
+                      </p>
+                    )}
+                  </div>
                 </div>
+
+                {/* Mês do excesso > 20% quando necessário para efeito temporal exato (não aplicar no próprio mês) */}
+                {!simples.isOpeningYear &&
+                  !simples.previousYearSublimitExceeded &&
+                  simples.rba > simples.effectiveSublimitTolerance20 &&
+                  simplesPaMonth >= 2 && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs">
+                      <label
+                        htmlFor="simp-sublimit-excess-month"
+                        className="block font-bold text-amber-950"
+                      >
+                        Mês em que a RBA superou {formatBRL(simples.effectiveSublimitTolerance20)} (&gt; 20% do sublimite) *
+                      </label>
+                      <select
+                        id="simp-sublimit-excess-month"
+                        value={simplesSublimitExcessMonth ?? ''}
+                        onChange={(e) =>
+                          setSimplesSublimitExcessMonth(
+                            e.target.value ? Number(e.target.value) : null,
+                          )
+                        }
+                        className="mt-1.5 w-full cursor-pointer rounded-xl border border-amber-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                      >
+                        <option value="">Não informado (resultado fica INDETERMINADO)</option>
+                        {Array.from({ length: simplesPaMonth }, (_, i) => i + 1).map((m) => (
+                          <option key={m} value={m}>
+                            {String(m).padStart(2, '0')}/{simplesPaYear}
+                            {m === simplesPaMonth ? ' (próprio mês do PA — efeito só no mês seguinte)' : ' (mês anterior — efeito já ativo neste PA)'}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-[11px] leading-snug text-amber-900">
+                        Pela LC nº 123/2006 (Art. 20, §1º-A, II), o impedimento por excesso &gt; 20% começa no <strong>mês subsequente</strong>, nunca no próprio mês do excesso.
+                      </p>
+                    </div>
+                  )}
+
+                {!simples.isOpeningYear &&
+                  !simples.previousYearCeilingExceeded &&
+                  simples.rba > simples.effectiveGeneralCeilingTolerance20 &&
+                  simplesPaMonth >= 2 && (
+                    <div className="rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs">
+                      <label
+                        htmlFor="simp-ceiling-excess-month"
+                        className="block font-bold text-rose-950"
+                      >
+                        Mês em que a RBA superou {formatBRL(simples.effectiveGeneralCeilingTolerance20)} (&gt; 20% do limite geral)
+                      </label>
+                      <select
+                        id="simp-ceiling-excess-month"
+                        value={simplesCeilingExcessMonth ?? ''}
+                        onChange={(e) =>
+                          setSimplesCeilingExcessMonth(
+                            e.target.value ? Number(e.target.value) : null,
+                          )
+                        }
+                        className="mt-1.5 w-full cursor-pointer rounded-xl border border-rose-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                      >
+                        <option value="">Não informado</option>
+                        {Array.from({ length: simplesPaMonth }, (_, i) => i + 1).map((m) => (
+                          <option key={m} value={m}>
+                            {String(m).padStart(2, '0')}/{simplesPaYear}
+                            {m === simplesPaMonth ? ' (próprio mês do PA — último DAS antes da exclusão)' : ' (mês anterior — já excluído neste PA)'}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                 {/* Horizonte temporal (regra dos 20% — LC 123/2006) */}
                 <div>
                   <label htmlFor="simp-horizon" className="block text-xs font-semibold text-slate-700">
-                    Período analisado (efeitos de sublimite e exclusão)
+                    Horizonte analisado (efeitos de sublimite e exclusão)
                   </label>
                   <select
                     id="simp-horizon"
@@ -1748,32 +1961,14 @@ export function ReformaTributariaPage() {
                     className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                   >
                     <option value="ano-corrente">
-                      Ano-calendário em curso (aplica efeitos imediatos / mês subsequente)
+                      {simples.paLabel} (ano-calendário em curso)
                     </option>
                     <option value="ano-seguinte">
-                      Ano-calendário seguinte (a partir de 1º/jan — aplica excessos ≤ 20%)
+                      Ano-calendário seguinte (a partir de 01/01/{simplesPaYear + 1} — aplica excessos ≤ 20%)
                     </option>
                   </select>
                   <p className="mt-1 text-[11px] leading-snug text-slate-600">
-                    Pela LC nº 123/2006 (Art. 20, §1º-A e Art. 3º, §§ 9º/9º-A), excessos de até 20% só produzem efeito em 1º de janeiro do ano seguinte; excessos acima de 20% valem já no mês subsequente.
-                  </p>
-                </div>
-
-                <div>
-                  <label htmlFor="simp-period" className="block text-xs font-semibold text-slate-700">
-                    Vigência da tabela do Simples
-                  </label>
-                  <select
-                    id="simp-period"
-                    value={simplesPeriod}
-                    onChange={(e) => setSimplesPeriod(e.target.value as SimplesTablePeriod)}
-                    className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
-                  >
-                    <option value="2026">2026 — LC nº 123/2006 (oficial vigente)</option>
-                    <option value="2027-2028">2027–2028 — Transição CBS/IBS (CGSN nº 196/2026, estimativa)</option>
-                  </select>
-                  <p className="mt-1 text-[11px] leading-snug text-slate-600">
-                    {simples.simplesTableLegalNote}
+                    Excessos de até 20% só produzem efeito em 1º de janeiro do ano seguinte; excessos &gt; 20% valem no mês subsequente (ou retroativamente no ano de início de atividade).
                   </p>
                 </div>
 
@@ -2032,9 +2227,15 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <h2 className="text-xl font-bold tracking-tight text-rose-200 sm:text-2xl">
-                      {simples.simplesImmediateExclusion
-                        ? 'Exclusão obrigatória no mês subsequente (> R$ 5,76M) — Simples não aplicável'
-                        : 'Exclusão obrigatória em 1º/jan do ano seguinte (> R$ 4,8M) — recomendação do Simples bloqueada'}
+                      {simples.previousYearCeilingExceeded
+                        ? `Excluída desde 01/01/${simples.paYear} pela RBAA de ${simples.paYear - 1} — Simples não aplicável`
+                        : simples.simplesExclusionEffectTiming === 'retroativo-inicio-atividade'
+                          ? 'Exclusão RETROATIVA ao início de atividade (> 20% proporcional) — Simples não aplicável'
+                          : simples.simplesImmediateExclusion
+                            ? simples.simplesExcludedInCurrentPa === false
+                              ? `Excesso > 20% no próprio ${simples.paLabel} — último DAS antes da exclusão em ${simples.simplesExclusionStartLabel}`
+                              : `Exclusão obrigatória a partir de ${simples.simplesExclusionStartLabel} — Simples não aplicável`
+                            : `Exclusão obrigatória em 01/01/${simples.paYear + 1} (> limite geral) — recomendação do Simples bloqueada`}
                     </h2>
 
                     <p className="text-sm leading-relaxed text-slate-200">{simples.summaryReason}</p>
@@ -2042,9 +2243,15 @@ export function ReformaTributariaPage() {
                     <div className="rounded-xl border border-white/15 bg-white/5 p-4 text-xs leading-relaxed text-slate-200 space-y-1.5">
                       <p>
                         <strong className="text-white">Início dos efeitos (LC nº 123/2006):</strong>{' '}
-                        {simples.simplesImmediateExclusion
-                          ? 'Mês subsequente ao excesso (Art. 3º, §9º e Art. 31, IV — excesso superior a 20% de R$ 4,8M).'
-                          : '1º de janeiro do ano-calendário subsequente (Art. 3º, §9º-A e Art. 31, IV — excesso de até 20%).'}
+                        {simples.simplesExclusionStartLabel ?? 'Conforme regra legal aplicável'}
+                      </p>
+                      <p>
+                        <strong className="text-white">Situação no {simples.paLabel}:</strong>{' '}
+                        {simples.simplesExcludedInCurrentPa === true
+                          ? 'Empresa já excluída do Simples Nacional neste PA.'
+                          : simples.simplesExcludedInCurrentPa === false
+                            ? 'Empresa ainda recolhe o DAS neste PA (com acréscimo de 20% sobre a parcela excedente — Art. 18, §16-A), mas a exclusão já está determinada.'
+                            : 'Informe o mês do excesso (> 20%) ao lado para saber se este PA ainda recolhe o último DAS ou já está excluído.'}
                       </p>
                       <p>
                         <strong className="text-white">Por que não exibimos recomendação Por Dentro × Híbrido:</strong>{' '}
@@ -2084,14 +2291,18 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <h2 className="text-xl font-bold tracking-tight text-amber-200 sm:text-2xl">
-                      Resultado ainda não conclusivo — falta informar a alíquota externa de{' '}
-                      {simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'}
+                      Status: INDETERMINADO —{' '}
+                      {simples.requiresSublimitExcessMonth
+                        ? 'informe o mês do excesso (> 20% do sublimite)'
+                        : simples.requiresExternalSubnationalRate
+                          ? `informe a alíquota externa de ${simplesPeriod === '2033' ? 'IBS' : simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'}`
+                          : 'corrija os dados pendentes ou inconsistentes'}
                     </h2>
 
                     <p className="text-sm leading-relaxed text-slate-200">{simples.summaryReason}</p>
 
                     <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-xs text-amber-100">
-                      <p className="font-bold text-white">Informações pendentes para concluir o cálculo:</p>
+                      <p className="font-bold text-white">Exatamente o que está faltando para concluir o cálculo:</p>
                       <ul className="mt-1.5 list-disc space-y-1 pl-4">
                         {simples.missingFields.map((field) => (
                           <li key={field}>{field}</li>
@@ -2099,21 +2310,75 @@ export function ReformaTributariaPage() {
                       </ul>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          extSubRateInputRef.current?.focus();
-                          extSubRateInputRef.current?.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'center',
-                          });
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-300"
-                      >
-                        Informar alíquota externa e recalcular
-                      </button>
+                    {simples.requiresExternalSubnationalRate && (
+                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            extSubRateInputRef.current?.focus();
+                            extSubRateInputRef.current?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'center',
+                            });
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-300"
+                        >
+                          Informar alíquota externa e recalcular
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : simples.simulationStatus === 'depende-regulamentacao' ? (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-500/20 px-3 py-1 text-xs font-bold text-indigo-200">
+                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                        {simples.simulationStatusLabel}
+                      </span>
+                      <span className="text-xs text-slate-300 tabular-nums">
+                        {simples.paLabel} • RBT12: <strong className="text-white">{formatBRL(simples.rbt12)}</strong>
+                      </span>
                     </div>
+
+                    <h2 className="text-xl font-bold tracking-tight text-indigo-200 sm:text-2xl">
+                      Status: INDETERMINADO (2033) — depende de regulamentação futura
+                    </h2>
+
+                    <p className="text-sm leading-relaxed text-slate-200">{simples.summaryReason}</p>
+
+                    <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3.5 text-xs text-indigo-100">
+                      <strong className="text-white">Partilha projetada (indicativa):</strong>{' '}
+                      {simples.dasConsumptionBreakdownLabel}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="min-w-0 rounded-xl bg-white/10 p-4">
+                        <span className="text-xs font-semibold uppercase text-slate-300">
+                          Projeção Por Dentro (DAS 2033)
+                        </span>
+                        <p className="mt-1.5 break-words text-lg font-bold text-white tabular-nums sm:text-xl">
+                          {formatBRL(simples.porDentroCompanyNet)}/mês
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-300">
+                          Tributo projetado: {formatBRL(simples.porDentroTotalTax)} ({formatPercentBR(simples.porDentroEffectiveBurdenPercent, 2)})
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl border border-indigo-400/30 bg-indigo-500/15 p-4">
+                        <span className="text-xs font-semibold uppercase text-indigo-200">
+                          Projeção Simples Híbrido (2033)
+                        </span>
+                        <p className="mt-1.5 break-words text-lg font-bold text-indigo-200 tabular-nums sm:text-xl">
+                          {formatBRL(simples.hibridoCompanyNet)}/mês
+                        </p>
+                        <p className="mt-0.5 text-xs text-indigo-100/90">
+                          Nota: {formatBRL(simples.hibridoInvoicePrice)} • Tributo: {formatBRL(simples.hibridoTotalCompanyTax)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-400">
+                      Valores meramente indicativos — sem recomendação definitiva até publicação das alíquotas finais de IBS e tabelas definitivas do CGSN para 2033.
+                    </p>
                   </div>
                 ) : (
                   <>
@@ -2263,8 +2528,13 @@ export function ReformaTributariaPage() {
                       </div>
                     )}
 
-                    <p className="mt-3 text-xs text-slate-400">
-                      Simulação em cenário pleno (CBS + IBS) • Revisado em 23/12/2026
+                    <p className="mt-3 text-xs text-slate-300">
+                      <strong className="text-white">Partilha aplicada ({simples.paLabel}):</strong>{' '}
+                      {simples.dasConsumptionBreakdownLabel}
+                    </p>
+
+                    <p className="mt-1.5 text-xs text-slate-400">
+                      Simulação Simples Nacional ({simples.simplesPeriod}) • Revisado em 24/12/2026
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3.5">
@@ -2380,23 +2650,31 @@ export function ReformaTributariaPage() {
                 </div>
               )}
 
-              {/* Base normativa do Simples Nacional e sublimite (LC 123/2006 + CGSN 140/2018 + LC 214/2025) */}
+              {/* Base normativa do Simples Nacional e sublimite (LC 123/2006 + CGSN 140/2018 + CGSN 196/199 + LC 214/2025) */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Base legal aplicada (Simples Nacional, Sublimite e Exclusão)
+                  Base legal e rastreabilidade (Simples Nacional, RBAA, PA, Início de Atividade e Transição)
                 </h3>
-                <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-600">
+                <ul className="mt-2.5 space-y-2.5 text-xs leading-relaxed text-slate-600">
                   {SIMPLES_LEGAL_REFERENCES.map((ref) => (
-                    <li key={ref.device}>
+                    <li key={`${ref.norm}-${ref.device}`}>
                       <a
                         href={ref.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-semibold text-emerald-700 underline hover:text-emerald-800"
                       >
-                        {ref.device}
-                      </a>
+                        {ref.norm} — {ref.device}
+                      </a>{' '}
+                      <span className="text-[11px] font-medium text-slate-500">
+                        ({ref.effectivePeriod})
+                      </span>
                       : {ref.summary}
+                      {ref.limitations && (
+                        <span className="mt-0.5 block text-[11px] text-amber-800">
+                          <strong>Limitação / Nota interpretativa:</strong> {ref.limitations}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

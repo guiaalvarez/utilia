@@ -179,19 +179,29 @@ export async function exportSimplesToExcel(
       [{ value: 'Relatório Simples Nacional Híbrido — Reforma Tributária (Utilia)', bold: true }, ''],
       ['Gerado em', new Date().toLocaleDateString('pt-BR')],
       ['Status da Simulação', result.simulationStatusLabel],
+      ['Período de Apuração (PA)', `${result.paLabel} (Tabela ${result.simplesPeriod})`],
       [
         'RBT12 (faixa DAS)',
         `${formatBRL(result.rbt12)} (${result.rbt12Mode === 'manual' ? 'Manual efetivo' : 'Estimado 12× mensal'})`,
       ],
+      ['Janela legal da RBT12', result.rbt12WindowLabel],
       [
         'RBA (ano-calendário — sublimite/teto)',
         `${formatBRL(result.rba)} (${result.rbaIsEstimated ? 'Estimada' : 'Manual efetiva'})`,
       ],
       [
+        'RBAA (ano-calendário anterior)',
+        result.rbaa !== null ? formatBRL(result.rbaa) : 'Não informada',
+      ],
+      [
+        'Limites aplicáveis (Sublimite / Geral)',
+        `${formatBRL(result.effectiveSublimit)} / ${formatBRL(result.effectiveGeneralCeiling)}${result.isOpeningYear ? ` (proporcional: ${result.activeMonthsInYear} meses)` : ''}`,
+      ],
+      [
         'Horizonte Analisado',
         result.analysisHorizon === 'ano-corrente'
-          ? 'Ano-calendário em curso (mês subsequente)'
-          : 'Ano-calendário seguinte (a partir de 1º/jan)',
+          ? `${result.paLabel} (ano-calendário em curso)`
+          : `Ano-calendário seguinte (a partir de 01/01/${result.paYear + 1})`,
       ],
       ['Anexo', SIMPLES_ANEXO_LABELS[meta.anexo]],
       ['Perfil de Clientes', isB2C ? 'B2C (Consumidor Final)' : 'B2B (Empresas)'],
@@ -356,10 +366,15 @@ export async function exportReformaToPdf(
     const { result, meta } = params;
     drawSectionTitle('1. Parametros — Simples Nacional Hibrido');
     drawKeyVal('Status da simulacao:', result.simulationStatusLabel, !result.isConclusive);
+    drawKeyVal('Periodo de apuracao (PA):', `${result.paLabel} (Tabela ${result.simplesPeriod})`);
     drawKeyVal('Faturamento mensal base:', formatBRL(result.monthlyRevenue));
     drawKeyVal(
-      'RBT12 (faixa DAS) / RBA (limites):',
-      `RBT12 ${formatBRL(result.rbt12)} | RBA ${formatBRL(result.rba)}`,
+      'RBT12 / RBA / RBAA:',
+      `RBT12 ${formatBRL(result.rbt12)} | RBA ${formatBRL(result.rba)}${result.rbaa !== null ? ` | RBAA ${formatBRL(result.rbaa)}` : ''}`,
+    );
+    drawKeyVal(
+      'Limites aplicaveis:',
+      `Sublimite ${formatBRL(result.effectiveSublimit)} | Geral ${formatBRL(result.effectiveGeneralCeiling)}${result.isOpeningYear ? ` (${result.activeMonthsInYear}m)` : ''}`,
     );
     drawKeyVal('Anexo do Simples:', SIMPLES_ANEXO_LABELS[meta.anexo]);
     drawKeyVal('Perfil de clientes:', meta.clientType.toUpperCase());

@@ -273,9 +273,14 @@ describe('§4 CLT vs PJ — Provisão 11,1111%, FGTS sobre 13º/férias e % de d
 });
 
 describe('§5 Reforma Tributária — Simples versionado, Sublimite, B2C estrito e Créditos', () => {
-  it('versions Simples tables (2026 vs 2027-2028) and handles sublimit (> R$ 3,6M) with external ICMS/ISS', () => {
+  it('versions Simples tables (2026 vs 2027 vs 2028 vs 2033) and handles sublimit (> R$ 3,6M) with external ICMS/ISS', () => {
     expect(SIMPLES_BRACKETS_BY_PERIOD['2026'].status).toBe('official-2026');
-    expect(SIMPLES_BRACKETS_BY_PERIOD['2027-2028'].status).toBe('provisional-transition-2027-2028');
+    expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].status).toBe('official-transition-2027');
+    expect(SIMPLES_BRACKETS_BY_PERIOD['2028'].status).toBe('official-transition-2028');
+    expect(SIMPLES_BRACKETS_BY_PERIOD['2033'].status).toBe('pending-regulation-2033');
+    // 2027–2028 usa tabelas próprias (6ª faixa -0,10 p.p. e partilha CBS/IBS — NÃO reutiliza tabela de 2026)
+    expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo1[5].rate).toBe(0.189);
+    expect(SIMPLES_BRACKETS_BY_PERIOD['2026'].tables.anexo1[5].rate).toBe(0.19);
 
     // RBT12 = 4.200.000 (excesso <= 20%): no ano corrente ISS ainda fica no DAS; no ano seguinte sai do DAS e exige alíquota externa
     const currentYear42M = calculateSimplesHibrido({
@@ -284,7 +289,7 @@ describe('§5 Reforma Tributária — Simples versionado, Sublimite, B2C estrito
       creditablePurchases: 50000,
       clientType: 'b2b',
       sectorReduction: 'padrao',
-      simplesPeriod: '2027-2028',
+      simplesPeriod: '2027',
       analysisHorizon: 'ano-corrente',
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
@@ -301,7 +306,7 @@ describe('§5 Reforma Tributária — Simples versionado, Sublimite, B2C estrito
       creditablePurchases: 50000,
       clientType: 'b2b',
       sectorReduction: 'padrao',
-      simplesPeriod: '2027-2028',
+      simplesPeriod: '2027',
       analysisHorizon: 'ano-seguinte',
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
@@ -311,7 +316,7 @@ describe('§5 Reforma Tributária — Simples versionado, Sublimite, B2C estrito
     expect(withoutExtRate.externalSubnationalAppliesNow).toBe(true);
     expect(withoutExtRate.requiresExternalSubnationalRate).toBe(true);
     expect(withoutExtRate.recommended).toBe('INDETERMINADO');
-    expect(withoutExtRate.simplesTableStatus).toBe('provisional-transition-2027-2028');
+    expect(withoutExtRate.simplesTableStatus).toBe('official-transition-2027');
     expect(withoutExtRate.sublimitWarning).toContain('ISS');
 
     const withExtRate = calculateSimplesHibrido({

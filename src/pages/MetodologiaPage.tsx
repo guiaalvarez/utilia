@@ -82,15 +82,23 @@ const REFERENCE_TABLES: ReferenceTable[] = [
   },
   {
     area: 'Simples Nacional, Fator R, Provisão PJ e Lucro Presumido',
-    rule: 'Anexos I/III/V • Sublimite ICMS/ISS R$ 3,6M vs Limite Geral R$ 4,8M • Provisão (1 + 1/3)/12 (11,11%)',
+    rule: 'Anexos I/III/V (2026, 2027, 2028 e projeção 2033) • RBT12 × RBA × RBAA • Proporcionalização de início de atividade',
     sources: [
       {
         label: 'Lei Complementar nº 123/2006 (Planalto)',
         url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
       },
       {
-        label: 'Resolução CGSN nº 140/2018 — Portal do Simples Nacional (RFB)',
+        label: 'Resolução CGSN nº 140/2018 (alterada pelas Res. CGSN 190, 196 e 199/2026 — Portal Simples Nacional/RFB)',
         url: 'https://www8.receita.fazenda.gov.br/SimplesNacional/Documentos/Pagina.aspx?id=3',
+      },
+      {
+        label: 'Lei Complementar nº 214/2025 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
+      },
+      {
+        label: 'Lei Complementar nº 227/2026 (Planalto)',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm',
       },
       {
         label: 'Lei nº 8.212/1991 — Art. 22, III (CPP Patronal)',
@@ -99,7 +107,7 @@ const REFERENCE_TABLES: ReferenceTable[] = [
     ],
     lastReview: '24/12/2026',
     details:
-      'Distingue expressamente RBT12 (últimos 12 meses anteriores — Art. 18, §1º da LC nº 123/2006, usado para faixa e alíquota efetiva do DAS) de RBA (receita acumulada no ano-calendário — Art. 3º, §§ 9º/9º-A e Art. 20, §1º-A, usada para sublimite e limite geral, além da opção de informar estouro prévio na RBAA). Aplica corretamente os efeitos temporais da LC nº 123/2006 e da Resolução CGSN nº 140/2018: sublimite de R$ 3,6M com ICMS/ISS mantido no DAS no ano corrente quando o excesso na RBA é ≤ 20% (até R$ 4,32M — Art. 20, §1º-A, I e Art. 24 Res. CGSN 140/2018) e recolhimento externo no mês subsequente acima de R$ 4,32M (exigindo alíquota externa antes de recomendar regime e excluindo ICMS/ISS do DAS mesmo quando RBT12 ≤ R$ 3,6M); e limite geral de R$ 4,8M com exclusão no ano-calendário subsequente até R$ 5,76M (Art. 3º, §9º-A) ou no mês subsequente acima de R$ 5,76M (Art. 3º, §9º e Art. 31, IV), bloqueando recomendações do Simples quando inaplicável. No comparador CLT × PJ, o FGTS CLT inclui 8% sobre 12 salários, 13º e 1/3 de férias gozadas (Art. 15 Lei nº 8.036/1990), e a reserva financeira recomendada ao PJ usa a razão exata (1 + 1/3)/12 = 1/9 ≈ 11,1111% (1/12 para 13º + 1/36 para 1/3 de férias), separada do caixa livre sem dupla contagem.',
+      'Distingue expressamente RBT12 (faixa/alíquota do DAS — Art. 18, §1º da LC nº 123/2006, com janela de 12 meses imediatamente anteriores em 2026 e defasagem de 1 mês a partir de 2027, além de proporcionalização nos primeiros 12 meses pelo Art. 18, §2º e Art. 21 da Res. CGSN nº 140/2018), RBA (acumulado no ano-calendário corrente — Arts. 3º e 20) e RBAA (acumulado no ano-calendário anterior, avaliando separadamente sublimite de R$ 3,6M e limite geral de R$ 4,8M, dentro e acima da tolerância de 20%, com exclusão desde 1º/jan quando o limite geral foi superado no ano anterior). Respeita os efeitos temporais por mês do Período de Apuração (PA), jamais aplicando efeitos de excesso > 20% no próprio mês em que ocorreu o excesso para empresas já ativas, e aplica limites proporcionais (R$ 300 mil e R$ 400 mil × meses) com efeitos retroativos acima de 20% para empresas em início de atividade (Art. 3º, §§ 2º e 10–12; Art. 20, §1º-B; Arts. 12 e 81 Res. CGSN nº 140/2018). Utiliza tabelas próprias por vigência: 2026 (LC nº 123/2006 com faixas 3–5 do Anexo V conferidas no Planalto), 2027 e 2028 (LC nº 214/2025, LC nº 227/2026 e Resoluções CGSN nº 196 e nº 199/2026, com CBS + IBS inicial no DAS e ajuste de -0,10 p.p. na 6ª faixa) e 2033 sinalizada expressamente como dependente de regulamentação futura (INDETERMINADO). No comparador CLT × PJ, o FGTS CLT inclui 8% sobre 12 salários, 13º e 1/3 de férias gozadas (Art. 15 Lei nº 8.036/1990), e a reserva PJ usa a razão exata (1 + 1/3)/12 = 1/9 ≈ 11,1111%.',
   },
   {
     area: 'Verbas Trabalhistas (Rescisão, FGTS, Saque-Aniversário, Férias e 13º)',

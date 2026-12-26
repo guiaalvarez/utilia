@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReformaTransition, calculateSimplesHibrido } from '../reformaTributaria';
+import {
+  calculateReformaTransition,
+  calculateSimplesHibrido,
+  describeRbt12Window,
+  SIMPLES_BRACKETS_BY_PERIOD,
+} from '../reformaTributaria';
 
 describe('Simulador Reforma Tributária 2027-2033 (Cartilha RFB dez/2026 + LC 214/2025)', () => {
   it('aplica CBS 10,4% em 2027 (-0,1 p.p. da referência 10,5%) + IBS 0,1% e 26,5% em 2033', () => {
@@ -563,5 +568,523 @@ describe('Terceira Rodada — Sublimite (R$ 3,6M/4,32M), Limite Geral (R$ 4,8M/5
     expect(highRbt12SafeRba.simplesCeilingExceeded).toBe(false);
     expect(highRbt12SafeRba.sublimitExceeded).toBe(false);
     expect(highRbt12SafeRba.simulationStatus).toBe('completa');
+  });
+});
+
+describe('Quinta Rodada — RBAA (Sublimite e Limite Geral), PA Mensal, Proporcionalização, Tabelas 2026–2033 e Janela RBT12', () => {
+  const basePaInput = {
+    monthlyRevenue: 150_000,
+    anexo: 'anexo3' as const,
+    creditablePurchases: 30_000,
+    clientType: 'b2b' as const,
+    sectorReduction: 'padrao' as const,
+    pricingMode: 'manter-margem' as const,
+    simplesPeriod: '2026' as const,
+    paYear: 2026,
+    paMonth: 6,
+    rbt12Mode: 'manual' as const,
+    cbsRefRate: 10.5,
+    ibsRefRate: 16.0,
+  };
+
+  describe('§6.1 e §6.2 — RBAA (Sublimite e Limite Geral, ≤ 20% e > 20%) e combinações RBA × RBAA', () => {
+    it('RBAA abaixo dos limites com RBA abaixo dos limites: enquadramento pleno dentro do DAS', () => {
+      const res = calculateSimplesHibrido({
+        ...basePaInput,
+        rbt12Manual: 2_000_000,
+        rbaManual: 1_000_000,
+        rbaaManual: 3_600_000, // Exatamente no sublimite no ano anterior -> dentro!
+      });
+      expect(res.rbaa).toBe(3_600_000);
+      expect(res.rbaaSublimitStatus).toBe('dentro');
+      expect(res.rbaaCeilingStatus).toBe('dentro');
+      expect(res.previousYearSublimitExceeded).toBe(false);
+      expect(res.previousYearCeilingExceeded).toBe(false);
+      expect(res.externalSubnationalAppliesNow).toBe(false);
+      expect(res.simplesApplicableInPeriod).toBe(true);
+      expect(res.simulationStatus).toBe('completa');
+    });
+
+    it('RBA atual baixa (R$ 1M), mas RBAA excedeu sublimite em até 20% (R$ 3.600.000,01 e R$ 4.320.000,00): ICMS/ISS fora do DAS desde 01/01', () => {
+      for (const rbaaVal of [3_600_000.01, 4_320_000]) {
+        const missing = calculateSimplesHibrido({
+          ...basePaInput,
+          rbt12Manual: 2_000_000,
+          rbaManual: 1_000_000,
+          rbaaManual: rbaaVal,
+        });
+        expect(missing.rbaaSublimitStatus).toBe('excesso-ate-20');
+        expect(missing.rbaaCeilingStatus).toBe('dentro');
+        expect(missing.previousYearSublimitExceeded).toBe(true);
+        expect(missing.previousYearCeilingExceeded).toBe(false);
+        expect(missing.sublimitEffectTiming).toBe('vigente-desde-janeiro-rbaa');
+        expect(missing.sublimitEffectStartLabel).toBe('01/01/2026');
+        expect(missing.externalSubnationalAppliesNow).toBe(true);
+        expect(missing.requiresExternalSubnationalRate).toBe(true);
+        expect(missing.simulationStatus).toBe('pendente-informacao');
+        expect(missing.recommended).toBe('INDETERMINADO');
+
+        const complete = calculateSimplesHibrido({
+          ...basePaInput,
+          rbt12Manual: 2_000_000,
+          rbaManual: 1_000_000,
+          rbaaManual: rbaaVal,
+          externalSubnationalRate: 5,
+        });
+        expect(complete.porDentroExternalSubnationalTax).toBe(7_500); // 5% de 150k
+        expect(complete.simulationStatus).toBe('completa');
+        expect(complete.isConclusive).toBe(true);
+        expect(['POR_DENTRO', 'HIBRIDO', 'EMPATE']).toContain(complete.recommended);
+      }
+    });
+
+    it('RBA atual baixa, mas RBAA excedeu sublimite em mais de 20% (R$ 4.320.000,01 até R$ 4.800.000,00): impedimento já vinha do ano anterior e segue ativo', () => {
+      for (const rbaaVal of [4_320_000.01, 4_800_000]) {
+        const res = calculateSimplesHibrido({
+          ...basePaInput,
+          rbt12Manual: 2_500_000,
+          rbaManual: 900_000,
+          rbaaManual: rbaaVal,
+          externalSubnationalRate: 5,
+        });
+        expect(res.rbaaSublimitStatus).toBe('excesso-acima-20');
+        expect(res.rbaaCeilingStatus).toBe('dentro');
+        expect(res.previousYearSublimitExceeded).toBe(true);
+        expect(res.previousYearCeilingExceeded).toBe(false);
+        expect(res.externalSubnationalAppliesNow).toBe(true);
+        expect(res.simplesApplicableInPeriod).toBe(true);
+        expect(res.rbaaConsequenceNote).toContain('mais de 20%');
+        expect(res.simulationStatus).toBe('completa');
+      }
+    });
+
+    it('RBA atual baixa (R$ 500k), mas RBAA excedeu limite geral (R$ 4.800.000,01 ≤ 20% ou R$ 5.760.000,01 > 20%): empresa JÁ EXCLUÍDA no ano corrente', () => {
+      // Excesso até 20% na RBAA (R$ 4.800.000,01 e R$ 5.760.000,00) -> excluída desde 01/01/2026
+      for (const rbaaVal of [4_800_000.01, 5_760_000]) {
+        const res = calculateSimplesHibrido({
+          ...basePaInput,
+          rbt12Manual: 2_000_000,
+          rbaManual: 500_000,
+          rbaaManual: rbaaVal,
+          externalSubnationalRate: 5,
+        });
+        expect(res.rbaaCeilingStatus).toBe('excesso-ate-20');
+        expect(res.previousYearCeilingExceeded).toBe(true);
+        expect(res.simplesCeilingExceeded).toBe(true);
+        expect(res.simplesExclusionEffectTiming).toBe('vigente-desde-janeiro-rbaa');
+        expect(res.simplesExclusionStartLabel).toBe('01/01/2026');
+        expect(res.simplesExcludedInCurrentPa).toBe(true);
+        expect(res.simplesApplicableInPeriod).toBe(false);
+        expect(res.simulationStatus).toBe('simples-nao-aplicavel');
+        expect(res.recommended).toBe('NAO_APLICAVEL');
+        expect(res.isConclusive).toBe(false);
+      }
+
+      // Excesso acima de 20% na RBAA (R$ 5.760.000,01) -> exclusão já iniciou em 2025 e vigora em todo 2026
+      const resAbove20 = calculateSimplesHibrido({
+        ...basePaInput,
+        rbt12Manual: 2_000_000,
+        rbaManual: 500_000,
+        rbaaManual: 5_760_000.01,
+        externalSubnationalRate: 5,
+      });
+      expect(resAbove20.rbaaCeilingStatus).toBe('excesso-acima-20');
+      expect(resAbove20.previousYearCeilingExceeded).toBe(true);
+      expect(resAbove20.simplesApplicableInPeriod).toBe(false);
+      expect(resAbove20.simplesExcludedInCurrentPa).toBe(true);
+      expect(resAbove20.simulationStatus).toBe('simples-nao-aplicavel');
+      expect(resAbove20.recommended).toBe('NAO_APLICAVEL');
+      expect(resAbove20.rbaaConsequenceNote).toContain('mais de 20%');
+    });
+
+    it('RBAA proporcional quando empresa abriu no ano anterior (2025-07-01 -> 6 meses -> limite R$ 2,4M)', () => {
+      // Abriu em jul/2025 (6 meses em 2025): teto proporcional de 2025 era R$ 2.400.000,00!
+      // RBAA 2025 = R$ 2.500.000,00 -> excedeu em ≤ 20% o limite proporcional de 2025 -> excluída em 01/01/2026!
+      const res = calculateSimplesHibrido({
+        ...basePaInput,
+        paYear: 2026,
+        paMonth: 3,
+        activityStartDate: '2025-07-01',
+        rbt12Manual: 2_500_000,
+        rbaManual: 600_000,
+        rbaaManual: 2_500_000,
+      });
+      expect(res.isOpeningYear).toBe(false);
+      expect(res.rbaaEffectiveSublimit).toBe(1_800_000);
+      expect(res.rbaaEffectiveCeiling).toBe(2_400_000);
+      expect(res.rbaaCeilingStatus).toBe('excesso-ate-20');
+      expect(res.previousYearCeilingExceeded).toBe(true);
+      expect(res.simplesApplicableInPeriod).toBe(false);
+      expect(res.recommended).toBe('NAO_APLICAVEL');
+    });
+  });
+
+  describe('§6.3 — Período de Apuração (PA) e mês do excesso (NUNCA aplicar efeito no próprio mês do excesso)', () => {
+    it('excesso > 20% do sublimite no início do ano (PA 01/2026): NÃO aplica em janeiro; efeito começa em 01/02/2026', () => {
+      const jan = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 1,
+        rbt12Manual: 4_400_000,
+        rbaManual: 4_400_000,
+      });
+      expect(jan.sublimitImmediateEffect).toBe(true);
+      expect(jan.sublimitEffectTiming).toBe('mes-subsequente');
+      expect(jan.sublimitEffectStartLabel).toBe('01/02/2026');
+      expect(jan.externalSubnationalAppliesNow).toBe(false);
+      expect(jan.subnationalRemainsInDasThisYear).toBe(true);
+      expect(jan.requiresExternalSubnationalRate).toBe(false);
+      expect(jan.porDentroExternalSubnationalTax).toBe(0);
+      expect(jan.simulationStatus).toBe('completa');
+    });
+
+    it('excesso > 20% do sublimite no meio do ano: sem efeito no próprio mês (06/2026), ativo no mês subsequente (07/2026)', () => {
+      // Próprio mês do excesso (PA 06/2026, excesso em 06/2026) -> ainda dentro do DAS!
+      const sameMonth = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 6,
+        sublimitExcessMonth: 6,
+        rbt12Manual: 4_500_000,
+        rbaManual: 4_500_000,
+      });
+      expect(sameMonth.sublimitEffectStartLabel).toBe('01/07/2026');
+      expect(sameMonth.externalSubnationalAppliesNow).toBe(false);
+      expect(sameMonth.subnationalRemainsInDasThisYear).toBe(true);
+      expect(sameMonth.porDentroExternalSubnationalTax).toBe(0);
+      expect(sameMonth.simulationStatus).toBe('completa');
+
+      // Mês subsequente (PA 07/2026, excesso em 06/2026) -> efeito ATIVO em julho!
+      const nextMonthMissing = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 7,
+        sublimitExcessMonth: 6,
+        rbt12Manual: 4_500_000,
+        rbaManual: 4_500_000,
+      });
+      expect(nextMonthMissing.externalSubnationalAppliesNow).toBe(true);
+      expect(nextMonthMissing.requiresExternalSubnationalRate).toBe(true);
+      expect(nextMonthMissing.simulationStatus).toBe('pendente-informacao');
+      expect(nextMonthMissing.recommended).toBe('INDETERMINADO');
+
+      const nextMonthWithRate = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 7,
+        sublimitExcessMonth: 6,
+        rbt12Manual: 4_500_000,
+        rbaManual: 4_500_000,
+        externalSubnationalRate: 5,
+      });
+      expect(nextMonthWithRate.externalSubnationalAppliesNow).toBe(true);
+      expect(nextMonthWithRate.porDentroExternalSubnationalTax).toBe(7_500);
+      expect(nextMonthWithRate.simulationStatus).toBe('completa');
+    });
+
+    it('excesso > 20% do sublimite no último mês do ano (PA 12/2026, excesso em 12/2026): NÃO aplica em dezembro; efeito só em 01/01/2027', () => {
+      const dec = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 12,
+        sublimitExcessMonth: 12,
+        rbt12Manual: 4_500_000,
+        rbaManual: 4_500_000,
+      });
+      expect(dec.sublimitEffectTiming).toBe('ano-seguinte');
+      expect(dec.sublimitEffectStartLabel).toBe('01/01/2027');
+      expect(dec.externalSubnationalAppliesNow).toBe(false);
+      expect(dec.subnationalRemainsInDasThisYear).toBe(true);
+      expect(dec.simulationStatus).toBe('completa');
+    });
+
+    it('excesso > 20% do sublimite em PA >= fevereiro sem informar mês do excesso -> INDETERMINADO (pendente-informacao)', () => {
+      const unknown = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 8,
+        sublimitExcessMonth: null,
+        rbt12Manual: 4_500_000,
+        rbaManual: 4_500_000,
+        externalSubnationalRate: 5,
+      });
+      expect(unknown.requiresSublimitExcessMonth).toBe(true);
+      expect(unknown.simulationStatus).toBe('pendente-informacao');
+      expect(unknown.recommended).toBe('INDETERMINADO');
+      expect(unknown.isConclusive).toBe(false);
+      expect(unknown.missingFields.some((f) => f.includes('Mês em que a RBA ultrapassou'))).toBe(true);
+    });
+
+    it('excesso > 20% do limite geral no próprio mês do PA vs mês anterior: distingue último DAS (06/2026) de já excluído (07/2026)', () => {
+      const sameMonth = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 6,
+        ceilingExcessMonth: 6,
+        rbt12Manual: 4_800_000,
+        rbaManual: 5_800_000,
+      });
+      expect(sameMonth.simplesCeilingExceeded).toBe(true);
+      expect(sameMonth.simplesExcludedInCurrentPa).toBe(false);
+      expect(sameMonth.simplesApplicableInPeriod).toBe(true); // Último DAS em 06/2026
+      expect(sameMonth.simplesExclusionStartLabel).toBe('01/07/2026');
+      expect(sameMonth.recommended).toBe('NAO_APLICAVEL');
+
+      const nextMonth = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 7,
+        ceilingExcessMonth: 6,
+        rbt12Manual: 4_800_000,
+        rbaManual: 5_800_000,
+      });
+      expect(nextMonth.simplesExcludedInCurrentPa).toBe(true);
+      expect(nextMonth.simplesApplicableInPeriod).toBe(false);
+      expect(nextMonth.simplesExclusionStartLabel).toBe('01/07/2026');
+      expect(nextMonth.recommended).toBe('NAO_APLICAVEL');
+    });
+  });
+
+  describe('§6.4 — Início de atividade: limites proporcionais, tolerância de 20% e efeitos retroativos (Art. 3º §§ 2º, 10–12 LC 123/06)', () => {
+    it('calcula limites proporcionais exatos para diferentes meses de abertura (julho = 6m, outubro = 3m, dezembro = 1m)', () => {
+      // Abertura em 15/07/2026 (6 meses ativos em 2026: jul..dez)
+      // Sublimite proporcional = 1.800.000 (+20% = 2.160.000); Limite geral = 2.400.000 (+20% = 2.880.000)
+      const jul = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 10,
+        activityStartDate: '2026-07-15',
+        rbt12Manual: 1_800_000,
+        rbaManual: 1_800_000, // Exatamente no sublimite proporcional -> dentro!
+      });
+      expect(jul.isOpeningYear).toBe(true);
+      expect(jul.activeMonthsInYear).toBe(6);
+      expect(jul.effectiveSublimit).toBe(1_800_000);
+      expect(jul.effectiveSublimitTolerance20).toBe(2_160_000);
+      expect(jul.effectiveGeneralCeiling).toBe(2_400_000);
+      expect(jul.effectiveGeneralCeilingTolerance20).toBe(2_880_000);
+      expect(jul.sublimitExceeded).toBe(false);
+      expect(jul.simplesCeilingExceeded).toBe(false);
+      expect(jul.simulationStatus).toBe('completa');
+
+      // Abertura em 01/10/2026 (3 meses ativos): sublimite = 900k (+20% = 1.080k); teto = 1.200k (+20% = 1.440k)
+      const oct = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 11,
+        activityStartDate: '2026-10-01',
+        rbt12Manual: 900_000,
+        rbaManual: 900_000,
+      });
+      expect(oct.activeMonthsInYear).toBe(3);
+      expect(oct.effectiveSublimit).toBe(900_000);
+      expect(oct.effectiveSublimitTolerance20).toBe(1_080_000);
+      expect(oct.effectiveGeneralCeiling).toBe(1_200_000);
+      expect(oct.effectiveGeneralCeilingTolerance20).toBe(1_440_000);
+
+      // Abertura em 20/12/2026 (1 mês ativo — fração de mês conta como mês cheio): sublimite = 300k; teto = 400k
+      const dec = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 12,
+        activityStartDate: '2026-12-20',
+        rbt12Manual: 300_000,
+        rbaManual: 300_000,
+      });
+      expect(dec.activeMonthsInYear).toBe(1);
+      expect(dec.effectiveSublimit).toBe(300_000);
+      expect(dec.effectiveGeneralCeiling).toBe(400_000);
+    });
+
+    it('início de atividade: excesso ≤ 20% do sublimite proporcional NÃO retroage (efeito 01/01 seguinte); excesso > 20% RETROAGE ao início', () => {
+      // Abertura jul/2026 (6m): sublimite = 1,8M, +20% = 2,16M
+      // RBA = R$ 2.160.000,00 (exatamente +20%) -> NÃO retroage! ISS permanece no DAS em 2026, sai em 01/01/2027
+      const within20 = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 11,
+        activityStartDate: '2026-07-10',
+        rbt12Manual: 2_160_000,
+        rbaManual: 2_160_000,
+        analysisHorizon: 'ano-corrente',
+      });
+      expect(within20.sublimitExceeded).toBe(true);
+      expect(within20.sublimitImmediateEffect).toBe(false);
+      expect(within20.sublimitEffectTiming).toBe('ano-seguinte');
+      expect(within20.sublimitEffectStartLabel).toBe('01/01/2027');
+      expect(within20.externalSubnationalAppliesNow).toBe(false);
+      expect(within20.simulationStatus).toBe('completa');
+
+      // RBA = R$ 2.160.000,01 (> 20%) -> RETROATIVO a 10/07/2026! Exige alíquota externa imediatamente
+      const above20 = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 11,
+        activityStartDate: '2026-07-10',
+        rbt12Manual: 2_160_000.01,
+        rbaManual: 2_160_000.01,
+        analysisHorizon: 'ano-corrente',
+      });
+      expect(above20.sublimitImmediateEffect).toBe(true);
+      expect(above20.sublimitEffectTiming).toBe('retroativo-inicio-atividade');
+      expect(above20.sublimitEffectStartLabel).toBe('Retroativo a 10/07/2026');
+      expect(above20.externalSubnationalAppliesNow).toBe(true);
+      expect(above20.requiresExternalSubnationalRate).toBe(true);
+      expect(above20.recommended).toBe('INDETERMINADO');
+    });
+
+    it('início de atividade: excesso ≤ 20% do limite geral proporcional exclui no ano seguinte; excesso > 20% exclui RETROATIVAMENTE', () => {
+      // Abertura jul/2026 (6m): limite geral = 2,4M, +20% = 2,88M
+      const within20 = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 11,
+        activityStartDate: '2026-07-10',
+        rbt12Manual: 2_500_000,
+        rbaManual: 2_880_000, // Exatamente +20% -> sem retroatividade, exclusão 01/01/2027
+      });
+      expect(within20.simplesCeilingExceeded).toBe(true);
+      expect(within20.simplesImmediateExclusion).toBe(false);
+      expect(within20.simplesExclusionEffectTiming).toBe('ano-seguinte');
+      expect(within20.simplesExclusionStartLabel).toBe('01/01/2027');
+      expect(within20.simplesApplicableInPeriod).toBe(true);
+      expect(within20.recommended).toBe('NAO_APLICAVEL');
+
+      const above20 = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 11,
+        activityStartDate: '2026-07-10',
+        rbt12Manual: 2_880_000.01,
+        rbaManual: 2_880_000.01, // > 20% -> RETROATIVO a 10/07/2026!
+      });
+      expect(above20.simplesCeilingExceeded).toBe(true);
+      expect(above20.simplesImmediateExclusion).toBe(true);
+      expect(above20.simplesExclusionEffectTiming).toBe('retroativo-inicio-atividade');
+      expect(above20.simplesExclusionStartLabel).toBe('Retroativo a 10/07/2026');
+      expect(above20.simplesExcludedInCurrentPa).toBe(true);
+      expect(above20.simplesApplicableInPeriod).toBe(false);
+      expect(above20.simulationStatus).toBe('simples-nao-aplicavel');
+      expect(above20.recommended).toBe('NAO_APLICAVEL');
+    });
+
+    it('rejeita data de início de atividade inexistente (2026-02-31) ou posterior ao PA como INDETERMINADO', () => {
+      const invalidDate = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 6,
+        activityStartDate: '2026-02-31',
+        rbt12Manual: 500_000,
+        rbaManual: 500_000,
+      });
+      expect(invalidDate.simulationStatus).toBe('pendente-informacao');
+      expect(invalidDate.recommended).toBe('INDETERMINADO');
+      expect(invalidDate.missingFields[0]).toContain('inválida');
+
+      const futureStart = calculateSimplesHibrido({
+        ...basePaInput,
+        paMonth: 4,
+        activityStartDate: '2026-07-01',
+        rbt12Manual: 500_000,
+        rbaManual: 500_000,
+      });
+      expect(futureStart.simulationStatus).toBe('pendente-informacao');
+      expect(futureStart.recommended).toBe('INDETERMINADO');
+      expect(futureStart.missingFields[0]).toContain('posterior ao PA');
+    });
+  });
+
+  describe('§6.5 — Tabelas próprias 2026, 2027, 2028 e 2033 + Janela RBT12', () => {
+    it('usa tabelas distintas entre 2026 (LC 123/06) e 2027–2028 (LC 214/227 + CGSN 196/199) com 6ª faixa -0,10 p.p. e Anexo V corrigido', () => {
+      // 2026 Anexo V faixas 3, 4 e 5 conferidas no Planalto (lcp123.htm)
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2026'].tables.anexo5[2].consumptionShare).toBe(0.3715);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2026'].tables.anexo5[3].consumptionShare).toBe(0.4015);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2026'].tables.anexo5[4].consumptionShare).toBe(0.4065);
+
+      // 2027 e 2028 têm 6ª faixa distinta de 2026 em todos os anexos (I: 18,9%, III: 32,9%, V: 30,4%)
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables).not.toBe(SIMPLES_BRACKETS_BY_PERIOD['2026'].tables);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo1[5].rate).toBe(0.189);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo3[5].rate).toBe(0.329);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo5[5].rate).toBe(0.304);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo1[0].ibsShare).toBe(0.0017);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo3[1].ibsShare).toBe(0.0019);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo5[3].ibsShare).toBe(0.0021);
+
+      // Compara alíquota efetiva da 6ª faixa (RBT12 = R$ 4.000.000,00 com ISS externo ativo) entre 2026 e 2027/2028
+      const y2026 = calculateSimplesHibrido({
+        ...basePaInput,
+        simplesPeriod: '2026',
+        paYear: 2026,
+        paMonth: 7,
+        sublimitExcessMonth: 6,
+        rbt12Manual: 4_000_000,
+        rbaManual: 4_400_000,
+        externalSubnationalRate: 5,
+      });
+      const y2027 = calculateSimplesHibrido({
+        ...basePaInput,
+        simplesPeriod: '2027',
+        paYear: 2027,
+        paMonth: 7,
+        sublimitExcessMonth: 6,
+        rbt12Manual: 4_000_000,
+        rbaManual: 4_400_000,
+        externalSubnationalRate: 5,
+      });
+      const y2028 = calculateSimplesHibrido({
+        ...basePaInput,
+        simplesPeriod: '2028',
+        paYear: 2028,
+        paMonth: 7,
+        sublimitExcessMonth: 6,
+        rbt12Manual: 4_000_000,
+        rbaManual: 4_400_000,
+        externalSubnationalRate: 5,
+      });
+
+      // Anexo III 6ª faixa em 4M: 2026 = (4M*0.33 - 648k)/4M = 16,80%; 2027/2028 = (4M*0.329 - 648k)/4M = 16,70%
+      expect(y2026.dasEffectiveRate).toBe(16.8);
+      expect(y2027.dasEffectiveRate).toBe(16.7);
+      expect(y2028.dasEffectiveRate).toBe(16.7);
+      expect(y2026.dasConsumptionSharePercent).toBe(19.5);
+      expect(y2027.dasConsumptionSharePercent).toBe(19.29);
+      expect(y2027.simplesTableStatus).toBe('official-transition-2027');
+      expect(y2028.simplesTableStatus).toBe('official-transition-2028');
+      expect(y2027.simulationStatus).toBe('completa');
+      expect(y2028.simulationStatus).toBe('completa');
+
+      // Jan–fev/2027 inclui nota de harmonização com o adiamento para 01/03/2027 (RFB/CGIBS 23/12/2026)
+      const feb2027 = calculateSimplesHibrido({
+        ...basePaInput,
+        simplesPeriod: '2027',
+        paYear: 2027,
+        paMonth: 2,
+        rbt12Manual: 1_200_000,
+        rbaManual: 200_000,
+      });
+      expect(feb2027.simulationStatus).toBe('estimada');
+      expect(feb2027.estimatedPremises.some((p) => p.includes('01/03/2027'))).toBe(true);
+    });
+
+    it('período 2033 sinaliza explicitamente depende-regulamentacao / INDETERMINADO (sem recomendação definitiva)', () => {
+      const y2033 = calculateSimplesHibrido({
+        ...basePaInput,
+        simplesPeriod: '2033',
+        paYear: 2033,
+        paMonth: 6,
+        rbt12Manual: 1_200_000,
+        rbaManual: 600_000,
+      });
+      expect(y2033.simplesTableStatus).toBe('pending-regulation-2033');
+      expect(y2033.simulationStatus).toBe('depende-regulamentacao');
+      expect(y2033.recommended).toBe('INDETERMINADO');
+      expect(y2033.isConclusive).toBe(false);
+      expect(y2033.dasConsumptionBreakdownLabel).toContain('IBS');
+      expect(y2033.porDentroDasTotal).toBeGreaterThan(0);
+    });
+
+    it('calcula a janela legal exata da RBT12 em 2026 (M-12..M-1), 2027+ (defasagem 1 mês: M-13..M-2) e início de atividade', () => {
+      const w2026 = describeRbt12Window(2026, 3, null);
+      expect(w2026.rule).toBe('12-meses-imediatamente-anteriores');
+      expect(w2026.label).toContain('mar/2025 a fev/2026');
+
+      const w2027 = describeRbt12Window(2027, 3, null);
+      expect(w2027.rule).toBe('12-meses-anteriores-ao-mes-anterior');
+      expect(w2027.label).toContain('fev/2026 a jan/2027');
+      expect(w2027.label).toContain('fev/2027 fica fora');
+
+      const wOpening1 = describeRbt12Window(2026, 7, { year: 2026, month: 7, day: 10 });
+      expect(wOpening1.rule).toBe('proporcional-inicio-atividade');
+      expect(wOpening1.label).toContain('1º mês');
+
+      const wOpening4 = describeRbt12Window(2026, 10, { year: 2026, month: 7, day: 10 });
+      expect(wOpening4.rule).toBe('proporcional-inicio-atividade');
+      expect(wOpening4.label).toContain('4º mês');
+      expect(wOpening4.label).toContain('3 mês(es) anterior(es)');
+    });
   });
 });
