@@ -189,7 +189,7 @@ export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSen
   const lowRatio = Math.max(0.05, actualRatio - 0.15);
   const highRatio = actualRatio + 0.15;
 
-  const isAbove100 = actualRatio > 1;
+  const isAtOrAbove100 = actualRatio >= 1;
   const formatDeltaPp = (ratio: number): string => {
     const delta = Math.round((ratio - actualRatio) * 1000) / 10;
     const formatted = Math.abs(delta).toFixed(delta % 1 === 0 ? 0 : 1).replace('.', ',');
@@ -201,13 +201,13 @@ export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSen
     lowDelta === 0
       ? 'Cenário atual informado'
       : lowDelta < 0
-        ? isAbove100
+        ? isAtOrAbove100
           ? `Menos compras (${formatDeltaPp(lowRatio)})`
           : `Margem maior (${formatDeltaPp(lowRatio)} em compras c/ crédito)`
         : `Piso mínimo de compras (${formatDeltaPp(lowRatio)} acima do atual)`;
 
-  const highLabel = isAbove100
-    ? `Mais compras (${formatDeltaPp(highRatio)} — maior saldo credor)`
+  const highLabel = isAtOrAbove100
+    ? `Mais compras (${formatDeltaPp(highRatio)} — teto de 100% atingido)`
     : `Margem menor (${formatDeltaPp(highRatio)} em compras c/ crédito)`;
 
   const rawScenarios = [
@@ -217,9 +217,12 @@ export function buildMarginSensitivity(input: ReformaTransitionInput): MarginSen
       isCurrent: false,
     },
     {
-      label: isAbove100
-        ? 'Cenário atual (compras superam faturamento — saldo credor)'
-        : 'Cenário atual informado',
+      label:
+        actualRatio > 1
+          ? 'Cenário atual (compras superam faturamento — saldo credor)'
+          : actualRatio === 1
+            ? 'Cenário atual (teto de 100% — CBS/IBS líquidos zerados)'
+            : 'Cenário atual informado',
       ratio: actualRatio,
       isCurrent: true,
     },

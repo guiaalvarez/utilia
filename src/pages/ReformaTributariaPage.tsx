@@ -1507,6 +1507,11 @@ export function ReformaTributariaPage() {
                                 row.purchaseRatioPercent % 1 === 0 ? 0 : 1,
                               )}{' '}
                               do faturamento em insumos tributados
+                              {row.purchaseRatioPercent >= 100 && (
+                                <span className="ml-1 font-medium text-amber-800">
+                                  — teto de 100% do débito atingido (excedente vira saldo credor)
+                                </span>
+                              )}
                             </span>
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700">
@@ -2246,7 +2251,29 @@ export function ReformaTributariaPage() {
                   className="flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-950"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-                  <span>{simples.simplesCeilingWarning}</span>
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="font-bold text-rose-950">
+                      {simples.simplesImmediateExclusion
+                        ? `Acima do teto +20%: exclusão do Simples ${
+                            simples.simplesExclusionStartLabel
+                              ? `a partir de ${simples.simplesExclusionStartLabel}`
+                              : 'obrigatória'
+                          } — alternativas do Simples não recomendadas.`
+                        : `Acima do limite geral do Simples${
+                            simples.simplesExclusionStartLabel
+                              ? ` (${simples.simplesExclusionStartLabel})`
+                              : ''
+                          } — planeje Lucro Presumido ou Real.`}
+                    </p>
+                    <details className="group">
+                      <summary className="cursor-pointer select-none font-semibold text-rose-900 underline decoration-rose-400 underline-offset-2 hover:text-rose-950">
+                        Entenda a regra e o que informar
+                      </summary>
+                      <p className="mt-1.5 leading-relaxed text-rose-950/90">
+                        {simples.simplesCeilingWarning}
+                      </p>
+                    </details>
+                  </div>
                 </div>
               )}
               {simples.sublimitWarning && !simples.simplesCeilingExceeded && (
@@ -2255,8 +2282,24 @@ export function ReformaTributariaPage() {
                   className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                  <div className="space-y-1.5">
-                    <p>{simples.sublimitWarning}</p>
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="font-bold text-amber-950">
+                      {simples.requiresSublimitExcessMonth
+                        ? `RBA acima do sublimite +20%: informe o mês do excesso para saber se ${simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} já sai do DAS.`
+                        : simples.subnationalRemainsInDasThisYear
+                          ? `Acima do sublimite: ${simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} segue no DAS neste PA e sai ${simples.sublimitEffectStartLabel ?? 'no próximo período'}.`
+                          : simples.requiresExternalSubnationalRate
+                            ? `Acima do sublimite: ${simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} fora do DAS (${simples.sublimitEffectStartLabel ?? 'ativo'}) — informe a alíquota externa.`
+                            : `Acima do sublimite: ${simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} externo (${simples.sublimitEffectStartLabel ?? 'ativo'}) computado fora do DAS.`}
+                    </p>
+                    <details className="group">
+                      <summary className="cursor-pointer select-none font-semibold text-amber-900 underline decoration-amber-500 underline-offset-2 hover:text-amber-950">
+                        Entenda a regra e o que informar
+                      </summary>
+                      <p className="mt-1.5 leading-relaxed text-amber-950/90">
+                        {simples.sublimitWarning}
+                      </p>
+                    </details>
                     {simples.subnationalRemainsInDasThisYear && (
                       <button
                         type="button"
