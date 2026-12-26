@@ -9,7 +9,7 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
-import { Link, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Layout } from './components/common/Layout';
 import { AUDIENCE_HUB_LIST } from './data/audiences';
 import { SEO_GUIDES_INDEX } from './data/seoGuidesIndex';
@@ -363,6 +363,7 @@ export default function App() {
             <Route path="/para-empresas" element={<AudienceHubPage audienceId="empresas" />} />
             <Route path="/para-trabalhadores" element={<AudienceHubPage audienceId="trabalhadores" />} />
             <Route path="/dia-a-dia" element={<AudienceHubPage audienceId="dia-a-dia" />} />
+            <Route path="/ferramentas" element={<Navigate to="/" replace />} />
             <Route path="/ferramentas/limpa-extrato" element={<LimpaExtratoPage />} />
             <Route path="/ferramentas/reforma-tributaria" element={<ReformaTributariaPage />} />
             <Route path="/ferramentas/xml-nfe-excel" element={<XmlNfePage />} />

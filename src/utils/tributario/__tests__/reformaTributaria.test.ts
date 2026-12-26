@@ -1046,7 +1046,9 @@ describe('Quinta Rodada — RBAA (Sublimite e Limite Geral), PA Mensal, Proporci
       expect(y2027.simulationStatus).toBe('completa');
       expect(y2028.simulationStatus).toBe('completa');
 
-      // Jan–fev/2027 inclui nota de harmonização com o adiamento para 01/03/2027 (RFB/CGIBS 23/12/2026)
+      // Jan–fev/2027: por ambiguidade normativa entre vigência nominal das Res. CGSN 196/199 (01/01/2027)
+      // e dispensa operacional até 28/02/2027 (Comunicado RFB/CGIBS 23–24/12/2026), fica INDETERMINADO
+      // embora o motor calcule os valores de referência com a tabela legada de 2026.
       const feb2027 = calculateSimplesHibrido({
         ...basePaInput,
         simplesPeriod: '2027',
@@ -1055,7 +1057,10 @@ describe('Quinta Rodada — RBAA (Sublimite e Limite Geral), PA Mensal, Proporci
         rbt12Manual: 1_200_000,
         rbaManual: 200_000,
       });
-      expect(feb2027.simulationStatus).toBe('estimada');
+      expect(feb2027.simulationStatus).toBe('depende-regulamentacao');
+      expect(feb2027.recommended).toBe('INDETERMINADO');
+      expect(feb2027.isConclusive).toBe(false);
+      expect(feb2027.effectiveDasTableUsed).toBe('2026');
       expect(feb2027.estimatedPremises.some((p) => p.includes('01/03/2027'))).toBe(true);
     });
 
@@ -1280,6 +1285,174 @@ describe('Quinta Rodada — RBAA (Sublimite e Limite Geral), PA Mensal, Proporci
 
       // Na 6ª faixa do Anexo III, 2026 (33,00%) != 2027 (32,90%), provando cálculo realmente distinto
       expect(fev2027.porDentroDasTotal).not.toBe(mar2027.porDentroDasTotal);
+    });
+
+    it('restaura a 6ª faixa para 19,00% / 33,00% / 30,50% em 2029–2032 e adota CBS 17,15% / IBS 14,00% no Anexo V 1ª faixa em 2033 (Res. CGSN 199/2026)', () => {
+      // Em 2027–2028 há ajuste transitório de -0,10 p.p. (LC 227/2026 e Res. CGSN 196/199/2026)
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo1[5].rate).toBe(0.189);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo3[5].rate).toBe(0.329);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo5[5].rate).toBe(0.304);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2028'].tables.anexo1[5].rate).toBe(0.189);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2028'].tables.anexo3[5].rate).toBe(0.329);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2028'].tables.anexo5[5].rate).toBe(0.304);
+
+      // A partir de 2029 (2029–2032 e 2033), a 6ª faixa retorna às alíquotas nominais cheias
+      for (const year of ['2029', '2030', '2031', '2032', '2033'] as const) {
+        expect(SIMPLES_BRACKETS_BY_PERIOD[year].tables.anexo1[5].rate, `${year} A1`).toBe(0.19);
+        expect(SIMPLES_BRACKETS_BY_PERIOD[year].tables.anexo1[5].federalConsumptionShare).toBe(0.344);
+        expect(SIMPLES_BRACKETS_BY_PERIOD[year].tables.anexo3[5].rate, `${year} A3`).toBe(0.33);
+        expect(SIMPLES_BRACKETS_BY_PERIOD[year].tables.anexo3[5].federalConsumptionShare).toBe(0.195);
+        expect(SIMPLES_BRACKETS_BY_PERIOD[year].tables.anexo5[5].rate, `${year} A5`).toBe(0.305);
+        expect(SIMPLES_BRACKETS_BY_PERIOD[year].tables.anexo5[5].federalConsumptionShare).toBe(0.2);
+      }
+
+      // Anexo V 1ª faixa: 2027–2028 (CBS 16,96% + IBS 0,19% + ISS 14,00%) vs 2033 (CBS 17,15% + IBS 14,00%)
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo5[0].federalConsumptionShare).toBe(0.1696);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo5[0].ibsShare).toBe(0.0019);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2027'].tables.anexo5[0].subnationalShare).toBe(0.14);
+
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2033'].tables.anexo5[0].federalConsumptionShare).toBe(0.1715);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2033'].tables.anexo5[0].ibsShare).toBe(0.14);
+      expect(SIMPLES_BRACKETS_BY_PERIOD['2033'].tables.anexo5[0].nonConsumptionShare).toBe(0.6885);
+    });
+
+    it('trata dez/2026, jan/2027, fev/2027 e mar/2027 conforme Comunicado RFB/CGIBS e Ato Conjunto nº 15/2026', () => {
+      const common = {
+        monthlyRevenue: 350_000,
+        anexo: 'anexo3' as const,
+        creditablePurchases: 50_000,
+        clientType: 'b2b' as const,
+        sectorReduction: 'padrao' as const,
+        rbt12Mode: 'manual' as const,
+        rbt12Manual: 4_200_000,
+        rbaaConfirmedNoExcess: true,
+        cbsRefRate: 10.5,
+        ibsRefRate: 16.0,
+      };
+
+      // dez/2026: vigência plena LC 123/2006 (conclusivo)
+      const dec2026 = calculateSimplesHibrido({
+        ...common,
+        simplesPeriod: '2026',
+        paYear: 2026,
+        paMonth: 12,
+        rbaManual: 3_500_000,
+      });
+      expect(dec2026.isJanFeb2027Deferred).toBe(false);
+      expect(dec2026.janFeb2027Treatment).toBeNull();
+      expect(dec2026.effectiveDasTableUsed).toBe('2026');
+      expect(dec2026.simulationStatus).toBe('completa');
+      expect(dec2026.isConclusive).toBe(true);
+      expect(dec2026.regulatoryBreakdown.partitionTable.status).toBe('vigente');
+
+      // jan/2027 e fev/2027: tabela legada 2026 + ambiguidade normativa -> INDETERMINADO
+      for (const month of [1, 2] as const) {
+        const res = calculateSimplesHibrido({
+          ...common,
+          simplesPeriod: '2027',
+          paYear: 2027,
+          paMonth: month,
+          rbaManual: 350_000 * month,
+        });
+        expect(res.isJanFeb2027Deferred).toBe(true);
+        expect(res.effectiveDasTableUsed).toBe('2026');
+        expect(res.simulationStatus).toBe('depende-regulamentacao');
+        expect(res.recommended).toBe('INDETERMINADO');
+        expect(res.isConclusive).toBe(false);
+        expect(res.janFeb2027Treatment?.simplesPuro).toContain('28/02/2027');
+        expect(res.janFeb2027Treatment?.simplesHibrido).toContain('Ato Conjunto nº 4/2026');
+        expect(res.janFeb2027Treatment?.regimeRegular).toContain('01/03/2027');
+        expect(res.janFeb2027Treatment?.atoConjunto15Note).toContain('DAS');
+        expect(res.regulatoryBreakdown.operationalRules.status).toBe('pendente-regulamentacao');
+        expect(res.porDentroDasTotal).toBe(dec2026.porDentroDasTotal);
+      }
+
+      // mar/2027: início efetivo CBS/IBS -> tabela 2027 e conclusivo
+      const mar2027 = calculateSimplesHibrido({
+        ...common,
+        simplesPeriod: '2027',
+        paYear: 2027,
+        paMonth: 3,
+        rbaManual: 1_050_000,
+      });
+      expect(mar2027.isJanFeb2027Deferred).toBe(false);
+      expect(mar2027.janFeb2027Treatment).toBeNull();
+      expect(mar2027.effectiveDasTableUsed).toBe('2027');
+      expect(mar2027.simulationStatus).toBe('completa');
+      expect(mar2027.isConclusive).toBe(true);
+      expect(mar2027.regulatoryBreakdown.partitionTable.status).toBe('transitoria-oficial');
+      expect(mar2027.regulatoryBreakdown.thresholds.status).toBe('vigente');
+    });
+
+    it('cobre matriz completa da RBAA (abaixo sublimite, acima sublimite, acima teto, omitida, confirmada, abertura e ativa)', () => {
+      const base = {
+        monthlyRevenue: 100_000,
+        anexo: 'anexo3' as const,
+        creditablePurchases: 20_000,
+        clientType: 'b2b' as const,
+        sectorReduction: 'padrao' as const,
+        simplesPeriod: '2026' as const,
+        paYear: 2026,
+        paMonth: 6,
+        rbt12Mode: 'manual' as const,
+        rbt12Manual: 1_200_000,
+        rbaManual: 600_000,
+        cbsRefRate: 10.5,
+        ibsRefRate: 16.0,
+      };
+
+      // 1. Ativa sem RBAA nem confirmação -> INDETERMINADO
+      const omitted = calculateSimplesHibrido(base);
+      expect(omitted.requiresRbaaConfirmation).toBe(true);
+      expect(omitted.simulationStatus).toBe('pendente-informacao');
+      expect(omitted.recommended).toBe('INDETERMINADO');
+      expect(omitted.isConclusive).toBe(false);
+
+      // 2. Ativa com confirmação explícita -> conclusivo
+      const confirmed = calculateSimplesHibrido({ ...base, rbaaConfirmedNoExcess: true });
+      expect(confirmed.requiresRbaaConfirmation).toBe(false);
+      expect(confirmed.simulationStatus).toBe('completa');
+      expect(confirmed.isConclusive).toBe(true);
+
+      // 3. RBAA abaixo do sublimite (R$ 3.600.000,00) -> dentro, conclusivo
+      const belowSub = calculateSimplesHibrido({ ...base, rbaaManual: 3_600_000 });
+      expect(belowSub.rbaaSublimitStatus).toBe('dentro');
+      expect(belowSub.rbaaCeilingStatus).toBe('dentro');
+      expect(belowSub.externalSubnationalAppliesNow).toBe(false);
+      expect(belowSub.isConclusive).toBe(true);
+
+      // 4. RBAA acima do sublimite (R$ 3.800.000,00) sem alíquota externa -> exige alíquota
+      const aboveSubNoRate = calculateSimplesHibrido({ ...base, rbaaManual: 3_800_000 });
+      expect(aboveSubNoRate.rbaaSublimitStatus).toBe('excesso-ate-20');
+      expect(aboveSubNoRate.externalSubnationalAppliesNow).toBe(true);
+      expect(aboveSubNoRate.requiresExternalSubnationalRate).toBe(true);
+      expect(aboveSubNoRate.recommended).toBe('INDETERMINADO');
+
+      // 5. RBAA acima do sublimite (R$ 3.800.000,00) com alíquota externa -> conclusivo
+      const aboveSubWithRate = calculateSimplesHibrido({
+        ...base,
+        rbaaManual: 3_800_000,
+        externalSubnationalRate: 5,
+      });
+      expect(aboveSubWithRate.externalSubnationalAppliesNow).toBe(true);
+      expect(aboveSubWithRate.isConclusive).toBe(true);
+
+      // 6. RBAA acima do limite geral (R$ 4.900.000,00) -> NAO_APLICAVEL
+      const aboveCeiling = calculateSimplesHibrido({ ...base, rbaaManual: 4_900_000 });
+      expect(aboveCeiling.rbaaCeilingStatus).toBe('excesso-ate-20');
+      expect(aboveCeiling.simplesCeilingExceeded).toBe(true);
+      expect(aboveCeiling.simulationStatus).toBe('simples-nao-aplicavel');
+      expect(aboveCeiling.recommended).toBe('NAO_APLICAVEL');
+      expect(aboveCeiling.isConclusive).toBe(false);
+
+      // 7. Empresa em ano de abertura -> não exige RBAA
+      const opening = calculateSimplesHibrido({
+        ...base,
+        activityStartDate: '2026-03-01',
+      });
+      expect(opening.isOpeningYear).toBe(true);
+      expect(opening.requiresRbaaConfirmation).toBe(false);
+      expect(opening.isConclusive).toBe(true);
     });
   });
 });

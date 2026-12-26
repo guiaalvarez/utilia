@@ -136,15 +136,22 @@ export function GuideArticlePage() {
 
         {/* Responsável e nota de revisão */}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex flex-wrap items-center gap-1.5">
             <UserCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             <Link
               to="/metodologia"
               className="font-semibold text-slate-800 hover:text-emerald-700 hover:underline"
             >
               {guide.author}
-            </Link>{' '}
-            • Revisado em {formatIsoDateBR(guide.updatedAt)}
+            </Link>
+            {guide.authorRole && <span className="text-slate-500">({guide.authorRole})</span>}
+            {guide.reviewer && guide.reviewer !== guide.author && (
+              <span>
+                • Revisado por <strong>{guide.reviewer}</strong>
+                {guide.reviewerRole ? ` (${guide.reviewerRole})` : ''}
+              </span>
+            )}
+            <span>• Atualizado em {formatIsoDateBR(guide.updatedAt)}</span>
           </span>
         </div>
         {guide.revisionNote && (

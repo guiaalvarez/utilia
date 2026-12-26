@@ -40,7 +40,9 @@ export interface SeoGuide {
   faqTitle: string;
   faqSubtitle: string;
   author: string;
+  authorRole?: string;
   reviewer: string;
+  reviewerRole?: string;
   readingMinutes: number;
   wordCount: number;
   publishedAt: string;
@@ -199,17 +201,33 @@ export function getRelatedGuidesForTool(toolId: ToolId | string, count = 3): Seo
 }
 
 export function getRelatedGuidesForGuide(slug: string, count = 3): SeoGuide[] {
-  const mapped = GUIDE_CROSS_RELATED[slug] ?? [];
+  const current = getGuideBySlug(slug);
   const picked: SeoGuide[] = [];
   const seen = new Set<string>([slug]);
 
+  // 1. Prioriza guias da MESMA categoria do guia atual
+  if (current) {
+    for (const g of SEO_GUIDES) {
+      if (picked.length >= count) break;
+      if (g.category === current.category && !seen.has(g.slug)) {
+        seen.add(g.slug);
+        picked.push(g);
+      }
+    }
+  }
+
+  // 2. Completa com a curadoria cruzada apenas se a categoria tiver menos de `count` outros guias
+  const mapped = GUIDE_CROSS_RELATED[slug] ?? [];
   for (const relSlug of mapped) {
+    if (picked.length >= count) break;
     const g = getGuideBySlug(relSlug);
     if (g && !seen.has(g.slug)) {
       seen.add(g.slug);
       picked.push(g);
     }
   }
+
+  // 3. Fallback final para garantir `count` itens distintos
   for (const g of SEO_GUIDES) {
     if (picked.length >= count) break;
     if (!seen.has(g.slug)) {

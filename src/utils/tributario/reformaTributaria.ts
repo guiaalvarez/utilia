@@ -32,6 +32,42 @@ export type SimplesTableStatus =
   | 'pending-regulation-transition'
   | 'pending-regulation-2033';
 
+export type RegulatoryItemStatus =
+  | 'vigente'
+  | 'transitoria-oficial'
+  | 'projecao-estimada'
+  | 'pendente-regulamentacao';
+
+export interface SimplesRegulatoryDimension {
+  status: RegulatoryItemStatus;
+  label: string;
+  detail: string;
+}
+
+export interface SimplesRegulatoryBreakdown {
+  /** Tabelas e repartições internas do DAS (LC 123/06, Res. CGSN 196 e 199/2026) */
+  partitionTable: SimplesRegulatoryDimension;
+  /** Alíquotas de referência CBS/IBS (Cartilha RFB dez/2026, LC 214/25) */
+  referenceRates: SimplesRegulatoryDimension;
+  /** Sublimite, limite geral, tolerância de 20% e proporcionalização (LC 123/06) */
+  thresholds: SimplesRegulatoryDimension;
+  /** Premissas econômicas informadas ou estimadas (RBT12, RBA, RBAA, crédito) */
+  economicPremises: SimplesRegulatoryDimension;
+  /** Regras de creditamento B2B/B2C e perfil de fornecedores (LC 214/25) */
+  creditRules: SimplesRegulatoryDimension;
+  /** Regras operacionais de vigência e recolhimento (jan–fev/2027, Ato Conjunto 15/2026) */
+  operationalRules: SimplesRegulatoryDimension;
+}
+
+export interface JanFeb2027TreatmentNote {
+  applies: boolean;
+  simplesPuro: string;
+  simplesHibrido: string;
+  regimeRegular: string;
+  atoConjunto15Note: string;
+  normativeAmbiguityNote: string;
+}
+
 export type SimplesPricingMode = 'manter-margem' | 'mesmo-preco';
 
 export type SimplesRbt12Mode = 'estimado-mensal' | 'manual';
@@ -161,12 +197,22 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
     url: 'https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm',
   },
   {
-    norm: 'Comunicado Conjunto RFB e CGIBS (23/12/2026) — Adiamento p/ 01/03/2027',
-    device: 'Ato Conjunto RFB/CGIBS nº 15/2026 (operacionalização)',
+    norm: 'Comunicado Conjunto RFB e CGIBS (23–24/12/2026) — Adiamento p/ 01/03/2027',
+    device: 'Comunicado RFB/CGIBS + Ato Conjunto RFB/CGIBS nº 27/2026 (conformidade até 28/02/2027)',
     effectivePeriod: 'Regra transitória (jan–fev/2027 legados; CBS/IBS efetivos em 01/03/2027)',
     summary:
-      'Estabelece que janeiro e fevereiro/2027 permanecem nas regras legadas (PIS/COFINS, ICMS e ISS) sem cobrança efetiva de CBS/IBS; o início efetivo ocorre em 01/03/2027.',
-    url: 'https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria',
+      'Distingue expressamente: (a) Simples Nacional puro (dispensado de alterar procedimentos ou destacar CBS/IBS até 28/02/2027); (b) Simples com opção pelo regime regular/Híbrido (segue cronograma de testes do Ato Conjunto nº 4/2026 sem cobrança efetiva até 28/02/2027); (c) regime regular (PIS/COFINS/IPI até 28/02/2027; CBS/IBS/IS a partir de 01/03/2027).',
+    limitations:
+      'Há ambiguidade normativa entre a vigência nominal de 01/01/2027 nas Resoluções CGSN nº 196/199 e a dispensa operacional até 28/02/2027; por isso o simulador marca jan–fev/2027 como INDETERMINADO para recomendação definitiva.',
+    url: 'https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs',
+  },
+  {
+    norm: 'Ato Conjunto RFB/CGIBS nº 15/2026 (DOU Extra 15/12/2026)',
+    device: 'Recolhimento transitório (saldo estimado + definitivo) — jan a out/2027',
+    effectivePeriod: 'Regra transitória (aplicável somente ao regime regular de CBS/IBS)',
+    summary:
+      'Disciplina prazos estendidos e pagamento de saldo estimado + definitivo da CBS e do IBS para o regime regular (Lucro Presumido/Real). Não se aplica ao vencimento unificado do DAS do Simples Nacional (que permanece no calendário próprio até o dia 20 do mês subsequente).',
+    url: 'https://www.in.gov.br/web/dou/-/ato-conjunto-rfb/cgibs-n-15-de-14-de-dezembro-de-2026-750092860',
   },
   {
     norm: 'Acordo STF — ADIs 8.053 e 8.071 (Nota Oficial AGU)',
@@ -178,11 +224,13 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
   },
   {
     norm: 'Resoluções CGSN nº 196/2026 (DOU 24/11/2026) e nº 199/2026 (DOU Extra 22/12/2026)',
-    device: 'Tabelas de partilha 2027–2028, cronograma de redução do teto de ISS (2029–2033) e regras transitórias',
-    effectivePeriod: 'Regra transitória (efeitos a partir de 01/01/2027)',
+    device: 'Tabelas de partilha 2027–2028, 6ª faixa 2029+, cronograma do teto de ISS (2029–2033) e Art. 144-H',
+    effectivePeriod: 'Regra transitória oficial (2027–2028); transição projetada (2029–2033)',
     summary:
-      'Reestruturam os percentuais internos de CBS, IBS, ICMS e ISS no DAS para 2027–2028 (Anexo I: CBS 15,33% + IBS 0,17%; Anexo III: CBS 15,43%–16,91% + IBS 0,17%–0,19%; Anexo V: CBS 16,96%–18,94% + IBS 0,19%–0,21%) e definem a redução escalonada do teto de ISS no Anexo V de 2029 (4,5%) até 2032 (3,0%) e substituição integral pelo IBS em 2033.',
-    url: 'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas',
+      'Reestruturam os percentuais internos de CBS, IBS, ICMS e ISS no DAS para 2027–2028 (Anexo V 1ª faixa: CBS 16,96% + IBS 0,19% + ISS 14,00%), restauram as alíquotas nominais da 6ª faixa em 2029 (Anexo I: 19,00%; Anexo III: 33,00%; Anexo V: 30,50%) e definem a redução escalonada do teto de ISS no Anexo V de 2029 (4,5%) até 2032 (3,0%) e extinção em 2033.',
+    limitations:
+      'A integralidade literal das faixas 2 a 6 de 2029–2033 ainda depende de conferência direta no PDF/HTML completo do DOU e de resoluções complementares futuras do CGSN.',
+    url: 'https://www.in.gov.br/web/dou/-/resolucao-cgsn-n-199-de-18-de-dezembro-de-2026-752249777',
   },
 ];
 
@@ -463,6 +511,10 @@ export interface SimplesHibridoResult {
   simplesPeriod: SimplesTablePeriod;
   simplesTableStatus: SimplesTableStatus;
   simplesTableLegalNote: string;
+  /** Decomposição granular do status normativo por dimensão (evita selo único simplificado) */
+  regulatoryBreakdown: SimplesRegulatoryBreakdown;
+  /** Tratamento normativo específico de jan–fev/2027 (Simples puro × Híbrido × Regime Regular × Ato Conjunto 15/2026) */
+  janFeb2027Treatment: JanFeb2027TreatmentNote | null;
   /** Estado consolidado da simulação para distinção clara na interface (5 estados explícitos) */
   simulationStatus: SimplesSimulationStatus;
   simulationStatusLabel: string;
@@ -885,20 +937,56 @@ const r4 = (n: number): number => Math.round(n * 10000) / 10000;
 
 /**
  * Gera a partição de transição gradual ICMS/ISS → IBS para 2029–2032 (EC nº 132/2023 + Res. CGSN nº 199/2026):
- * - 2029: 90% ICMS/ISS + 10% IBS
- * - 2030: 80% ICMS/ISS + 20% IBS
- * - 2031: 70% ICMS/ISS + 30% IBS
- * - 2032: 60% ICMS/ISS + 40% IBS
+ * - 2029: 90% ICMS/ISS + 10% IBS | 6ª faixa retorna a 19,00% / 33,00% / 30,50%
+ * - 2030: 80% ICMS/ISS + 20% IBS | 6ª faixa 19,00% / 33,00% / 30,50%
+ * - 2031: 70% ICMS/ISS + 30% IBS | 6ª faixa 19,00% / 33,00% / 30,50%
+ * - 2032: 60% ICMS/ISS + 40% IBS | 6ª faixa 19,00% / 33,00% / 30,50%
+ * ATENÇÃO: faixas 2 a 6 de 2029–2032 são projeções indicativas que ainda exigem conferência literal
+ * integral no DOU/PDF oficial da Res. CGSN nº 199/2026 e em resoluções futuras do CGSN.
  * Mantém a soma exata de 100,00% em todas as faixas e sinaliza status `pending-regulation-transition`.
  */
+const SIXTH_BRACKET_2029_PLUS: Record<SimplesAnexoReforma, SimplesBracketRow> = {
+  anexo1: {
+    limit: 4_800_000,
+    rate: 0.19,
+    deduction: 378_000,
+    consumptionShare: 0.344,
+    subnationalShare: 0,
+    federalConsumptionShare: 0.344,
+    ibsShare: 0,
+    nonConsumptionShare: 0.656,
+  },
+  anexo3: {
+    limit: 4_800_000,
+    rate: 0.33,
+    deduction: 648_000,
+    consumptionShare: 0.195,
+    subnationalShare: 0,
+    federalConsumptionShare: 0.195,
+    ibsShare: 0,
+    nonConsumptionShare: 0.805,
+  },
+  anexo5: {
+    limit: 4_800_000,
+    rate: 0.305,
+    deduction: 540_000,
+    consumptionShare: 0.2,
+    subnationalShare: 0,
+    federalConsumptionShare: 0.2,
+    ibsShare: 0,
+    nonConsumptionShare: 0.8,
+  },
+};
+
 function buildTransitionYearTables(
   base2027_2028: Record<SimplesAnexoReforma, SimplesBracketRow[]>,
   legacySubnationalRatio: number,
 ): Record<SimplesAnexoReforma, SimplesBracketRow[]> {
-  const buildAnnex = (rows: SimplesBracketRow[]): SimplesBracketRow[] =>
-    rows.map((row) => {
-      if (row.subnationalShare === 0) {
-        return { ...row };
+  const buildAnnex = (anexo: SimplesAnexoReforma, rows: SimplesBracketRow[]): SimplesBracketRow[] =>
+    rows.map((row, idx) => {
+      // A partir de 2029, a 6ª faixa deixa o ajuste transitório de -0,10 p.p. de 2027–2028 e retorna a 19,00% / 33,00% / 30,50%.
+      if (idx === 5 || row.subnationalShare === 0) {
+        return { ...SIXTH_BRACKET_2029_PLUS[anexo] };
       }
       const nextSubnational = r4(row.subnationalShare * legacySubnationalRatio);
       const shiftedToIbs = r4(row.subnationalShare - nextSubnational);
@@ -912,9 +1000,9 @@ function buildTransitionYearTables(
     });
 
   return {
-    anexo1: buildAnnex(base2027_2028.anexo1),
-    anexo3: buildAnnex(base2027_2028.anexo3),
-    anexo5: buildAnnex(base2027_2028.anexo5),
+    anexo1: buildAnnex('anexo1', base2027_2028.anexo1),
+    anexo3: buildAnnex('anexo3', base2027_2028.anexo3),
+    anexo5: buildAnnex('anexo5', base2027_2028.anexo5),
   };
 }
 
@@ -1013,9 +1101,10 @@ const SIMPLES_BRACKETS_2032_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKE
 /**
  * Projeção indicativa para 2033 (sistema pleno — Art. 128 ADCT):
  * ICMS e ISS são definitivamente extintos e suas parcelas na repartição interna do DAS passam integralmente ao IBS.
- * Baseada na partilha da Res. CGSN nº 199/2026 (Anexo V 1ª faixa: CBS 16,96% + IBS 14,19% = 31,15%;
- * soma total com IRPJ 25% + CSLL 15% + CPP 28,85% = 100,00%).
- * ATENÇÃO: alíquotas definitivas de IBS, sublimite definitivo e anexos finais de 2033 ainda dependem de regulamentação futura.
+ * Anexo V 1ª faixa alinhada à referência CBS 17,15% + IBS 14,00% = 31,15% (IRPJ 25% + CSLL 15% + CPP 28,85% = 68,85%; soma = 100,00%).
+ * Em 2027–2028 (Res. CGSN nº 199/2026), a mesma faixa vigora com CBS 16,96% + IBS 0,19% + ISS 14,00% = 31,15%.
+ * ATENÇÃO: faixas 2 a 6 de 2033, alíquotas definitivas do IBS e sublimite definitivo ainda dependem de
+ * conferência literal integral no PDF/HTML do DOU e de regulamentação futura do Senado/CGSN.
  */
 const SIMPLES_BRACKETS_2033_PROJECTED: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
   anexo1: [
@@ -1035,7 +1124,7 @@ const SIMPLES_BRACKETS_2033_PROJECTED: Record<SimplesAnexoReforma, SimplesBracke
     { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 },
   ],
   anexo5: [
-    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.1419, federalConsumptionShare: 0.1696, ibsShare: 0.1419, nonConsumptionShare: 0.6885 },
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.14, federalConsumptionShare: 0.1715, ibsShare: 0.14, nonConsumptionShare: 0.6885 }, // IRPJ 25 + CSLL 15 + CBS 17,15 + CPP 28,85 + IBS 14,00 (2033)
     { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.1719, federalConsumptionShare: 0.1696, ibsShare: 0.1719, nonConsumptionShare: 0.6585 },
     { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.192, federalConsumptionShare: 0.1795, ibsShare: 0.192, nonConsumptionShare: 0.6285 },
     { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.2121, federalConsumptionShare: 0.1894, ibsShare: 0.2121, nonConsumptionShare: 0.5985 },
@@ -1959,9 +2048,103 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   }
   if (isJanFeb2027Deferred) {
     estimatedPremises.push(
-      `PA ${formatMonthYearNumeric(2027, paMonth!)} (jan–fev/2027): motor aplicou a tabela legada de 2026 (PIS/COFINS + ${subnationalTaxName}) devido ao adiamento da cobrança de CBS/IBS para 01/03/2027 (Comunicado Conjunto RFB/CGIBS de 23/12/2026 / ADIs 8.053 e 8.071 STF).`,
+      `PA ${formatMonthYearNumeric(2027, paMonth!)} (jan–fev/2027): motor aplicou a tabela legada de 2026 (PIS/COFINS + ${subnationalTaxName}) devido ao adiamento operacional da cobrança de CBS/IBS para 01/03/2027 (Comunicado Conjunto RFB/CGIBS de 23–24/12/2026 / ADIs 8.053 e 8.071 STF).`,
     );
   }
+
+  const janFeb2027Treatment: JanFeb2027TreatmentNote | null = isJanFeb2027Deferred
+    ? {
+        applies: true,
+        simplesPuro:
+          'Simples Nacional puro: dispensado de alterar procedimentos ou destacar CBS/IBS nos documentos fiscais até 28/02/2027 (Comunicado Conjunto RFB/CGIBS de dez/2026). Adequação obrigatória a partir de 01/03/2027.',
+        simplesHibrido:
+          'Simples com opção pelo regime regular (Híbrido): segue o cronograma geral de testes do Ato Conjunto nº 4/2026, com destaque meramente informativo e sem cobrança efetiva de CBS/IBS até 28/02/2027.',
+        regimeRegular:
+          'Regime regular (Lucro Presumido/Real): PIS, COFINS e IPI vigentes até 28/02/2027; cobrança efetiva de CBS, IBS e IS inicia em 01/03/2027.',
+        atoConjunto15Note:
+          'Ato Conjunto RFB/CGIBS nº 15/2026 (saldo estimado + definitivo): aplica-se exclusivamente ao regime regular de CBS/IBS — não altera o vencimento nem a apuração unificada do DAS no Simples Nacional.',
+        normativeAmbiguityNote:
+          'Há divergência operacional entre a vigência nominal de 01/01/2027 nas Resoluções CGSN nº 196/199 e o período estendido de conformidade sem cobrança até 28/02/2027 (Comunicado RFB/CGIBS). Por prudência normativa, jan–fev/2027 fica marcado como INDETERMINADO para recomendação definitiva.',
+      }
+    : null;
+
+  const regulatoryBreakdown: SimplesRegulatoryBreakdown = {
+    partitionTable:
+      simplesPeriod === '2026' || isJanFeb2027Deferred
+        ? {
+            status: isJanFeb2027Deferred ? 'pendente-regulamentacao' : 'vigente',
+            label: isJanFeb2027Deferred ? 'Legada 2026 (transição jan–fev/2027)' : 'Vigente (LC 123/2006)',
+            detail: isJanFeb2027Deferred
+              ? 'Tabela 2026 aplicada por cautela operacional; harmonização formal entre Res. CGSN 196/199 (01/01/2027) e Comunicado RFB/CGIBS (01/03/2027) pendente.'
+              : 'Anexos e repartições conferidos na Lei Complementar nº 123/2006.',
+          }
+        : simplesPeriod === '2027' || simplesPeriod === '2028'
+          ? {
+              status: 'transitoria-oficial',
+              label: `Transitória oficial (${simplesPeriod})`,
+              detail:
+                'LC nº 227/2026 e Res. CGSN nº 196/199/2026 (6ª faixa ajustada em −0,10 p.p. e Anexo V 1ª faixa CBS 16,96% + IBS 0,19% + ISS 14,00%).',
+            }
+          : {
+              status: 'pendente-regulamentacao',
+              label: `Projeção pendente (${simplesPeriod})`,
+              detail:
+                simplesPeriod === '2033'
+                  ? 'Anexo V 1ª faixa usa referência 17,15% CBS / 14,00% IBS; faixas 2–6 e anexos finais de 2033 dependem de regulamentação futura e conferência integral do DOU.'
+                  : '6ª faixa restaurada (19,00% / 33,00% / 30,50%) e teto ISS progressivo (Res. CGSN 199/2026); faixas 2–5 ainda dependem de confirmação literal no DOU/resoluções futuras.',
+            },
+    referenceRates: {
+      status: simplesPeriod === '2033' ? 'projecao-estimada' : 'transitoria-oficial',
+      label: simplesPeriod === '2033' ? 'IBS 2033 estimado (editável)' : 'CBS 10,5% ref. (10,4% em 2027–2028)',
+      detail:
+        'CBS de referência fixada em 10,5% (10,4% efetiva + 0,1% IBS em mar/2027–dez/2028). IBS pleno de 2033 (16,0% padrão) é estimativa editável dentro do teto legal de 26,5%.',
+    },
+    thresholds: {
+      status: 'vigente',
+      label: 'Vigente (LC 123/2006)',
+      detail:
+        'Sublimite R$ 3,6M (+20%: R$ 4,32M), limite geral R$ 4,8M (+20%: R$ 5,76M) e proporcionalização mensal no início de atividade seguem regras vigentes.',
+    },
+    economicPremises:
+      rbt12Mode === 'manual' && !rbaIsEstimated && !requiresRbaaConfirmation
+        ? {
+            status: 'vigente',
+            label: 'Dados efetivos informados',
+            detail: 'RBT12, RBA e RBAA (ou confirmação explícita) informados manualmente pelo usuário.',
+          }
+        : {
+            status: 'projecao-estimada',
+            label: 'Premissas estimadas/pendentes',
+            detail:
+              requiresRbaaConfirmation
+                ? `RBAA de ${paYear - 1} pendente de informação ou confirmação explícita.`
+                : 'Parte da receita anual (RBT12/RBA) foi estimada pela projeção mensal.',
+          },
+    creditRules: {
+      status: 'transitoria-oficial',
+      label: 'LC 214/2025 (não cumulatividade)',
+      detail:
+        'Crédito B2B integral no regime regular (Híbrido) e crédito zero para consumidor final B2C; perfil de alíquota das compras conforme escolha do usuário.',
+    },
+    operationalRules: isJanFeb2027Deferred
+      ? {
+          status: 'pendente-regulamentacao',
+          label: 'Jan–fev/2027 — ambiguidade normativa',
+          detail:
+            'Dispensa operacional de destaque/cobrança para Simples puro até 28/02/2027 (Comunicado RFB/CGIBS); Ato Conjunto nº 15/2026 não se aplica ao DAS.',
+        }
+      : {
+          status: simplesPeriod === '2026' ? 'vigente' : 'transitoria-oficial',
+          label:
+            simplesPeriod === '2026'
+              ? 'Vigente (PGDAS-D atual)'
+              : 'Defasagem RBT12 (Res. CGSN 196/199)',
+          detail:
+            simplesPeriod === '2026'
+              ? 'Janela RBT12 de 12 meses imediatamente anteriores ao PA e vencimento padrão do DAS.'
+              : 'A partir de 2027, RBT12 utiliza os 12 meses anteriores ao mês anterior ao PA; Ato Conjunto nº 15/2026 aplica-se apenas ao regime regular, não ao DAS.',
+        },
+  };
 
   const hasChronologyOrDateError =
     invalidActivityStartDate ||
@@ -1984,6 +2167,9 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   } else if (requiresRbaaConfirmation || requiresSublimitExcessMonth || requiresExternalSubnationalRate) {
     simulationStatus = 'pendente-informacao';
     simulationStatusLabel = 'Simulação incompleta — depende de informação adicional';
+  } else if (isJanFeb2027Deferred) {
+    simulationStatus = 'depende-regulamentacao';
+    simulationStatusLabel = `PA ${formatMonthYearNumeric(2027, paMonth!)} (jan–fev/2027) — aguardando harmonização operacional`;
   } else if (simplesPeriod === '2033') {
     simulationStatus = 'depende-regulamentacao';
     simulationStatusLabel = 'Projeção indicativa 2033 — depende de regulamentação futura';
@@ -2029,6 +2215,9 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
   } else if (requiresExternalSubnationalRate) {
     recommended = 'INDETERMINADO';
     summaryReason = `Resultado ainda não conclusivo: como o ${subnationalTaxName} passa a ser recolhido fora do DAS neste período (${sublimitEffectStartLabel}), não substituímos a alíquota ausente por zero nem emitimos recomendação definitiva. Informe a alíquota externa de ${subnationalTaxName} (%) ao lado para recalcular e comparar corretamente Por Dentro × Híbrido.`;
+  } else if (isJanFeb2027Deferred) {
+    recommended = 'INDETERMINADO';
+    summaryReason = `Em ${formatMonthYearNumeric(2027, paMonth!)} (jan–fev/2027), o motor calcula os valores usando a tabela legada de 2026 (PIS/COFINS + ${subnationalTaxName}), mas NÃO emite recomendação definitiva por causa da ambiguidade normativa entre a vigência nominal das Resoluções CGSN nº 196/199 (01/01/2027) e o adiamento operacional da cobrança de CBS/IBS para 01/03/2027 (Comunicado Conjunto RFB/CGIBS).`;
   } else if (periodMeta.status === 'pending-regulation-transition') {
     recommended = 'INDETERMINADO';
     summaryReason = `Projeção de transição para ${simplesPeriod} sem recomendação definitiva: o cronograma gradual ICMS/ISS → IBS (e redução progressiva do teto de ISS no Anexo V para ${(SIMPLES_ISS_CAP_BY_PERIOD[simplesPeriod] * 100).toFixed(1).replace('.', ',')}% — Res. CGSN nº 199/2026) está modelado indicativamente, mas os anexos oficiais de ${simplesPeriod} ainda dependem de resolução futura do CGSN.`;
@@ -2109,6 +2298,8 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
     simplesPeriod,
     simplesTableStatus: periodMeta.status,
     simplesTableLegalNote: periodMeta.legalNote,
+    regulatoryBreakdown,
+    janFeb2027Treatment,
     simulationStatus,
     simulationStatusLabel,
     missingFields,

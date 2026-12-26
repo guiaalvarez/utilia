@@ -19,6 +19,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
+import { formatCompactBRL } from '../utils/formatCompactCurrency';
 import {
   calculateInverseMonthlyGoal,
   calculateJurosCompostos,
@@ -577,10 +578,17 @@ export function JurosCompostosPage() {
                       Aporte Mensal Necessário para {formatBRL(parsedTarget)}{' '}
                       {applyIr ? '(líquidos após IR)' : '(brutos)'}
                     </span>
-                    <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
+                    <p
+                      title={
+                        inverseGoal.alreadyReachedByInitial
+                          ? 'R$ 0,00 / mês'
+                          : `${formatBRL(inverseGoal.requiredMonthly)} / mês`
+                      }
+                      className="mt-1 whitespace-nowrap text-[clamp(1.5rem,3vw,2.25rem)] font-bold text-emerald-400 tabular-nums"
+                    >
                       {inverseGoal.alreadyReachedByInitial
                         ? 'R$ 0,00 / mês'
-                        : `${formatBRL(inverseGoal.requiredMonthly)} / mês`}
+                        : `${formatCompactBRL(inverseGoal.requiredMonthly, 100_000_000)} / mês`}
                     </p>
                     {applyIr && !inverseGoal.alreadyReachedByInitial && (
                       <p className="mt-1 text-xs text-slate-300">
@@ -599,8 +607,15 @@ export function JurosCompostosPage() {
                     <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
                       {applyIr ? 'Valor Final Líquido (após IR)' : 'Valor Total Final Acumulado (Bruto)'}
                     </span>
-                    <p className="mt-1 text-3xl font-bold text-emerald-400 tabular-nums sm:text-4xl">
-                      {formatBRL(applyIr ? result.netFinalAmount : result.finalAmount)}
+                    <p
+                      title={formatBRL(applyIr ? result.netFinalAmount : result.finalAmount)}
+                      className="mt-1 whitespace-nowrap text-[clamp(1.5rem,3vw,2.25rem)] font-bold text-emerald-400 tabular-nums"
+                    >
+                      {formatCompactBRL(applyIr ? result.netFinalAmount : result.finalAmount, 100_000_000)}
+                      <span className="sr-only">
+                        {' '}
+                        ({formatBRL(applyIr ? result.netFinalAmount : result.finalAmount)})
+                      </span>
                     </p>
                     {applyIr && (
                       <p className="mt-1 text-xs text-slate-300">

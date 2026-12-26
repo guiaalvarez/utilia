@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateRescisaoClt } from '../rescisao';
+import { calculateRescisaoClt, compareRescisaoDates } from '../rescisao';
 
 describe('Calculadora de Rescisão CLT — Cenários Completos', () => {
   it('computes sem-justa-causa with proportional notice capped at 90 days for 25+ years', () => {
@@ -173,5 +173,36 @@ describe('Calculadora de Rescisão CLT — Cenários Completos', () => {
     // 2026 already paid -> only 1/12 projected for Jan 2027
     expect(res.thirteenthMonths).toBe(1);
     expect(res.datesInverted).toBe(false);
+  });
+
+  it('keeps an explicit R$ 0,00 13th row and updates date comparisons when 13th was already received', () => {
+    const base = {
+      grossSalary: 4000,
+      admissionDate: '2024-03-10',
+      dismissalDate: '2026-06-10',
+      reason: 'sem-justa-causa' as const,
+      noticeType: 'trabalhado' as const,
+      expiredVacationsCount: 0,
+      fgtsBalance: 8000,
+      dependents: 0,
+      applyIr2026Exemption: true,
+    };
+
+    const with13th = calculateRescisaoClt({ ...base, alreadyReceivedYearThirteenth: false });
+    const rowWith = with13th.items.find((i) => i.label.includes('13º'));
+    expect(rowWith?.amount).toBeGreaterThan(0);
+
+    const alreadyPaid = calculateRescisaoClt({ ...base, alreadyReceivedYearThirteenth: true });
+    const rowPaid = alreadyPaid.items.find((i) => i.label.includes('13º'));
+    expect(rowPaid).toBeDefined();
+    expect(rowPaid?.label).toBe('13º salário — já recebido');
+    expect(rowPaid?.amount).toBe(0);
+
+    const cmpWith = compareRescisaoDates({ ...base, alreadyReceivedYearThirteenth: false });
+    expect(cmpWith[2].note).toContain('avo de 13º');
+
+    const cmpPaid = compareRescisaoDates({ ...base, alreadyReceivedYearThirteenth: true });
+    expect(cmpPaid[2].note).toContain('13º deste ano já recebido');
+    expect(cmpPaid[2].note).not.toContain('avo de 13º');
   });
 });

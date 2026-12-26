@@ -493,14 +493,18 @@ export function compareRescisaoDates(input: RescisaoInput): RescisaoDateComparis
       date: firstDayNextMonth,
       note: crossesYearIntoNext
         ? `Virada de ano (${firstDayNextMonth.getUTCFullYear()}): o 13º de ${year} já teria sido pago até 20/12 (por isso não entra novamente nesta rescisão de janeiro) e 1 dia não gera avo do novo ano.`
-        : 'Apenas 1 dia no novo mês (não alcança 15 dias para novo avo de 13º/férias).',
+        : input.alreadyReceivedYearThirteenth
+          ? 'Apenas 1 dia no novo mês (não alcança 15 dias para novo avo de férias; 13º deste ano já recebido).'
+          : 'Apenas 1 dia no novo mês (não alcança 15 dias para novo avo de 13º/férias).',
     },
     {
       label: 'Dia 15 do mês seguinte',
       date: fifteenthNextMonth,
       note: crossesYearIntoNext
         ? `Virada de ano (${fifteenthNextMonth.getUTCFullYear()}): 13º de ${year} já pago em dez/${year}; 15 dias em janeiro garantem +1/12 de 13º e férias de ${fifteenthNextMonth.getUTCFullYear()}.`
-        : 'Completa 15 dias no mês seguinte: garante +1/12 avo de 13º e férias proporcionais.',
+        : input.alreadyReceivedYearThirteenth
+          ? 'Completa 15 dias no mês seguinte: garante +1/12 avo de férias proporcionais (13º deste ano já recebido).'
+          : 'Completa 15 dias no mês seguinte: garante +1/12 avo de 13º e férias proporcionais.',
     },
   ];
 
@@ -685,6 +689,13 @@ export function calculateRescisaoClt(input: RescisaoInput): RescisaoResult {
       label: '13º salário proporcional',
       detail: thirteenthDetail,
       amount: thirteenthAmount,
+      kind: 'provento',
+    });
+  } else if (input.reason !== 'justa-causa' && input.alreadyReceivedYearThirteenth) {
+    items.push({
+      label: '13º salário — já recebido',
+      detail: `Parcela de ${dismissalYear} marcada como já recebida (abatida desta rescisão)`,
+      amount: 0,
       kind: 'provento',
     });
   }

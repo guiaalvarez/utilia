@@ -191,7 +191,7 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
     title: 'Quanto rende R$ 1.000 e R$ 10.000? Comparativo por prazo com IR regressivo',
     category: 'Juros Compostos & Renda Fixa',
     toolId: 'juros-compostos',
-    readingMinutes: 3,
+    readingMinutes: 4,
     publishedAt: '2026-12-26',
     updatedAt: '2026-12-26',
     summary:

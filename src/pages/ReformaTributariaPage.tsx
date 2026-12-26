@@ -40,6 +40,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { trackExportDownload } from '../utils/analytics';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatBRL, formatPercentBR } from '../utils/extrato/cleaner';
+import { formatCompactBRL } from '../utils/formatCompactCurrency';
 import {
   exportReformaToPdf,
   exportSimplesToExcel,
@@ -1105,8 +1106,12 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-medium uppercase text-slate-300">
                           Carga Atual (2026)
                         </span>
-                        <p className="mt-1 whitespace-nowrap text-base font-bold text-white tabular-nums sm:text-lg xl:text-xl">
-                          {formatBRL(transition.currentMonthlyTax)}
+                        <p
+                          title={formatBRL(transition.currentMonthlyTax)}
+                          className="mt-1 whitespace-nowrap text-[clamp(1rem,1.4vw,1.25rem)] font-bold text-white tabular-nums"
+                        >
+                          {formatCompactBRL(transition.currentMonthlyTax)}
+                          <span className="sr-only"> ({formatBRL(transition.currentMonthlyTax)})</span>
                         </p>
                         <span className="text-xs text-slate-300">
                           {formatPercentBR(transition.currentEffectiveRate, 2)} s/ faturamento
@@ -1117,13 +1122,22 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-medium uppercase text-amber-200">
                           A partir de 01/03/2027
                         </span>
-                        <p className="mt-1 whitespace-nowrap text-base font-bold text-amber-200 tabular-nums sm:text-lg xl:text-xl">
-                          {formatBRL(transition.tax2027Monthly)}
+                        <p
+                          title={formatBRL(transition.tax2027Monthly)}
+                          className="mt-1 whitespace-nowrap text-[clamp(1rem,1.4vw,1.25rem)] font-bold text-amber-200 tabular-nums"
+                        >
+                          {formatCompactBRL(transition.tax2027Monthly)}
+                          <span className="sr-only"> ({formatBRL(transition.tax2027Monthly)})</span>
                         </p>
-                        <span className="block break-words text-xs text-amber-100/90">
-                          {transition.diff2027Monthly >= 0 ? '+' : ''}
-                          {formatBRL(transition.diff2027Monthly)}/mês • Ano 2027 (2m atual + 10m CBS):{' '}
-                          {formatBRL(transition.annualTax2027Weighted)}
+                        <span className="block break-normal text-xs text-amber-100/90">
+                          <span className="whitespace-nowrap">
+                            {transition.diff2027Monthly >= 0 ? '+' : ''}
+                            {formatCompactBRL(transition.diff2027Monthly)}/mês
+                          </span>{' '}
+                          • Ano 2027 (2m atual + 10m CBS):{' '}
+                          <span className="whitespace-nowrap" title={formatBRL(transition.annualTax2027Weighted)}>
+                            {formatCompactBRL(transition.annualTax2027Weighted)}
+                          </span>
                         </span>
                       </div>
 
@@ -1131,13 +1145,22 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-medium uppercase text-emerald-200">
                           Pleno 2033 (est.)
                         </span>
-                        <p className="mt-1 whitespace-nowrap text-base font-bold text-emerald-300 tabular-nums sm:text-lg xl:text-xl">
-                          {formatBRL(transition.tax2033Monthly)}
+                        <p
+                          title={formatBRL(transition.tax2033Monthly)}
+                          className="mt-1 whitespace-nowrap text-[clamp(1rem,1.4vw,1.25rem)] font-bold text-emerald-300 tabular-nums"
+                        >
+                          {formatCompactBRL(transition.tax2033Monthly)}
+                          <span className="sr-only"> ({formatBRL(transition.tax2033Monthly)})</span>
                         </p>
-                        <span className="block break-words text-xs text-emerald-100/90">
-                          {transition.diff2033Monthly >= 0 ? '+' : ''}
-                          {formatBRL(transition.diff2033Monthly)}/mês • Base líquida por fora:{' '}
-                          {formatBRL(transition.tax2033PorForaMonthly)}/mês
+                        <span className="block break-normal text-xs text-emerald-100/90">
+                          <span className="whitespace-nowrap">
+                            {transition.diff2033Monthly >= 0 ? '+' : ''}
+                            {formatCompactBRL(transition.diff2033Monthly)}/mês
+                          </span>{' '}
+                          • Base líquida por fora:{' '}
+                          <span className="whitespace-nowrap" title={formatBRL(transition.tax2033PorForaMonthly)}>
+                            {formatCompactBRL(transition.tax2033PorForaMonthly)}/mês
+                          </span>
                         </span>
                       </div>
                     </div>
@@ -1226,7 +1249,7 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <p className="mt-3 text-xs text-slate-300">
-                      Estimativa educativa • Cartilha RFB (18/12/2026) + LC nº 214/2025 • Revisado em 23/12/2026
+                      Estimativa educativa • Cartilha RFB (18/12/2026) + LC nº 214/2025 • Revisado em 26/12/2026
                     </p>
 
                     {/* Barra de exportação para o contador */}
@@ -2269,9 +2292,18 @@ export function ReformaTributariaPage() {
                       <summary className="cursor-pointer select-none font-semibold text-rose-900 underline decoration-rose-400 underline-offset-2 hover:text-rose-950">
                         Entenda a regra e o que informar
                       </summary>
-                      <p className="mt-1.5 leading-relaxed text-rose-950/90">
-                        {simples.simplesCeilingWarning}
-                      </p>
+                      <ul className="mt-2 list-disc space-y-1 pl-4 leading-relaxed text-rose-950/90">
+                        <li>
+                          <strong>Regra:</strong> {simples.simplesCeilingWarning}
+                        </li>
+                        <li>
+                          <strong>A partir de quando:</strong>{' '}
+                          {simples.simplesExclusionStartLabel ?? 'conforme excesso apurado'}.
+                        </li>
+                        <li>
+                          <strong>Efeito na comparação:</strong> recomendações Por Dentro × Híbrido ficam bloqueadas porque pressupõem permanência no Simples.
+                        </li>
+                      </ul>
                     </details>
                   </div>
                 </div>
@@ -2296,9 +2328,23 @@ export function ReformaTributariaPage() {
                       <summary className="cursor-pointer select-none font-semibold text-amber-900 underline decoration-amber-500 underline-offset-2 hover:text-amber-950">
                         Entenda a regra e o que informar
                       </summary>
-                      <p className="mt-1.5 leading-relaxed text-amber-950/90">
-                        {simples.sublimitWarning}
-                      </p>
+                      <ul className="mt-2 list-disc space-y-1 pl-4 leading-relaxed text-amber-950/90">
+                        <li>
+                          <strong>Regra:</strong> {simples.sublimitWarning}
+                        </li>
+                        <li>
+                          <strong>A partir de quando:</strong>{' '}
+                          {simples.sublimitEffectStartLabel ?? 'conforme mês do excesso/ano seguinte'}.
+                        </li>
+                        <li>
+                          <strong>O que informar para destravar:</strong>{' '}
+                          {simples.requiresSublimitExcessMonth
+                            ? 'mês em que a RBA ultrapassou +20% do sublimite.'
+                            : simples.requiresExternalSubnationalRate
+                              ? `alíquota externa de ${simplesAnexo === 'anexo1' ? 'ICMS' : 'ISS'} (%) recolhida fora do DAS.`
+                              : 'revise RBA/RBAA ou alterne o horizonte para o ano seguinte.'}
+                        </li>
+                      </ul>
                     </details>
                     {simples.subnationalRemainsInDasThisYear && (
                       <button
@@ -2351,13 +2397,7 @@ export function ReformaTributariaPage() {
                             : `Exclusão obrigatória em 01/01/${simples.paYear + 1} (> limite geral) — recomendação do Simples bloqueada`}
                     </h2>
 
-                    <p className="text-sm leading-relaxed text-slate-200">{simples.summaryReason}</p>
-
                     <div className="rounded-xl border border-white/15 bg-white/5 p-4 text-xs leading-relaxed text-slate-200 space-y-1.5">
-                      <p>
-                        <strong className="text-white">Início dos efeitos (LC nº 123/2006):</strong>{' '}
-                        {simples.simplesExclusionStartLabel ?? 'Conforme regra legal aplicável'}
-                      </p>
                       <p>
                         <strong className="text-white">Situação no {simples.paLabel}:</strong>{' '}
                         {simples.simplesExcludedInCurrentPa === true
@@ -2365,10 +2405,6 @@ export function ReformaTributariaPage() {
                           : simples.simplesExcludedInCurrentPa === false
                             ? 'Empresa ainda recolhe o DAS neste PA (com acréscimo de 20% sobre a parcela excedente — Art. 18, §16-A), mas a exclusão já está determinada.'
                             : 'Informe o mês do excesso (> 20%) ao lado para saber se este PA ainda recolhe o último DAS ou já está excluído.'}
-                      </p>
-                      <p>
-                        <strong className="text-white">Por que não exibimos recomendação Por Dentro × Híbrido:</strong>{' '}
-                        as duas alternativas pressupõem enquadramento válido no Simples Nacional. Recomendar uma delas acima do teto induziria planejamento tributário incorreto.
                       </p>
                     </div>
 
@@ -2412,8 +2448,6 @@ export function ReformaTributariaPage() {
                           : 'corrija os dados pendentes ou inconsistentes'}
                     </h2>
 
-                    <p className="text-sm leading-relaxed text-slate-200">{simples.summaryReason}</p>
-
                     <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-xs text-amber-100">
                       <p className="font-bold text-white">Exatamente o que está faltando para concluir o cálculo:</p>
                       <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -2454,34 +2488,66 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <h2 className="text-xl font-bold tracking-tight text-indigo-200 sm:text-2xl">
-                      Status: INDETERMINADO (2033) — depende de regulamentação futura
+                      {simples.isJanFeb2027Deferred
+                        ? `Status: INDETERMINADO (${simples.paLabel}) — harmonização operacional pendente`
+                        : `Status: INDETERMINADO (${simples.simplesPeriod}) — depende de regulamentação futura`}
                     </h2>
 
                     <p className="text-sm leading-relaxed text-slate-200">{simples.summaryReason}</p>
 
+                    {simples.janFeb2027Treatment && (
+                      <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-50">
+                        <p className="font-bold text-white">
+                          Tratamento de jan–fev/2027 (Comunicado RFB/CGIBS + Ato Conjunto nº 15/2026):
+                        </p>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                          <li>{simples.janFeb2027Treatment.simplesPuro}</li>
+                          <li>{simples.janFeb2027Treatment.simplesHibrido}</li>
+                          <li>{simples.janFeb2027Treatment.regimeRegular}</li>
+                          <li>{simples.janFeb2027Treatment.atoConjunto15Note}</li>
+                        </ul>
+                      </div>
+                    )}
+
                     <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3.5 text-xs text-indigo-100">
-                      <strong className="text-white">Partilha projetada (indicativa):</strong>{' '}
+                      <strong className="text-white">
+                        {simples.isJanFeb2027Deferred
+                          ? 'Partilha aplicada (legada 2026):'
+                          : 'Partilha projetada (indicativa):'}
+                      </strong>{' '}
                       {simples.dasConsumptionBreakdownLabel}
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="min-w-0 rounded-xl bg-white/10 p-4">
                         <span className="text-xs font-semibold uppercase text-slate-300">
-                          Projeção Por Dentro (DAS 2033)
+                          {simples.isJanFeb2027Deferred
+                            ? 'Referência Por Dentro (DAS legado 2026)'
+                            : `Projeção Por Dentro (DAS ${simples.simplesPeriod})`}
                         </span>
-                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-white tabular-nums sm:text-lg xl:text-xl">
-                          {formatBRL(simples.porDentroCompanyNet)}/mês
+                        <p
+                          title={formatBRL(simples.porDentroCompanyNet)}
+                          className="mt-1.5 whitespace-nowrap text-[clamp(1rem,1.4vw,1.25rem)] font-bold text-white tabular-nums"
+                        >
+                          {formatCompactBRL(simples.porDentroCompanyNet)}/mês
+                          <span className="sr-only"> ({formatBRL(simples.porDentroCompanyNet)} por mês)</span>
                         </p>
                         <p className="mt-0.5 text-xs text-slate-300">
-                          Tributo projetado: {formatBRL(simples.porDentroTotalTax)} ({formatPercentBR(simples.porDentroEffectiveBurdenPercent, 2)})
+                          Tributo estimado: {formatCompactBRL(simples.porDentroTotalTax)} ({formatPercentBR(simples.porDentroEffectiveBurdenPercent, 2)})
                         </p>
                       </div>
                       <div className="min-w-0 rounded-xl border border-indigo-400/30 bg-indigo-500/15 p-4">
                         <span className="text-xs font-semibold uppercase text-indigo-200">
-                          Projeção Simples Híbrido (2033)
+                          {simples.isJanFeb2027Deferred
+                            ? 'Referência Simples Híbrido (sem cobrança até 28/02/2027)'
+                            : `Projeção Simples Híbrido (${simples.simplesPeriod})`}
                         </span>
-                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-indigo-200 tabular-nums sm:text-lg xl:text-xl">
-                          {formatBRL(simples.hibridoCompanyNet)}/mês
+                        <p
+                          title={formatBRL(simples.hibridoCompanyNet)}
+                          className="mt-1.5 whitespace-nowrap text-[clamp(1rem,1.4vw,1.25rem)] font-bold text-indigo-200 tabular-nums"
+                        >
+                          {formatCompactBRL(simples.hibridoCompanyNet)}/mês
+                          <span className="sr-only"> ({formatBRL(simples.hibridoCompanyNet)} por mês)</span>
                         </p>
                         <p className="mt-0.5 text-xs text-indigo-100/90">
                           Nota: {formatBRL(simples.hibridoInvoicePrice)} • Tributo: {formatBRL(simples.hibridoTotalCompanyTax)}
@@ -2490,8 +2556,44 @@ export function ReformaTributariaPage() {
                     </div>
 
                     <p className="text-xs text-slate-300">
-                      Valores meramente indicativos — sem recomendação definitiva até publicação das alíquotas finais de IBS e tabelas definitivas do CGSN para 2033.
+                      {simples.isJanFeb2027Deferred
+                        ? 'Valores de referência sem recomendação definitiva até harmonização formal entre a vigência nominal das Resoluções CGSN nº 196/199 e o adiamento operacional para 01/03/2027.'
+                        : `Valores meramente indicativos — sem recomendação definitiva até publicação das tabelas definitivas do CGSN e alíquotas finais para ${simples.simplesPeriod}.`}
                     </p>
+
+                    <details className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-slate-200">
+                      <summary className="cursor-pointer font-semibold text-white">
+                        Ver status regulatório granular (6 dimensões)
+                      </summary>
+                      <dl className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {(
+                          [
+                            ['Tabela de partilha', simples.regulatoryBreakdown.partitionTable],
+                            ['Alíquotas de referência', simples.regulatoryBreakdown.referenceRates],
+                            ['Limites e sublimites', simples.regulatoryBreakdown.thresholds],
+                            ['Premissas econômicas', simples.regulatoryBreakdown.economicPremises],
+                            ['Regras de crédito', simples.regulatoryBreakdown.creditRules],
+                            ['Regras operacionais', simples.regulatoryBreakdown.operationalRules],
+                          ] as const
+                        ).map(([title, item]) => (
+                          <div key={title} className="rounded-lg border border-white/10 bg-slate-900/50 p-2.5">
+                            <dt className="flex flex-wrap items-center justify-between gap-1 font-semibold text-white">
+                              <span>{title}</span>
+                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium text-indigo-100">
+                                {item.status === 'vigente'
+                                  ? 'Vigente'
+                                  : item.status === 'transitoria-oficial'
+                                    ? 'Transitória oficial'
+                                    : item.status === 'projecao-estimada'
+                                      ? 'Estimada'
+                                      : 'Pendente'}
+                              </span>
+                            </dt>
+                            <dd className="mt-1 text-slate-300">{item.label} — {item.detail}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
                   </div>
                 ) : (
                   <>
@@ -2588,23 +2690,29 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-semibold uppercase text-slate-300">
                           Por Dentro ({simples.porDentroExternalSubnationalTax > 0 ? 'DAS + externo' : 'DAS tradicional'})
                         </span>
-                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-white tabular-nums sm:text-lg xl:text-xl">
-                          {formatBRL(simples.porDentroCompanyNet)}/mês
+                        <p
+                          title={formatBRL(simples.porDentroCompanyNet)}
+                          className="mt-1.5 whitespace-nowrap text-[clamp(1rem,1.4vw,1.25rem)] font-bold text-white tabular-nums"
+                        >
+                          {formatCompactBRL(simples.porDentroCompanyNet)}/mês
+                          <span className="sr-only"> ({formatBRL(simples.porDentroCompanyNet)} por mês)</span>
                         </p>
                         <p className="mt-0.5 text-xs text-slate-300">
                           Líquido da sua empresa ({formatPercentBR(simples.porDentroCompanyMarginPercent, 1)})
                         </p>
                         {clientType === 'b2c' ? (
-                          <p className="mt-1.5 break-words text-xs text-slate-300">
+                          <p className="mt-1.5 break-normal text-xs text-slate-300">
                             Preço final ao consumidor:{' '}
-                            <strong className="text-white">
-                              {formatBRL(simples.porDentroFinalPriceForCustomer)}
+                            <strong className="whitespace-nowrap text-white" title={formatBRL(simples.porDentroFinalPriceForCustomer)}>
+                              {formatCompactBRL(simples.porDentroFinalPriceForCustomer)}
                             </strong>
                           </p>
                         ) : (
-                          <p className="mt-1.5 break-words text-xs text-slate-300">
+                          <p className="mt-1.5 break-normal text-xs text-slate-300">
                             Custo líq. cliente B2B:{' '}
-                            <strong className="text-white">{formatBRL(simples.porDentroNetPriceForB2B)}</strong>
+                            <strong className="whitespace-nowrap text-white" title={formatBRL(simples.porDentroNetPriceForB2B)}>
+                              {formatCompactBRL(simples.porDentroNetPriceForB2B)}
+                            </strong>
                           </p>
                         )}
                       </div>
@@ -2613,8 +2721,12 @@ export function ReformaTributariaPage() {
                         <span className="text-xs font-semibold uppercase text-emerald-200">
                           Simples Híbrido (Por Fora)
                         </span>
-                        <p className="mt-1.5 whitespace-nowrap text-base font-bold text-emerald-300 tabular-nums sm:text-lg xl:text-xl">
-                          {formatBRL(simples.hibridoCompanyNet)}/mês
+                        <p
+                          title={formatBRL(simples.hibridoCompanyNet)}
+                          className="mt-1.5 whitespace-nowrap text-[clamp(1rem,1.4vw,1.25rem)] font-bold text-emerald-300 tabular-nums"
+                        >
+                          {formatCompactBRL(simples.hibridoCompanyNet)}/mês
+                          <span className="sr-only"> ({formatBRL(simples.hibridoCompanyNet)} por mês)</span>
                         </p>
                         <p className="mt-0.5 text-xs text-emerald-100/90">
                           Líquido da sua empresa ({formatPercentBR(simples.hibridoCompanyMarginPercent, 1)})
@@ -2656,8 +2768,42 @@ export function ReformaTributariaPage() {
                     </p>
 
                     <p className="mt-1.5 text-xs text-slate-300">
-                      Simulação Simples Nacional ({simples.simplesPeriod}) • Revisado em 24/12/2026
+                      Simulação Simples Nacional ({simples.simplesPeriod}) • Revisado em 26/12/2026
                     </p>
+
+                    <details className="mt-3 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-slate-200">
+                      <summary className="cursor-pointer font-semibold text-white">
+                        Ver status regulatório granular (6 dimensões)
+                      </summary>
+                      <dl className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {(
+                          [
+                            ['Tabela de partilha', simples.regulatoryBreakdown.partitionTable],
+                            ['Alíquotas de referência', simples.regulatoryBreakdown.referenceRates],
+                            ['Limites e sublimites', simples.regulatoryBreakdown.thresholds],
+                            ['Premissas econômicas', simples.regulatoryBreakdown.economicPremises],
+                            ['Regras de crédito', simples.regulatoryBreakdown.creditRules],
+                            ['Regras operacionais', simples.regulatoryBreakdown.operationalRules],
+                          ] as const
+                        ).map(([title, item]) => (
+                          <div key={title} className="rounded-lg border border-white/10 bg-slate-900/50 p-2.5">
+                            <dt className="flex flex-wrap items-center justify-between gap-1 font-semibold text-white">
+                              <span>{title}</span>
+                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium text-emerald-100">
+                                {item.status === 'vigente'
+                                  ? 'Vigente'
+                                  : item.status === 'transitoria-oficial'
+                                    ? 'Transitória oficial'
+                                    : item.status === 'projecao-estimada'
+                                      ? 'Estimada'
+                                      : 'Pendente'}
+                              </span>
+                            </dt>
+                            <dd className="mt-1 text-slate-300">{item.label} — {item.detail}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3.5">
                       <button

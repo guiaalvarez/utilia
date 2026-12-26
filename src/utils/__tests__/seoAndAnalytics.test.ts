@@ -187,6 +187,15 @@ describe('Guias Práticos de SEO Orientados à Intenção (seoGuides.json)', () 
       const relGuides = getRelatedGuidesForGuide(guide.slug, 3);
       expect(relGuides).toHaveLength(3);
       expect(relGuides.some((g) => g.slug === guide.slug)).toBe(false);
+      const sameCategoryPeers = SEO_GUIDES.filter(
+        (g) => g.category === guide.category && g.slug !== guide.slug,
+      );
+      if (sameCategoryPeers.length >= 3) {
+        expect(
+          relGuides.every((g) => g.category === guide.category),
+          `Relacionados de ${guide.slug} deveriam ser da categoria ${guide.category}`,
+        ).toBe(true);
+      }
     }
   });
 

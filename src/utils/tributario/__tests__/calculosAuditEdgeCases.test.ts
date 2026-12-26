@@ -62,8 +62,8 @@ describe('Auditoria de casos extremos — cálculos, arredondamento e referênci
     ).toBe(true);
   });
 
-  it('marca Simples 2033 como depende-regulamentacao e INDETERMINADO mesmo com dados completos', () => {
-    const res = calculateSimplesHibrido({
+  it('exige RBAA para empresa ativa em 2033 (pendente-informacao) e marca depende-regulamentacao com dados completos', () => {
+    const missingRbaa = calculateSimplesHibrido({
       monthlyRevenue: 50_000,
       anexo: 'anexo3',
       creditablePurchases: 10_000,
@@ -78,9 +78,31 @@ describe('Auditoria de casos extremos — cálculos, arredondamento e referênci
       cbsRefRate: 10.5,
       ibsRefRate: 16.0,
     });
-    expect(res.simulationStatus).toBe('depende-regulamentacao');
-    expect(res.recommended).toBe('INDETERMINADO');
-    expect(res.isConclusive).toBe(false);
+    expect(missingRbaa.requiresRbaaConfirmation).toBe(true);
+    expect(missingRbaa.simulationStatus).toBe('pendente-informacao');
+    expect(missingRbaa.recommended).toBe('INDETERMINADO');
+    expect(missingRbaa.isConclusive).toBe(false);
+
+    const complete2033 = calculateSimplesHibrido({
+      monthlyRevenue: 50_000,
+      anexo: 'anexo3',
+      creditablePurchases: 10_000,
+      clientType: 'b2b',
+      sectorReduction: 'padrao',
+      simplesPeriod: '2033',
+      paYear: 2033,
+      paMonth: 3,
+      rbt12Mode: 'manual',
+      rbt12Manual: 600_000,
+      rbaManual: 150_000,
+      rbaaConfirmedNoExcess: true,
+      cbsRefRate: 10.5,
+      ibsRefRate: 16.0,
+    });
+    expect(complete2033.requiresRbaaConfirmation).toBe(false);
+    expect(complete2033.simulationStatus).toBe('depende-regulamentacao');
+    expect(complete2033.recommended).toBe('INDETERMINADO');
+    expect(complete2033.isConclusive).toBe(false);
   });
 
   it('calculateVacationSchedule rejeita datas inexistentes e trata ano bissexto (29/02)', () => {
