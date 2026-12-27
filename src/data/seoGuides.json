@@ -423,7 +423,7 @@
       "faq": [
         {
           "question": "Quem pede demissão com menos de 1 ano de casa perde as férias proporcionais?",
-          "answer": "Não. Pela [Súmula nº 261 do TST](https://www3.tst.jus.br/jurisprudencia/Sumulas_com_indice/Sumulas_Ind_251_300.html#SUM-261), o empregado que pede demissão antes de completar 12 meses de serviço tem direito às férias proporcionais acrescidas de 1/3 constitucional."
+          "answer": "Não. Pela [Súmula nº 261 do TST](https://www.tst.jus.br/sumulas), o empregado que pede demissão antes de completar 12 meses de serviço tem direito às férias proporcionais acrescidas de 1/3 constitucional."
         },
         {
           "question": "Se eu pedir demissão e não cumprir aviso prévio, posso ficar devendo dinheiro à empresa?",
@@ -455,7 +455,7 @@
         },
         {
           "label": "Súmula nº 261 do TST",
-          "url": "https://www3.tst.jus.br/jurisprudencia/Sumulas_com_indice/Sumulas_Ind_251_300.html#SUM-261",
+          "url": "https://www.tst.jus.br/sumulas",
           "note": "Direito a férias proporcionais no pedido de demissão com menos de 1 ano"
         },
         {
@@ -638,7 +638,7 @@
       "sources": [
         {
           "label": "Open Financial Exchange (OFX) — Financial Data Exchange",
-          "url": "https://financialdataexchange.org/FDX/FDX/About/OFX-Work-Group.aspx",
+          "url": "https://financialdataexchange.org/",
           "note": "Especificação técnica do padrão OFX (SGML 1.x e XML 2.x)"
         },
         {
@@ -727,7 +727,7 @@
       "sources": [
         {
           "label": "Open Financial Exchange (OFX) — Financial Data Exchange",
-          "url": "https://financialdataexchange.org/FDX/FDX/About/OFX-Work-Group.aspx",
+          "url": "https://financialdataexchange.org/",
           "note": "Padrão OFX adotado para exportação de extratos bancários"
         },
         {
@@ -815,7 +815,7 @@
       "sources": [
         {
           "label": "Open Financial Exchange (OFX) — Financial Data Exchange",
-          "url": "https://financialdataexchange.org/FDX/FDX/About/OFX-Work-Group.aspx",
+          "url": "https://financialdataexchange.org/",
           "note": "Documentação das tags <STMTTRN>, <DTPOSTED>, <TRNAMT> e <FITID>"
         }
       ]
@@ -1045,12 +1045,12 @@
       "publishedAt": "2026-12-10",
       "updatedAt": "2026-12-24",
       "revisionNote": "Sincronizada a tabela de exemplo por CFOP com o padrão atual da ferramenta: NF #48210 autorizada (CFOP 5102 — R$ 4.290,00 líquidos) somada por padrão e NF #12904 cancelada (CFOP 6102) excluída automaticamente dos totais.",
-      "summary": "O **CFOP** (*Código Fiscal de Operações e Prestações*, disciplinado no [Convênio S/N de 1970 do CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cv_sn_70)) aparece em cada item do XML dentro de `<prod><CFOP>`. O primeiro dígito identifica imediatamente se a operação é de **entrada** (`1`, `2`, `3`) ou **saída** (`5`, `6`, `7`) e se ocorreu dentro do estado, em outro estado ou com o exterior.",
+      "summary": "O **CFOP** (*Código Fiscal de Operações e Prestações*, disciplinado no [Convênio S/N de 1970 do CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cvsn_70)) aparece em cada item do XML dentro de `<prod><CFOP>`. O primeiro dígito identifica imediatamente se a operação é de **entrada** (`1`, `2`, `3`) ou **saída** (`5`, `6`, `7`) e se ocorreu dentro do estado, em outro estado ou com o exterior.",
       "sections": [
         {
           "heading": "Lógica oficial do primeiro dígito do CFOP",
           "paragraphs": [
-            "Sempre leia o CFOP a partir do primeiro dos 4 dígitos, observando a tabela oficial do [CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cv_sn_70):"
+            "Sempre leia o CFOP a partir do primeiro dos 4 dígitos, observando a tabela oficial do [CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cvsn_70):"
           ],
           "table": {
             "headers": ["Faixa (1º dígito)", "Natureza da operação", "Abrangência geográfica"],
@@ -1136,7 +1136,7 @@
         },
         {
           "question": "Onde consultar a tabela oficial completa de CFOP?",
-          "answer": "A relação oficial de códigos CFOP consta no Anexo do [Convênio S/N de 1970 no portal do CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cv_sn_70) e nas tabelas auxiliares do Portal Nacional da NF-e."
+          "answer": "A relação oficial de códigos CFOP consta no Anexo do [Convênio S/N de 1970 no portal do CONFAZ](https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cvsn_70) e nas tabelas auxiliares do Portal Nacional da NF-e."
         },
         {
           "question": "Posso filtrar um único CFOP antes de gerar a planilha Excel?",
@@ -1146,7 +1146,7 @@
       "sources": [
         {
           "label": "Convênio S/N de 1970 — Tabela CFOP (CONFAZ)",
-          "url": "https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cv_sn_70",
+          "url": "https://www.confaz.fazenda.gov.br/legislacao/ajustes/sinief/cvsn_70",
           "note": "Norma nacional que define a estrutura e os códigos CFOP"
         },
         {
