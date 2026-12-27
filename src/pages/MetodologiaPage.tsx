@@ -172,8 +172,17 @@ const REFERENCE_TABLES: ReferenceTable[] = [
   },
 ];
 
-// Mantido vazio até o lançamento; novas entradas serão adicionadas a partir da publicação.
-const CHANGELOG_ENTRIES: ChangelogEntry[] = [];
+const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    date: '27/12/2026',
+    title: 'Lançamento oficial da Utilia',
+    items: [
+      'Publicação do site com 10 ferramentas gratuitas em Fiscal & Empresas, Trabalhista e Dia a Dia & PDF.',
+      '16 guias práticos com exemplos e links para a legislação oficial.',
+      'Tabelas e regras de referência de 2026 e projeções da Reforma Tributária (2027–2033).',
+    ],
+  },
+];
 
 export function MetodologiaPage() {
   usePageMeta({
