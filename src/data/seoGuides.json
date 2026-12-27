@@ -4,7 +4,7 @@
       "slug": "quanto-vou-receber-se-for-demitido",
       "title": "Quanto vou receber se for demitido? Cálculo completo da rescisão CLT em 2026",
       "seoTitle": "Quanto vou receber se for demitido? Cálculo de Rescisão CLT 2026 | Utilia",
-      "seoDescription": "Veja exemplo numérico completo conferido de rescisão CLT em 2026 com saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF e multa de 40% do FGTS.",
+      "seoDescription": "Veja um exemplo prático de rescisão CLT em 2026 com saldo de salário, aviso prévio proporcional, 13º, férias + 1/3, INSS, IRRF e multa de 40% do FGTS.",
       "category": "Rescisão & Trabalhista",
       "toolId": "rescisao-clt",
       "ctaLabel": "Calcular minha rescisão agora",
@@ -17,12 +17,12 @@
       "publishedAt": "2026-11-12",
       "updatedAt": "2026-12-24",
       "revisionNote": "Exemplo recalculado centavo a centavo com INSS 2026 (Portaria MPS/MF nº 13/2026), redutor IRRF 2026 (Lei nº 15.270/2025) e separação entre regra de 15 dias do 13º e período aquisitivo das férias.",
-      "summary": "Na demissão sem justa causa, o trabalhador recebe **saldo de salário**, [aviso prévio proporcional](/guias/como-calcular-aviso-previo-proporcional) (30 a 90 dias pela [Lei nº 12.506/2011](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm)), **13º proporcional**, **férias vencidas e proporcionais + 1/3** ([Art. 146 da CLT](https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm)) e o saque do FGTS acrescido da [multa de 40%](/guias/multa-40-fgts-e-saque-rescisao) ([Lei nº 8.036/1990](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm)). No exemplo conferido abaixo (salário de R$ 5.000,00 com 2 anos e 6 meses de casa), o líquido do TRCT soma **R$ 15.966,28** e o FGTS sacável chega a **R$ 18.218,66**.",
+      "summary": "Na demissão sem justa causa, o trabalhador recebe **saldo de salário**, [aviso prévio proporcional](/guias/como-calcular-aviso-previo-proporcional) (30 a 90 dias pela [Lei nº 12.506/2011](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm)), **13º proporcional**, **férias vencidas e proporcionais + 1/3** ([Art. 146 da CLT](https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm)) e o saque do FGTS acrescido da [multa de 40%](/guias/multa-40-fgts-e-saque-rescisao) ([Lei nº 8.036/1990](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm)). No exemplo abaixo (salário de R$ 5.000,00 com 2 anos e 6 meses de casa), o líquido do TRCT soma **R$ 15.966,28** e o FGTS sacável chega a **R$ 18.218,66**.",
       "sections": [
         {
-          "heading": "Exemplo numérico completo e conferido (tabelas 2026)",
+          "heading": "Exemplo prático (tabelas 2026)",
           "paragraphs": [
-            "**Premissas explícitas:** empregado com salário bruto de **R$ 5.000,00**, admitido em **10/03/2024** e demitido **sem justa causa** em **15/09/2026** (2 anos completos de contrato), com **aviso prévio indenizado** (36 dias: 30 + 6 dias proporcionais, projetando o término para 21/10/2026), **0 férias vencidas**, **0 dependentes** e saldo acumulado de FGTS de **R$ 12.000,00**."
+            "**Cenário do exemplo:** empregado com salário bruto de **R$ 5.000,00**, admitido em **10/03/2024** e demitido **sem justa causa** em **15/09/2026** (2 anos completos de contrato), com **aviso prévio indenizado** (36 dias: 30 + 6 dias proporcionais, projetando o término para 21/10/2026), **0 férias vencidas**, **0 dependentes** e saldo acumulado de FGTS de **R$ 12.000,00**."
           ],
           "table": {
             "headers": [
@@ -230,7 +230,7 @@
           }
         },
         {
-          "heading": "Exemplo numérico conferido: salário de R$ 4.500,00 com 4 anos completos",
+          "heading": "Exemplo prático: salário de R$ 4.500,00 com 4 anos completos",
           "paragraphs": [
             "**Premissas:** empregado admitido em **01/05/2022**, desligado em **10/08/2026** (4 anos completos → **42 dias** de aviso proporcional), salário bruto de **R$ 4.500,00** (valor diário = R$ 4.500,00 ÷ 30 = **R$ 150,00/dia**). Veja o impacto do aviso em cada modalidade:"
           ],
@@ -321,7 +321,7 @@
       "slug": "diferenca-pedido-demissao-e-sem-justa-causa",
       "title": "Pedido de demissão, sem justa causa, acordo mútuo e justa causa: comparação em reais",
       "seoTitle": "Diferença entre Pedido de Demissão, Sem Justa Causa, Acordo e Justa Causa | Utilia",
-      "seoDescription": "Compare lado a lado o mesmo salário de R$ 4.800,00 em 5 cenários de rescisão CLT (sem justa causa, acordo mútuo, pedido com/sem aviso e justa causa) com valores conferidos.",
+      "seoDescription": "Compare lado a lado o mesmo salário de R$ 4.800,00 em 5 cenários de rescisão CLT (sem justa causa, acordo mútuo, pedido com/sem aviso e justa causa).",
       "category": "Rescisão & Trabalhista",
       "toolId": "rescisao-clt",
       "ctaLabel": "Comparar cenários na Calculadora de Rescisão",
@@ -337,7 +337,7 @@
       "summary": "Para o mesmo trabalhador com salário de **R$ 4.800,00**, 2 anos e 7 meses de empresa e **R$ 11.500,00** de FGTS, o total em mãos (líquido do TRCT + saque do FGTS) varia de **R$ 32.931,52** (sem justa causa) e **R$ 24.356,38** (acordo mútuo) até **R$ 8.869,06** (pedido cumprindo aviso), **R$ 4.069,06** (pedido sem cumprir aviso) ou **R$ 2.208,32** (justa causa).",
       "sections": [
         {
-          "heading": "Comparação numérica conferida: mesmo trabalhador em 5 cenários (2026)",
+          "heading": "Comparação entre os 5 cenários (mesmo salário em 2026)",
           "paragraphs": [
             "**Premissas comuns:** salário bruto **R$ 4.800,00**, admissão **15/01/2024**, desligamento **15/08/2026** (2 anos completos), 0 férias vencidas, 0 dependentes, saldo acumulado de FGTS de **R$ 11.500,00**, tabelas INSS/IRRF 2026 ([Portaria MPS/MF nº 13/2026](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal) e [Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm))."
           ],
@@ -467,9 +467,9 @@
     },
     {
       "slug": "multa-40-fgts-e-saque-rescisao",
-      "title": "Multa de 40% do FGTS na rescisão: base correta, exemplo conferido e acordo (20%)",
+      "title": "Multa de 40% do FGTS na rescisão: base correta, cálculo e acordo (20%)",
       "seoTitle": "Como calcular a multa de 40% do FGTS na rescisão CLT | Utilia",
-      "seoDescription": "Entenda a base correta da multa de 40% do FGTS (mesmo com Saque-Aniversário), veja exemplo conferido comparando demissão sem justa causa e acordo de 20%.",
+      "seoDescription": "Entenda a base correta da multa de 40% do FGTS (mesmo com Saque-Aniversário) e compare na prática a demissão sem justa causa com o acordo de 20%.",
       "category": "Rescisão & Trabalhista",
       "toolId": "rescisao-clt",
       "ctaLabel": "Simular rescisão com multa de 40% do FGTS",
@@ -482,10 +482,10 @@
       "publishedAt": "2026-11-21",
       "updatedAt": "2026-12-23",
       "revisionNote": "Exemplo numérico detalhado com depósito rescisório de 8% sobre saldo, aviso e 13º e comparação lado a lado com o acordo mútuo (multa de 20% e saque de 80%).",
-      "summary": "Pelo [Art. 18, §1º da Lei nº 8.036/1990](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm), a multa de **40%** na demissão sem justa causa incide sobre **todos os depósitos do FGTS feitos pela empresa durante o contrato** (incluindo os 8% sobre as verbas rescisórias), mesmo que você tenha feito retiradas no Saque-Aniversário ou para imóvel. No exemplo conferido abaixo (salário R$ 5.000,00, 3 anos de casa e R$ 15.000,00 acumulados), a multa soma **R$ 6.421,33** e o saque total chega a **R$ 22.474,66**.",
+      "summary": "Pelo [Art. 18, §1º da Lei nº 8.036/1990](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm), a multa de **40%** na demissão sem justa causa incide sobre **todos os depósitos do FGTS feitos pela empresa durante o contrato** (incluindo os 8% sobre as verbas rescisórias), mesmo que você tenha feito retiradas no Saque-Aniversário ou para imóvel. No exemplo abaixo (salário R$ 5.000,00, 3 anos de casa e R$ 15.000,00 acumulados), a multa soma **R$ 6.421,33** e o saque total chega a **R$ 22.474,66**.",
       "sections": [
         {
-          "heading": "Exemplo numérico conferido: multa de 40% vs. acordo mútuo (20%)",
+          "heading": "Na prática: multa de 40% vs. acordo mútuo (20%)",
           "paragraphs": [
             "**Premissas:** salário bruto **R$ 5.000,00**, admissão **01/06/2023**, desligamento **15/09/2026** (3 anos completos → aviso proporcional de **39 dias**), saldo acumulado para fins rescisórios de **R$ 15.000,00**. O depósito de 8% na rescisão incide sobre **saldo de salário (R$ 2.500,00) + 13º proporcional (R$ 4.166,67) + aviso prévio indenizado** (R$ 6.500,00 sem justa causa; R$ 3.250,00 no acordo)."
           ],
@@ -679,7 +679,7 @@
           ]
         },
         {
-          "heading": "Exemplo concreto: CSV bruto do Nubank → planilha limpa e conferida",
+          "heading": "Na prática: CSV do Nubank transformado em planilha limpa",
           "paragraphs": [
             "Considere um trecho típico de CSV da conta do Nubank (`Data,Valor,Identificador,Descrição`) com 4 lançamentos: `03/12/2026,4200.00,id1,Transferência recebida pelo Pix - EMPRESA X LTDA`; `06/12/2026,-89.90,id2,Compra no débito - IFOOD *RESTAURANTE`; `10/12/2026,-55.90,id3,Débito em conta - NETFLIX.COM`; e `14/12/2026,-1240.00,id4,Transferência enviada pelo Pix - MARIA ALUGUEL`."
           ],
@@ -824,7 +824,7 @@
       "slug": "como-converter-xml-nfe-para-excel",
       "title": "Como converter XML de NF-e e lotes .zip para Excel com auditoria e CBS/IBS",
       "seoTitle": "Como converter XML de NF-e (e .zip) para Excel em Lote | Utilia",
-      "seoDescription": "Converta até 200 XMLs de NF-e/NFC-e ou lotes .zip em planilha Excel com 6 abas, exemplo conferido com CBS/IBS (NT 2025.002) e detecção de nota cancelada.",
+      "seoDescription": "Converta até 200 XMLs de NF-e/NFC-e ou lotes .zip em planilha Excel com 6 abas, campos CBS/IBS (NT 2025.002) e detecção de nota cancelada.",
       "category": "XML NF-e & Fiscal",
       "toolId": "xml-nfe-excel",
       "ctaLabel": "Converter XMLs de NF-e para Excel agora",
@@ -840,7 +840,7 @@
       "summary": "Arraste até **200 arquivos XML** de NF-e/NFC-e (ou o lote `.zip` da SEFAZ/ERP) no [XML de NF-e para Excel](/ferramentas/xml-nfe-excel) para gerar uma planilha `.xlsx` com **6 abas**: tributos legados, **CBS/IBS** ([NT 2025.002 — Portal Nacional NF-e](https://www.nfe.fazenda.gov.br/portal/principal.aspx)), agrupamentos por fornecedor/CFOP e auditoria automática de notas canceladas ou divergentes.",
       "sections": [
         {
-          "heading": "Exemplo conferido de lote XML → planilha Excel (com auditoria e CBS/IBS)",
+          "heading": "Na prática: lote XML convertido para Excel (com auditoria e CBS/IBS)",
           "paragraphs": [
             "Veja exatamente o que o parser extrai do lote demonstrativo de 2 NF-e fictícias (modelo 55, padrão SEFAZ 4.00 com tags `<IBSCBSTot>` da [NT 2025.002](https://www.nfe.fazenda.gov.br/portal/principal.aspx)):"
           ],
@@ -939,7 +939,7 @@
       "slug": "como-extrair-produtos-itens-xml-nfe",
       "title": "Como extrair produtos, NCM, CFOP e CST/CSOSN de XML de NF-e para Excel",
       "seoTitle": "Como extrair produtos, NCM, CFOP e CST de XML NF-e para Excel | Utilia",
-      "seoDescription": "Veja o mapeamento completo das tags <det>/<prod>/<ICMS> com exemplo conferido de 4 itens extraídos de 2 NF-e prontos para auditoria de NCM, CFOP e CST.",
+      "seoDescription": "Veja o mapeamento das tags <det>/<prod>/<ICMS> com 4 itens extraídos de 2 NF-e prontos para análise de NCM, CFOP e CST.",
       "category": "XML NF-e & Fiscal",
       "toolId": "xml-nfe-excel",
       "ctaLabel": "Extrair itens de XML NF-e agora",
@@ -955,7 +955,7 @@
       "summary": "Cada produto de uma NF-e fica em um bloco `<det><prod>` e sua tributação em `<imposto><ICMS>` (padrão SEFAZ 4.00 no [Portal Nacional da NF-e](https://www.nfe.fazenda.gov.br/portal/principal.aspx)). No extrator em lote da Utilia, todos os itens de dezenas de notas viram linhas únicas com **NCM, CFOP, CST/CSOSN, quantidade, unitário, CBS e IBS** — prontos para filtrar e auditar.",
       "sections": [
         {
-          "heading": "Exemplo conferido: itens extraídos do lote demonstrativo XML",
+          "heading": "Na prática: itens extraídos de um lote XML",
           "paragraphs": [
             "Abaixo está a saída real da aba **Itens das Notas** para o lote demonstrativo da ferramenta: a **NF #48210** (Autorizada `cStat 100`, Regime Normal `CST 00`) entra nos totais por padrão, enquanto a **NF #12904** (Cancelada `cStat 101`, Simples Nacional `CSOSN 102`) é sinalizada na Auditoria e excluída dos totais padrão (só entrando se você marcar *Incluir canceladas*):"
           ],
@@ -1032,7 +1032,7 @@
       "slug": "como-identificar-cfop-em-xml-nfe",
       "title": "Como identificar e agrupar CFOP em XML de NF-e (tabela oficial e exemplo)",
       "seoTitle": "Como identificar CFOP em XML de NF-e — Tabela Prática e Exemplo | Utilia",
-      "seoDescription": "Entenda o primeiro dígito do CFOP (Convênio S/N de 1970 — CONFAZ), consulte os códigos mais usados e veja exemplo conferido de consolidação por CFOP no Excel.",
+      "seoDescription": "Entenda o primeiro dígito do CFOP (Convênio S/N de 1970 — CONFAZ), consulte os códigos mais usados e veja a consolidação por CFOP no Excel.",
       "category": "XML NF-e & Fiscal",
       "toolId": "xml-nfe-excel",
       "ctaLabel": "Agrupar XMLs por CFOP no Excel",
@@ -1065,7 +1065,7 @@
           }
         },
         {
-          "heading": "Exemplo conferido: consolidação por CFOP gerada no Excel",
+          "heading": "Na prática: consolidação por CFOP no Excel",
           "paragraphs": [
             "Usando o mesmo lote demonstrativo da ferramenta (NF #48210 autorizada SP→SP com desconto de R$ 180,00 e NF #12904 **cancelada** `cStat 101` MG→SP), veja o fechamento exato gerado por padrão na aba **Por CFOP** do [XML de NF-e para Excel](/ferramentas/xml-nfe-excel) — que exclui notas canceladas automaticamente:"
           ],
@@ -1158,27 +1158,33 @@
     },
     {
       "slug": "reforma-tributaria-2027-cbs-10-4-e-ibs",
-      "title": "Reforma Tributária em 2027: CBS de 10,4%, IBS de 0,1%, Simples Híbrido e cronograma até 2033",
+      "title": "Reforma Tributária em 2027: CBS de 10,4%, IBS de 0,1%, Simples Híbrido e o cronograma até 2033",
       "seoTitle": "Reforma Tributária 2027: CBS 10,4%, IBS 0,1% e Cronograma até 2033 | Utilia",
-      "seoDescription": "Compare a mesma operação de R$ 50 mil em 2026, mar/2027 e 2033, entenda a trava de 26,5%, o cronograma 2029–2032, o Simples Híbrido e as fontes oficiais.",
+      "seoDescription": "Veja quanto paga a mesma prestadora de R$ 50 mil entre 2026 e 2033, entenda a trava de 26,5%, o início em março de 2027 e o Simples Híbrido.",
       "category": "Reforma 2027 & PJ",
       "toolId": "reforma-tributaria",
-      "ctaLabel": "Simular impacto da Reforma Tributária na minha empresa",
-      "ctaClosingTitle": "Projete os números reais do seu CNPJ de 2026 a 2033",
-      "ctaClosingDescription": "Escolha seu CNAE, regime atual e volume de compras com crédito no Simulador da Reforma Tributária, compare o Simples Híbrido e exporte o comparativo em Excel ou PDF.",
-      "faqTitle": "Dúvidas sobre a Reforma Tributária 2027 (CBS, IBS e Simples)",
-      "faqSubtitle": "Alíquota de referência vs. efetiva, início em março/2027, trava de 26,5%, Simples Híbrido e MEI.",
+      "ctaLabel": "Simular na minha empresa",
+      "ctaClosingTitle": "Projete os números do seu CNPJ de 2026 a 2033",
+      "ctaClosingDescription": "Escolha seu CNAE, regime atual e compras com crédito no Simulador da Reforma Tributária. Dá para comparar o Simples Híbrido e exportar em Excel ou PDF.",
+      "faqTitle": "Dúvidas sobre a Reforma Tributária 2027",
+      "faqSubtitle": "Alíquota de referência, início em março de 2027, trava de 26,5%, Simples Híbrido e MEI.",
       "author": "Utilia",
       "reviewer": "Utilia",
       "publishedAt": "2026-12-18",
       "updatedAt": "2026-12-24",
-      "revisionNote": "Incluída simulação numérica conferida da mesma operação em 2026, mar/2027, 2029–2032 e 2033, tabela do Simples Híbrido e links diretos para o Comunicado Conjunto RFB/CGIBS (23/12/2026), Ato Conjunto nº 15/2026, Nota Oficial da AGU (ADIs 8.053/8.071) e LC nº 227/2026.",
-      "summary": "Regulamentada pela [EC nº 132/2023](https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm), [LC nº 214/2025](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm) e [LC nº 227/2026](https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm), a Reforma Tributária substitui PIS/COFINS pela **CBS** (referência **10,5%**, efetiva **10,4%** em 2027–2028) e ICMS/ISS pelo **IBS** (inicial **0,1%** em 2027–2028, transição 2029–2033 com trava legal de **26,5%** na soma). Para uma empresa B2B de serviços faturando **R$ 50.000/mês** com **R$ 10.000/mês** de compras tributadas, a carga sobre o consumo passa de **R$ 4.325/mês (2026)** para **R$ 6.700/mês (mar/2027)** e **R$ 10.600/mês (estimativa plena 2033)**.",
+      "revisionNote": "Incluída simulação da mesma operação em 2026, mar/2027, 2029–2032 e 2033, tabela do Simples Híbrido e links oficiais.",
+      "summary": "A partir de 1º de março de 2027, o PIS e a COFINS dão lugar à CBS, e o ICMS e o ISS começam a dar espaço ao IBS. Na prática, para uma prestadora de serviços B2B que fatura **R$ 50 mil por mês** e compra **R$ 10 mil** em insumos tributados, o imposto sobre o consumo sai de **R$ 4.325/mês em 2026** para **R$ 6.700/mês em março de 2027** — e pode chegar a **R$ 10.600/mês em 2033**, no modelo pleno.\nAs regras seguem a [EC nº 132/2023](https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm), a [LC nº 214/2025](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm) e a [LC nº 227/2026](https://www.planalto.gov.br/ccivil_03/leis/LCP/Lcp227.htm). Em 2027 e 2028, a CBS entra com **10,4%** (referência de 10,5%) e o IBS começa em **0,1%**. De 2029 a 2033 acontece a transição gradual, com trava legal de **26,5%** na soma.",
       "sections": [
         {
-          "heading": "A mesma operação em 2026, mar/2027, 2029–2032 e 2033 (números conferidos)",
+          "heading": "Quanto paga a mesma empresa entre 2026 e 2033",
           "paragraphs": [
-            "**Premissas explícitas:** prestador de serviços B2B no **Lucro Presumido** (PIS/COFINS cumulativo 3,65% + ISS 5%), faturamento mensal de **R$ 50.000,00**, compras com crédito de CBS/IBS de **R$ 10.000,00/mês** (base líquida tributada de R$ 40.000,00), alíquota setorial padrão (sem redução de 30%/60%), **CBS referência 10,5%** (efetiva 10,4% em 2027–2028 + IBS 0,1% conforme [Cartilhas da Receita Federal](https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas)) e **IBS pleno estimado de 16,0%** em 2033 (valor ilustrativo editável para somar a trava legal de 26,5%, sem Imposto Seletivo)."
+            "Para comparar os anos sem distorção, imagine um prestador de serviços B2B no **Lucro Presumido** (PIS/COFINS cumulativo de 3,65% e ISS de 5%), sem redução setorial de alíquota e sem Imposto Seletivo:"
+          ],
+          "bullets": [
+            "**Faturamento:** R$ 50.000,00/mês",
+            "**Compras com crédito de CBS/IBS:** R$ 10.000,00/mês (base líquida de R$ 40.000,00)",
+            "**CBS em 2027–2028:** 10,4% efetiva (referência de 10,5%), mais 0,1% de IBS — conforme as [Cartilhas da Receita Federal](https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/cartilhas)",
+            "**IBS pleno em 2033:** estimado em 16,0% para fechar a trava de 26,5% junto com os 10,5% da CBS"
           ],
           "table": {
             "headers": [
@@ -1199,23 +1205,28 @@
               ["2033 (pleno estimado)", "R$ 0,00 (ISS extinto)", "R$ 4.200,00 (10,5%)", "R$ 6.400,00 (16,0% est.)", "**R$ 10.600,00**", "21,20%"]
             ]
           },
-          "callout": "**Marco legal de 01/03/2027 (fontes primárias oficiais):** conforme o [Comunicado Conjunto da Receita Federal e do CGIBS (23/12/2026)](https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria), em cumprimento ao acordo homologado pelo STF em 21/12/2026 nas ADIs 8.053 e 8.071 ([Nota Oficial da AGU](https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1)), a cobrança efetiva de CBS e IBS inicia em **01/03/2027** (mantendo jan–fev/2027 no regime anterior — total anual ponderado de **R$ 75.650,00** em 2027 no exemplo acima), com prazos transitórios disciplinados pelo [Ato Conjunto RFB/CGIBS nº 15/2026 (PDF DOU)](https://cgibs.gov.br/upload/arquivos/202612/16081724-ato-conjunto-rfb-cgibs-15-14-12-dou.pdf)."
+          "callout": "**Por que só começa em março de 2027?** Após o acordo homologado pelo STF em 21/12/2026 nas ADIs 8.053 e 8.071 ([Nota Oficial da AGU](https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1)), a Receita Federal e o CGIBS confirmaram em [Comunicado Conjunto (23/12/2026)](https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria) que a cobrança efetiva de CBS e IBS começa em **01/03/2027**. Janeiro e fevereiro ficam no regime antigo — fechando 2027 em **R$ 75.650,00** no exemplo acima. Os prazos de transição estão no [Ato Conjunto RFB/CGIBS nº 15/2026](https://www.in.gov.br/web/dou/-/ato-conjunto-rfb/cgibs-n-15-de-14-de-dezembro-de-2026-750092860)."
         },
         {
-          "heading": "Como ler 2029–2032, a trava de 26,5% e o cálculo 'por fora'",
+          "heading": "O que acontece entre 2029 e 2033",
           "paragraphs": [
-            "**10% ao ano de quê?** Pelo [Art. 128 do ADCT (EC nº 132/2023)](https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm), entre 2029 e 2032 a redução de 10% ao ano incide **exclusivamente sobre as alíquotas estaduais/municipais de ICMS e ISS** (que caem para 90%, 80%, 70% e 60% do valor original), enquanto o IBS estadual/municipal sobe na mesma fração (10%, 20%, 30% e 40%). Em 2033 ocorre a extinção dos 60% restantes de ICMS/ISS de uma só vez — por isso existe o degrau visível entre 2032 (R$ 8.260) e 2033 (R$ 10.600).",
-            "**Trava de 26,5% e base 'por fora':** o [Art. 375 da LC nº 214/2025](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm) prevê revisão de benefícios caso a soma das alíquotas de referência da CBS (União) e do IBS (Estados/Municípios) ultrapasse **26,5%**. Como o IBS pleno de 2033 ainda será fixado pelo Senado com base na arrecadação de transição, os **16,0%** usados no exemplo são uma **estimativa editável**. Além disso, pelo Art. 12, §2º da LC nº 214/2025, CBS e IBS incidem **por fora** (não integram a própria base): aplicando 26,5% sobre a base líquida livre de tributos legados do exemplo, o equivalente por fora em 2033 seria **R$ 9.453,88/mês**."
+            "**De onde vem o 10% ao ano?** Pelo [Art. 128 do ADCT (EC nº 132/2023)](https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm), entre 2029 e 2032 as alíquotas de ICMS e ISS caem 10% ao ano — para 90%, 80%, 70% e 60% do valor original. O IBS sobe na mesma proporção: 10%, 20%, 30% e 40%. Em 2033, os 60% restantes de ICMS e ISS acabam de uma vez. É isso que explica o salto de R$ 8.260 para R$ 10.600 entre 2032 e 2033.",
+            "**A trava de 26,5% e o cálculo por fora:** o [Art. 375 da LC nº 214/2025](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm) obriga a revisão de benefícios caso a soma de CBS e IBS ultrapasse **26,5%**. Como o IBS definitivo ainda será fixado pelo Senado com base na arrecadação real da transição, os **16,0%** usados acima são uma estimativa editável no simulador.",
+            "Além disso, CBS e IBS são calculados **por fora** — não entram na própria base de cálculo (Art. 12, §2º da LC nº 214/2025). Aplicando 26,5% direto sobre uma base líquida já livre dos tributos antigos, o valor equivalente em 2033 cai para **R$ 9.453,88/mês**."
           ]
         },
         {
-          "heading": "Simples Nacional Híbrido (Por Dentro × Por Fora) em números",
+          "heading": "Simples Nacional Híbrido: por dentro × por fora",
           "paragraphs": [
-            "Pelo [Art. 41 da LC nº 214/2025](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm), empresas do [Simples Nacional](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm) que vendem para outras empresas (B2B) podem escolher entre permanecer no **DAS Por Dentro** (repassando crédito limitado ao imposto embutido no DAS) ou optar pelo **Simples Híbrido** (recolher CBS e IBS por fora no regime regular, gerando crédito integral ao contratante PJ). Confira o exemplo verificado (**Simples Anexo III**, faturamento **R$ 30.000/mês**, compras com crédito **R$ 8.000/mês**, venda B2B preservando a margem líquida da empresa):"
+            "Quem está no [Simples Nacional](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm) e vende para outras empresas (B2B) tem uma escolha prevista no [Art. 41 da LC nº 214/2025](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm):"
+          ],
+          "bullets": [
+            "**Continuar no DAS (Por Dentro):** paga menos na guia, mas repassa um crédito menor para o cliente PJ.",
+            "**Optar pelo Simples Híbrido (Por Fora):** recolhe CBS e IBS no regime regular e transfere crédito integral ao contratante."
           ],
           "table": {
             "headers": [
-              "Indicador mensal (cenário pleno 26,5%)",
+              "Indicador mensal (Anexo III — R$ 30 mil/mês, R$ 8 mil compras)",
               "Simples Por Dentro (DAS 8,60%)",
               "Simples Híbrido (CBS/IBS por fora)"
             ],
@@ -1226,7 +1237,7 @@
               ["**Custo líquido real para o cliente B2B**", "**R$ 28.733,22**", "**R$ 26.458,18**"]
             ]
           },
-          "callout": "No exemplo acima, mesmo emitindo uma nota nominal mais alta (R$ 33.469,60), o Simples Híbrido reduz o custo líquido do cliente B2B em **R$ 2.275,04/mês** sem sacrificar a margem do prestador. Para vendas a pessoa física (B2C), o cliente não usa crédito — logo o DAS Por Dentro costuma vencer. Confira também se seus XMLs já destacam CBS e IBS no [Conversor XML de NF-e para Excel](/ferramentas/xml-nfe-excel)."
+          "callout": "Mesmo com a nota fiscal mais alta (**R$ 33.469,60**), o Simples Híbrido deixa o cliente B2B **R$ 2.275,04** mais barato por mês no líquido, sem comer a margem do prestador. Já para quem vende para pessoa física (B2C), crédito não faz diferença — e o DAS tradicional continua levando vantagem. Para checar se suas notas já trazem os campos de CBS e IBS, use o [Conversor XML de NF-e para Excel](/ferramentas/xml-nfe-excel)."
         }
       ],
       "faq": [
@@ -1297,7 +1308,7 @@
       "slug": "clt-ou-pj-quanto-pedir-para-compensar",
       "title": "CLT ou PJ em 2026: tabela por faixa salarial (R$ 5 mil, R$ 10 mil e R$ 20 mil)",
       "seoTitle": "CLT ou PJ: Tabela de Quanto Pedir em 2026 (R$ 5k, 10k e 20k) | Utilia",
-      "seoDescription": "Veja a tabela completa conferida no motor 2026 (R$ 5 mil, R$ 10 mil e R$ 20 mil) comparando Simples Fator R (Anexo III) e Anexo V, INSS do pró-labore, IRRF 2026 e custos PJ.",
+      "seoDescription": "Compare R$ 5 mil, R$ 10 mil e R$ 20 mil entre CLT e PJ em 2026 (Simples Fator R Anexo III e Anexo V), com INSS do pró-labore, IRRF 2026 e custos PJ.",
       "category": "Reforma 2027 & PJ",
       "toolId": "clt-vs-pj",
       "ctaLabel": "Calcular minha proposta PJ ideal",
@@ -1313,9 +1324,9 @@
       "summary": "Não existe um multiplicador único: em 2026, por causa da isenção de IRRF até R$ 5.000 ([Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm)), do FGTS sobre salários/13º/férias e dos custos fixos de manter CNPJ, empatar uma CLT de **R$ 5.000** exige faturar **1,71x a 1,88x** no PJ; já nas faixas de **R$ 10.000 a R$ 20.000**, o ponto de equilíbrio cai para **1,26x a 1,43x** (dependendo do [Fator R](/ferramentas/clt-vs-pj) e do Anexo do Simples).",
       "sections": [
         {
-          "heading": "Tabela comparativa conferida: R$ 5 mil, R$ 10 mil e R$ 20 mil (CLT × PJ em 2026)",
+          "heading": "Tabela comparativa: R$ 5 mil, R$ 10 mil e R$ 20 mil (CLT × PJ em 2026)",
           "paragraphs": [
-            "**Premissas explícitas:** CLT com **R$ 1.000/mês em benefícios** (VR/VA/saúde), 0 dependentes, **FGTS (8%) incluído sobre 12 salários, 13º e 1/3 de férias gozadas** ([Art. 15 da Lei nº 8.036/1990](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm)), tabelas INSS 2026 ([Portaria MPS/MF nº 13/2026](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal)) e IRRF 2026 ([Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm)). PJ faturando **11 meses/ano** (1 mês de descanso sem nota), pagando **R$ 250/mês de contabilidade** e **R$ 500/mês de plano de saúde** nos 12 meses. No Simples Nacional, o **ISS já está embutido** na alíquota unificada do DAS ([LC nº 123/2006](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm))."
+            "**Cenário da comparação:** CLT com **R$ 1.000/mês em benefícios** (VR/VA/saúde), 0 dependentes, **FGTS (8%) incluído sobre 12 salários, 13º e 1/3 de férias gozadas** ([Art. 15 da Lei nº 8.036/1990](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm)), tabelas INSS 2026 ([Portaria MPS/MF nº 13/2026](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal)) e IRRF 2026 ([Lei nº 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm)). PJ faturando **11 meses/ano** (1 mês de descanso sem nota), pagando **R$ 250/mês de contabilidade** e **R$ 500/mês de plano de saúde** nos 12 meses. No Simples Nacional, o **ISS já está embutido** na alíquota unificada do DAS ([LC nº 123/2006](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm))."
           ],
           "table": {
             "headers": [

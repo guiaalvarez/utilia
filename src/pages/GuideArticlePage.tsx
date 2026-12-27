@@ -63,7 +63,7 @@ export function GuideArticlePage() {
   const tocItems = useMemo<TocItem[]>(() => {
     if (!guide) return [];
     const items: TocItem[] = [
-      { id: 'resumo', label: 'Resumo direto' },
+      { id: 'resumo', label: 'Visão geral' },
       ...sectionAnchors.map((a) => ({
         id: a.id,
         label: a.label,
@@ -119,59 +119,22 @@ export function GuideArticlePage() {
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{`${guide.readingMinutes} min de leitura`}</span>
           </span>
-          <span className="inline-flex items-center gap-1 text-slate-600">
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {`Publicado em ${formatIsoDateBR(guide.publishedAt)}`}
-              {guide.updatedAt !== guide.publishedAt
-                ? ` • Revisado em ${formatIsoDateBR(guide.updatedAt)}`
-                : ''}
-            </span>
-          </span>
         </div>
 
         <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
           {guide.title}
         </h1>
 
-        {/* Responsável e nota de revisão */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <UserCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            <Link
-              to="/metodologia"
-              className="font-semibold text-slate-800 hover:text-emerald-700 hover:underline"
-            >
-              {guide.author}
-            </Link>
-            {guide.authorRole && <span className="text-slate-500">({guide.authorRole})</span>}
-            {guide.reviewer && guide.reviewer !== guide.author && (
-              <span>
-                • Revisado por <strong>{guide.reviewer}</strong>
-                {guide.reviewerRole ? ` (${guide.reviewerRole})` : ''}
-              </span>
-            )}
-            <span>• Atualizado em {formatIsoDateBR(guide.updatedAt)}</span>
-          </span>
-        </div>
-        {guide.revisionNote && (
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            <strong className="font-semibold text-slate-700">O que mudou nesta revisão:</strong>{' '}
-            {guide.revisionNote}
-          </p>
-        )}
-
-        {/* Resumo direto */}
+        {/* Abertura editorial */}
         <div
           id="resumo"
-          className="mt-5 scroll-mt-32 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5"
+          className="mt-5 scroll-mt-32 space-y-2.5 rounded-2xl border-l-4 border-emerald-500 bg-emerald-50/50 px-5 py-4"
         >
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-            Resumo direto
-          </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-800 sm:text-base">
-            <GuideRichText text={guide.summary} />
-          </p>
+          {guide.summary.split('\n').filter(Boolean).map((para, pIdx) => (
+            <p key={pIdx} className="text-sm leading-relaxed text-slate-800 sm:text-[15px]">
+              <GuideRichText text={para} />
+            </p>
+          ))}
         </div>
       </header>
 
@@ -182,10 +145,7 @@ export function GuideArticlePage() {
             <ToolIcon className="h-6 w-6" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-              Ferramenta gratuita • Sem cadastro
-            </p>
-            <p className="mt-0.5 text-base font-bold text-white">{tool.name}</p>
+            <p className="text-base font-bold text-white">{tool.name}</p>
             <p className="mt-0.5 text-xs text-slate-300">{tool.tagline}</p>
           </div>
         </div>
@@ -422,15 +382,38 @@ export function GuideArticlePage() {
         </section>
       )}
 
-      <div className="mt-8">
+      {/* Metadados editoriais e data de atualização (discretos, ao final da página) */}
+      <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 text-xs text-slate-600">
+        <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-1.5">
+            <UserCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+            <Link
+              to="/metodologia"
+              className="font-semibold text-slate-800 hover:text-emerald-700 hover:underline"
+            >
+              {guide.author}
+            </Link>
+            {guide.authorRole && <span className="text-slate-500">({guide.authorRole})</span>}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {`Publicado em ${formatIsoDateBR(guide.publishedAt)}`}
+              {guide.updatedAt !== guide.publishedAt
+                ? ` • Atualizado em ${formatIsoDateBR(guide.updatedAt)}`
+                : ''}
+            </span>
+          </span>
+        </div>
+
         <Link
           to="/guias"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700"
+          className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-emerald-700"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Voltar para todos os guias práticos
+          Voltar para todos os guias
         </Link>
-      </div>
+      </footer>
     </article>
   );
 }

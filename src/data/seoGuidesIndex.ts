@@ -56,7 +56,7 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
   },
   {
     slug: 'multa-40-fgts-e-saque-rescisao',
-    title: 'Multa de 40% do FGTS na rescisão: base correta, exemplo conferido e acordo (20%)',
+    title: 'Multa de 40% do FGTS na rescisão: base correta, cálculo e acordo (20%)',
     category: 'Rescisão & Trabalhista',
     toolId: 'rescisao-clt',
     readingMinutes: 4,
@@ -140,7 +140,7 @@ export const SEO_GUIDES_INDEX: SeoGuideIndexItem[] = [
   },
   {
     slug: 'reforma-tributaria-2027-cbs-10-4-e-ibs',
-    title: 'Reforma Tributária em 2027: CBS de 10,4%, IBS de 0,1%, Simples Híbrido e cronograma até 2033',
+    title: 'Reforma Tributária em 2027: CBS de 10,4%, IBS de 0,1%, Simples Híbrido e o cronograma até 2033',
     category: 'Reforma 2027 & PJ',
     toolId: 'reforma-tributaria',
     readingMinutes: 7,
