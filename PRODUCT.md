@@ -1,7 +1,7 @@
 # PRODUCT.md — Utilia (`useutilia.com.br`)
 
 > Documento central de referência do produto **Utilia**, mantido por **Utilia Soluções Digitais**.
-> Última revisão integral: **26/12/2026** (branch `fix/auditoria-simples-ci-docs-2026`).
+> Última revisão integral: **27/12/2026** (branch `fix/auditoria-tabelas-2029-2033`).
 > Critérios operacionais de verificação: [CHECKLIST.md](./CHECKLIST.md).
 
 ---
@@ -40,10 +40,11 @@ As ferramentas estão organizadas em **3 categorias unificadas** (`ToolCategory`
   - *Vigente:* LC nº 123/2006 (limite R$ 4,8M, sublimite R$ 3,6M, tolerância de 20% e proporcionalização em início de atividade), EC nº 132/2023, LC nº 214/2025 e LC nº 227/2026.
   - *Transitória oficial:* Resoluções CGSN nº 196/2026 e nº 199/2026 (DOU Extra 22/12/2026 — tabelas `2027–2028`; Anexo V 1ª faixa: CBS `16,96%`, IBS `0,19%`, ISS `14,00%`, IRPJ `25,00%`, CSLL `15,00%`, CPP `28,85%`; 6ª faixa ajustada em −0,10 p.p. em `2027–2028` e restaurada a `19,00%` / `33,00%` / `30,50%` a partir de `2029`; teto progressivo de ISS `5,0%` → `4,5%` → `4,0%` → `3,5%` → `3,0%` → `0%`); Ato Conjunto RFB/CGIBS nº 15/2026 (aplicável somente ao regime regular, não ao DAS).
   - *Ambiguidade operacional jan–fev/2027:* Comunicado Conjunto RFB/CGIBS de 23–24/12/2026 / ADIs 8.053 e 8.071 STF distinguem Simples puro (dispensado de destaque/alteração até `28/02/2027`), Simples Híbrido (cronograma de testes Ato Conjunto nº 4/2026 sem cobrança efetiva até `28/02/2027`) e Regime Regular (PIS/COFINS/IPI até `28/02/2027`, CBS/IBS/IS em `01/03/2027`). O motor usa a tabela legada `2026` em `jan–fev/2027` e marca o período como `INDETERMINADO` (`isConclusive = false`).
-  - *Projeção dependente de regulamentação:* anos `2029–2032` (`pending-regulation-transition`) e `2033` (`pending-regulation-2033`; Anexo V 1ª faixa `CBS 17,15% / IBS 14,00%`; IBS pleno estimado `16,0%` ilustrando trava de `26,5%`) retornam `INDETERMINADO` (`isConclusive = false`). Faixas 2–6 de `2029–2033` ainda aguardam conferência literal integral no DOU/PDF oficial e resoluções futuras do CGSN.
+  - *Tabelas legais expressas 2029–2033:* substituído `buildTransitionYearTables()` por tabelas literais conferidas em `27/12/2026` diretamente na **LC nº 214/2025 (Anexo XVIII)**, **LC nº 227/2026 (Anexo XX)** e **Res. CGSN nº 199/2026 (Art. 3º)** — corrigindo `148` divergências reais de `CBS`/`IBS` e zerando `subnationalShare` em `2033` (extinção ICMS/ISS). Fórmulas de **redistribuição proporcional da 5ª faixa acima do teto de ISS** implementadas (`Anexo III`: `AE > 14,92537%`, LC nº 227/2026; `Anexo V`: `AE > 21,28%`, Res. CGSN nº 199/2026). **Validação normativa:** tabelas de `2029–2033` conferidas célula a célula (`360/360`), porém os anos `2029–2033` continuam retornando `INDETERMINADO` (`isConclusive = false`) porque as alíquotas definitivas do IBS no regime regular e eventuais revisões legislativas futuras ainda antecedem a vigência efetiva.
+  - *Ato Conjunto RFB/CGIBS nº 15/2026:* aplicável somente ao regime regular (Decreto nº 12.955/2026 e Res. CGIBS nº 6/2026), não ao DAS; ainda menciona *"janeiro a outubro de 2027"* aguardando ajuste formal pós-acordo STF (item 5 do Comunicado de `24/12/2026`).
   - *Bloqueios de integridade:* `normalizeSimplesPeriod()` usa `switch` exaustivo + `assertNever` (sem fallback silencioso); empresa já ativa sem RBAA nem confirmação explícita retorna `INDETERMINADO`.
-- **Limitações conhecidas:** Imposto Seletivo (IS) e regimes específicos não entram na projeção base; MEI não é simulado nesta ferramenta; anexos definitivos de `2029–2033` aguardam resoluções futuras do CGSN e leis estaduais/municipais.
-- **Estado:** implementado, com travas normativas granulares e suíte ampliada (`reformaTributaria.test.ts` — 37 testes; suíte total 182/182).
+- **Limitações conhecidas:** Imposto Seletivo (IS) e regimes específicos não entram na projeção base; MEI não é simulado nesta ferramenta; `2030` Anexo III na LC nº 227/2026 tem soma literal de `99,99%` nos coeficientes da 5ª faixa por arredondamento legislativo; alíquotas de referência finais do IBS (`2029–2033`) e ato harmonizador de `jan–fev/2027` ainda pendentes.
+- **Estado:** implementado, com validação matemática e conferência normativa literal das `360` células (`2029–2033`) e fórmulas da 5ª faixa em `reformaTabelas2029_2033.test.ts` (não declarado como definitivamente concluído para vigências futuras).
 
 #### 2. XML de NF-e para Excel (`/ferramentas/xml-nfe-excel`)
 - **Finalidade:** ler lotes de XMLs de NF-e/NFC-e (avulsos ou `.zip`), auditar divergências e exportar planilha `.xlsx` com 6 abas.
@@ -167,9 +168,10 @@ As ferramentas estão organizadas em **3 categorias unificadas** (`ToolCategory`
 
 ## 7. Estado atual e próximos passos planejados
 
-- **Concluído na branch `fix/auditoria-simples-ci-docs-2026`:** 10 ferramentas, 3 hubs, 16 guias, motor Excel nativo sem CVEs, Web Workers com limites, CSP estrito, fontes no rodapé das 10 ferramentas, `6ª faixa` restaurada em `2029–2032` (`19,00% / 33,00% / 30,50%`), `2033` Anexo V 1ª faixa (`17,15% / 14,00%`), `regulatoryBreakdown` granular, tratamento explícito e `INDETERMINADO` em `jan–fev/2027`, RBAA obrigatória, correção dos 2 testes de CI e sincronização de `PRODUCT.md`, `CHECKLIST.md` e `README.md`.
+- **Concluído na branch `fix/auditoria-tabelas-2029-2033`:** substituição de `buildTransitionYearTables()` por tabelas literais oficiais (`2029–2033`, `360/360` células conferidas contra LC 214/2025, LC 227/2026 e Res. CGSN 199/2026), implementação das fórmulas legais de redistribuição da 5ª faixa (`Anexo III` e `Anexo V`, `2027–2032`), `subnationalShare = 0` em `2033` com teto IBS via `ibsShare` na 6ª faixa, revisão literal de `jan–fev/2027` e `Ato Conjunto nº 15/2026`, além de testes independentes célula a célula.
 - **Pendências conhecidas / roadmap:**
-  - Conferir integralmente no PDF/HTML oficial do DOU as faixas `2–6` dos Anexos I, III e V para `2029–2033`.
+  - Acompanhar ajuste formal do Ato Conjunto RFB/CGIBS nº 15/2026 e harmonização normativa de `jan–fev/2027`.
+  - Acompanhar alíquotas definitivas do IBS no regime regular e eventuais revisões legislativas dos anexos de `2029–2033`.
   - Expandir a busca `Ctrl+K` para retornar ferramentas individuais ao pesquisar `"trabalhadores"`.
   - Adicionar dica visual de scroll na barra horizontal `PERFIS:` em `ReformaTributariaPage` (`360px`).
   - Criar guias exclusivos para **Férias CLT**, **13º Salário**, **PDF Privado** e **Gerador de Recibo** (conforme demanda orgânica no Search Console).

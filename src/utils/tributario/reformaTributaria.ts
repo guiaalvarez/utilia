@@ -208,10 +208,12 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
   },
   {
     norm: 'Ato Conjunto RFB/CGIBS nº 15/2026 (DOU Extra 15/12/2026)',
-    device: 'Recolhimento transitório (saldo estimado + definitivo) — jan a out/2027',
+    device: 'Recolhimento transitório (saldo estimado + definitivo) — jan a out/2027 (Arts. 1º a 8º; Decreto nº 12.955/2026 e Res. CGIBS nº 6/2026)',
     effectivePeriod: 'Regra transitória (aplicável somente ao regime regular de CBS/IBS)',
     summary:
-      'Disciplina prazos estendidos e pagamento de saldo estimado + definitivo da CBS e do IBS para o regime regular (Lucro Presumido/Real). Não se aplica ao vencimento unificado do DAS do Simples Nacional (que permanece no calendário próprio até o dia 20 do mês subsequente).',
+      'Disciplina prazos estendidos e pagamento de saldo estimado + definitivo da CBS e do IBS para o regime regular (Lucro Presumido/Real). Não altera o vencimento nem a apuração unificada do DAS no Simples Nacional.',
+    limitations:
+      'Publicado em 14/12/2026 (antes do acordo STF), o texto ainda cita "janeiro a outubro de 2027"; o item 5 do Comunicado RFB/CGIBS de 24/12/2026 sinaliza ajustes normativos subsequentes.',
     url: 'https://www.in.gov.br/web/dou/-/ato-conjunto-rfb/cgibs-n-15-de-14-de-dezembro-de-2026-750092860',
   },
   {
@@ -224,12 +226,12 @@ export const SIMPLES_LEGAL_REFERENCES: LegalReferenceEntry[] = [
   },
   {
     norm: 'Resoluções CGSN nº 196/2026 (DOU 24/11/2026) e nº 199/2026 (DOU Extra 22/12/2026)',
-    device: 'Tabelas de partilha 2027–2028, 6ª faixa 2029+, cronograma do teto de ISS (2029–2033) e Art. 144-H',
-    effectivePeriod: 'Regra transitória oficial (2027–2028); transição projetada (2029–2033)',
+    device: 'Art. 2º (Anexo I 2029+), Art. 3º (Anexo V 2027–2033 e redistribuição da 5ª faixa > 21,28%), Art. 4º (revogações da Res. 196) e Art. 144-H',
+    effectivePeriod: 'Regra transitória oficial (2027–2028) e tabelas legais expressas de transição/sistema pleno (2029–2033)',
     summary:
-      'Reestruturam os percentuais internos de CBS, IBS, ICMS e ISS no DAS para 2027–2028 (Anexo V 1ª faixa: CBS 16,96% + IBS 0,19% + ISS 14,00%), restauram as alíquotas nominais da 6ª faixa em 2029 (Anexo I: 19,00%; Anexo III: 33,00%; Anexo V: 30,50%) e definem a redução escalonada do teto de ISS no Anexo V de 2029 (4,5%) até 2032 (3,0%) e extinção em 2033.',
+      'Conferem literalmente os percentuais de repartição do Anexo I (em conjunto com LC nº 214/2025 Anexo XVIII) e do Anexo V (2027–2033), restauram as alíquotas nominais da 6ª faixa em 2029 (19,00% / 33,00% / 30,50%), definem a redução do teto de ISS de 2029 (4,5%) até 2032 (3,0%) e extinção em 2033, e fixam a fórmula proporcional de redistribuição na 5ª faixa acima do teto.',
     limitations:
-      'A integralidade literal das faixas 2 a 6 de 2029–2033 ainda depende de conferência direta no PDF/HTML completo do DOU e de resoluções complementares futuras do CGSN.',
+      'As tabelas de 2029–2033 foram conferidas literalmente no texto legal vigente em dez/2026, mas permanecem sujeitas a futuras atualizações do Senado, leis estaduais/municipais e novas resoluções do CGSN antes da vigência efetiva de cada ano.',
     url: 'https://www.in.gov.br/web/dou/-/resolucao-cgsn-n-199-de-18-de-dezembro-de-2026-752249777',
   },
 ];
@@ -933,76 +935,281 @@ export interface SimplesBracketRow {
   nonConsumptionShare: number;
 }
 
-const r4 = (n: number): number => Math.round(n * 10000) / 10000;
+/**
+ * Tabelas explícitas de transição (2029–2032) e sistema pleno (2033), conferidas
+ * integralmente nos textos oficiais primários em 27/12/2026 — SEM proporcionalização
+ * nem clonagem a partir de 2027–2028:
+ * - Anexo I (Comércio): LC nº 214/2025, Anexo XVIII (Planalto — lcp214.htm) e Res. CGSN nº 199/2026, Art. 2º.
+ * - Anexo III (Serviços): LC nº 214/2025, Anexo XX, redação dada pela LC nº 227/2026 (Senado Federal).
+ * - Anexo V (Serviços, fator "r" < 28%): Res. CGSN nº 199/2026, Art. 3º (DOU Extra 22/12/2026) e LC nº 214/2025, Anexo XXII.
+ * Em 2033, ICMS e ISS estão extintos (`subnationalShare: 0`) e substituídos integralmente pelo IBS (Art. 128 ADCT).
+ * Todas as 90 combinações (5 anos × 3 anexos × 6 faixas) fecham em exatamente 100,00%.
+ */
 
 /**
- * Gera a partição de transição gradual ICMS/ISS → IBS para 2029–2032 (EC nº 132/2023 + Res. CGSN nº 199/2026):
- * - 2029: 90% ICMS/ISS + 10% IBS | 6ª faixa retorna a 19,00% / 33,00% / 30,50%
- * - 2030: 80% ICMS/ISS + 20% IBS | 6ª faixa 19,00% / 33,00% / 30,50%
- * - 2031: 70% ICMS/ISS + 30% IBS | 6ª faixa 19,00% / 33,00% / 30,50%
- * - 2032: 60% ICMS/ISS + 40% IBS | 6ª faixa 19,00% / 33,00% / 30,50%
- * ATENÇÃO: faixas 2 a 6 de 2029–2032 são projeções indicativas que ainda exigem conferência literal
- * integral no DOU/PDF oficial da Res. CGSN nº 199/2026 e em resoluções futuras do CGSN.
- * Mantém a soma exata de 100,00% em todas as faixas e sinaliza status `pending-regulation-transition`.
+ * Coeficientes legais de redistribuição proporcional na 5ª faixa quando a alíquota efetiva
+ * excede o ponto de saturação do teto de ISS:
+ * - Anexo III (LC nº 227/2026, Anexo XX): `AE > 14,92537%` em 2027–2032.
+ *   Nota normativa: em 2030, a soma dos coeficientes literais da LC nº 227/2026 é 99,99%
+ *   (5,46 + 4,78 + 21,31 + 59,29 + 9,15) por arredondamento legislativo de centésimo.
+ * - Anexo V (Res. CGSN nº 199/2026, Art. 3º): `AE > 21,28%` em 2027–2032.
  */
-const SIXTH_BRACKET_2029_PLUS: Record<SimplesAnexoReforma, SimplesBracketRow> = {
-  anexo1: {
-    limit: 4_800_000,
-    rate: 0.19,
-    deduction: 378_000,
-    consumptionShare: 0.344,
-    subnationalShare: 0,
-    federalConsumptionShare: 0.344,
-    ibsShare: 0,
-    nonConsumptionShare: 0.656,
-  },
+export interface FifthBracketIssRedistributionRule {
+  anexo: 'anexo3' | 'anexo5';
+  period: Exclude<SimplesTablePeriod, '2026' | '2033'>;
+  thresholdEffectiveRate: number;
+  issCap: number;
+  irpjShare: number;
+  csllShare: number;
+  cbsShare: number;
+  cppShare: number;
+  ibsShare: number;
+  sourceNorm: string;
+}
+
+export const SIMPLES_FIFTH_BRACKET_ISS_REDISTRIBUTION: Record<
+  'anexo3' | 'anexo5',
+  Record<Exclude<SimplesTablePeriod, '2026' | '2033'>, FifthBracketIssRedistributionRule>
+> = {
   anexo3: {
-    limit: 4_800_000,
-    rate: 0.33,
-    deduction: 648_000,
-    consumptionShare: 0.195,
-    subnationalShare: 0,
-    federalConsumptionShare: 0.195,
-    ibsShare: 0,
-    nonConsumptionShare: 0.805,
+    '2027': {
+      anexo: 'anexo3',
+      period: '2027',
+      thresholdEffectiveRate: 0.1492537,
+      issCap: 0.05,
+      irpjShare: 0.0602,
+      csllShare: 0.0526,
+      cbsShare: 0.232,
+      cppShare: 0.6526,
+      ibsShare: 0.0026,
+      sourceNorm: 'LC nº 227/2026 (Anexo XX — Anexo III, 2027–2028)',
+    },
+    '2028': {
+      anexo: 'anexo3',
+      period: '2028',
+      thresholdEffectiveRate: 0.1492537,
+      issCap: 0.05,
+      irpjShare: 0.0602,
+      csllShare: 0.0526,
+      cbsShare: 0.232,
+      cppShare: 0.6526,
+      ibsShare: 0.0026,
+      sourceNorm: 'LC nº 227/2026 (Anexo XX — Anexo III, 2027–2028)',
+    },
+    '2029': {
+      anexo: 'anexo3',
+      period: '2029',
+      thresholdEffectiveRate: 0.1492537,
+      issCap: 0.045,
+      irpjShare: 0.0573,
+      csllShare: 0.0501,
+      cbsShare: 0.2233,
+      cppShare: 0.6213,
+      ibsShare: 0.048,
+      sourceNorm: 'LC nº 227/2026 (Anexo XX — Anexo III, 2029)',
+    },
+    '2030': {
+      anexo: 'anexo3',
+      period: '2030',
+      thresholdEffectiveRate: 0.1492537,
+      issCap: 0.04,
+      irpjShare: 0.0546,
+      csllShare: 0.0478,
+      cbsShare: 0.2131,
+      cppShare: 0.5929,
+      ibsShare: 0.0915,
+      sourceNorm: 'LC nº 227/2026 (Anexo XX — Anexo III, 2030; soma literal 99,99%)',
+    },
+    '2031': {
+      anexo: 'anexo3',
+      period: '2031',
+      thresholdEffectiveRate: 0.1492537,
+      issCap: 0.035,
+      irpjShare: 0.0523,
+      csllShare: 0.0457,
+      cbsShare: 0.2038,
+      cppShare: 0.5669,
+      ibsShare: 0.1313,
+      sourceNorm: 'LC nº 227/2026 (Anexo XX — Anexo III, 2031)',
+    },
+    '2032': {
+      anexo: 'anexo3',
+      period: '2032',
+      thresholdEffectiveRate: 0.1492537,
+      issCap: 0.03,
+      irpjShare: 0.0501,
+      csllShare: 0.0438,
+      cbsShare: 0.1952,
+      cppShare: 0.5432,
+      ibsShare: 0.1677,
+      sourceNorm: 'LC nº 227/2026 (Anexo XX — Anexo III, 2032)',
+    },
   },
   anexo5: {
-    limit: 4_800_000,
-    rate: 0.305,
-    deduction: 540_000,
-    consumptionShare: 0.2,
-    subnationalShare: 0,
-    federalConsumptionShare: 0.2,
-    ibsShare: 0,
-    nonConsumptionShare: 0.8,
+    '2027': {
+      anexo: 'anexo5',
+      period: '2027',
+      thresholdEffectiveRate: 0.2128,
+      issCap: 0.05,
+      irpjShare: 0.3007,
+      csllShare: 0.1634,
+      cbsShare: 0.2217,
+      cppShare: 0.3117,
+      ibsShare: 0.0025,
+      sourceNorm: 'Res. CGSN nº 199/2026 (Art. 3º — Anexo V, 2027–2028)',
+    },
+    '2028': {
+      anexo: 'anexo5',
+      period: '2028',
+      thresholdEffectiveRate: 0.2128,
+      issCap: 0.05,
+      irpjShare: 0.3007,
+      csllShare: 0.1634,
+      cbsShare: 0.2217,
+      cppShare: 0.3117,
+      ibsShare: 0.0025,
+      sourceNorm: 'Res. CGSN nº 199/2026 (Art. 3º — Anexo V, 2027–2028)',
+    },
+    '2029': {
+      anexo: 'anexo5',
+      period: '2029',
+      thresholdEffectiveRate: 0.2128,
+      issCap: 0.045,
+      irpjShare: 0.2917,
+      csllShare: 0.1585,
+      cbsShare: 0.2175,
+      cppShare: 0.3025,
+      ibsShare: 0.0298,
+      sourceNorm: 'Res. CGSN nº 199/2026 (Art. 3º — Anexo V, 2029)',
+    },
+    '2030': {
+      anexo: 'anexo5',
+      period: '2030',
+      thresholdEffectiveRate: 0.2128,
+      issCap: 0.04,
+      irpjShare: 0.2833,
+      csllShare: 0.1539,
+      cbsShare: 0.2112,
+      cppShare: 0.2937,
+      ibsShare: 0.0579,
+      sourceNorm: 'Res. CGSN nº 199/2026 (Art. 3º — Anexo V, 2030)',
+    },
+    '2031': {
+      anexo: 'anexo5',
+      period: '2031',
+      thresholdEffectiveRate: 0.2128,
+      issCap: 0.035,
+      irpjShare: 0.2753,
+      csllShare: 0.1496,
+      cbsShare: 0.2053,
+      cppShare: 0.2854,
+      ibsShare: 0.0844,
+      sourceNorm: 'Res. CGSN nº 199/2026 (Art. 3º — Anexo V, 2031)',
+    },
+    '2032': {
+      anexo: 'anexo5',
+      period: '2032',
+      thresholdEffectiveRate: 0.2128,
+      issCap: 0.03,
+      irpjShare: 0.2678,
+      csllShare: 0.1455,
+      cbsShare: 0.1997,
+      cppShare: 0.2776,
+      ibsShare: 0.1094,
+      sourceNorm: 'Res. CGSN nº 199/2026 (Art. 3º — Anexo V, 2032)',
+    },
   },
 };
 
-function buildTransitionYearTables(
-  base2027_2028: Record<SimplesAnexoReforma, SimplesBracketRow[]>,
-  legacySubnationalRatio: number,
-): Record<SimplesAnexoReforma, SimplesBracketRow[]> {
-  const buildAnnex = (anexo: SimplesAnexoReforma, rows: SimplesBracketRow[]): SimplesBracketRow[] =>
-    rows.map((row, idx) => {
-      // A partir de 2029, a 6ª faixa deixa o ajuste transitório de -0,10 p.p. de 2027–2028 e retorna a 19,00% / 33,00% / 30,50%.
-      if (idx === 5 || row.subnationalShare === 0) {
-        return { ...SIXTH_BRACKET_2029_PLUS[anexo] };
-      }
-      const nextSubnational = r4(row.subnationalShare * legacySubnationalRatio);
-      const shiftedToIbs = r4(row.subnationalShare - nextSubnational);
-      const nextIbs = r4(row.ibsShare + shiftedToIbs);
-      return {
-        ...row,
-        subnationalShare: nextSubnational,
-        ibsShare: nextIbs,
-        consumptionShare: r4(row.federalConsumptionShare + nextSubnational + nextIbs),
-      };
-    });
+export interface FifthBracketDistributionResult {
+  applied: boolean;
+  effectiveRate: number;
+  issCap: number | null;
+  issRate: number;
+  cbsRate: number;
+  ibsRate: number;
+  nonConsumptionRate: number;
+  irpjRate: number | null;
+  csllRate: number | null;
+  cppRate: number | null;
+  consumptionRate: number;
+  consumptionShare: number;
+  federalOnlyRate: number;
+  federalConsumptionShare: number;
+  sourceNorm: string | null;
+}
 
+/**
+ * Calcula a distribuição efetiva da 5ª faixa aplicando exatamente a fórmula legal
+ * de redistribuição proporcional quando a alíquota efetiva ultrapassa o teto de ISS
+ * (LC nº 227/2026 Anexo XX p/ Anexo III; Res. CGSN nº 199/2026 Art. 3º p/ Anexo V).
+ */
+export function calculateDasFifthBracketDistribution(
+  effectiveRate: number,
+  anexo: SimplesAnexoReforma,
+  period: SimplesTablePeriod,
+): FifthBracketDistributionResult {
+  const row5 = SIMPLES_BRACKETS_BY_PERIOD[period].tables[anexo][4];
+  const ae = Math.max(0, effectiveRate);
+
+  if ((anexo === 'anexo3' || anexo === 'anexo5') && period !== '2026' && period !== '2033') {
+    const rule = SIMPLES_FIFTH_BRACKET_ISS_REDISTRIBUTION[anexo][period];
+    if (ae > rule.thresholdEffectiveRate && ae > rule.issCap) {
+      const excess = ae - rule.issCap;
+      const irpjRate = excess * rule.irpjShare;
+      const csllRate = excess * rule.csllShare;
+      const cbsRate = excess * rule.cbsShare;
+      const cppRate = excess * rule.cppShare;
+      const ibsRate = excess * rule.ibsShare;
+      const issRate = rule.issCap;
+      const nonConsumptionRate = irpjRate + csllRate + cppRate;
+      const consumptionRate = cbsRate + ibsRate + issRate;
+      const federalOnlyRate = excess;
+      const federalConsumptionRate = cbsRate + ibsRate;
+      const totalDistributed = nonConsumptionRate + consumptionRate;
+      return {
+        applied: true,
+        effectiveRate: ae,
+        issCap: rule.issCap,
+        issRate,
+        cbsRate,
+        ibsRate,
+        nonConsumptionRate,
+        irpjRate,
+        csllRate,
+        cppRate,
+        consumptionRate,
+        consumptionShare: totalDistributed > 0 ? consumptionRate / totalDistributed : row5.consumptionShare,
+        federalOnlyRate,
+        federalConsumptionShare: federalOnlyRate > 0 ? federalConsumptionRate / federalOnlyRate : 0,
+        sourceNorm: rule.sourceNorm,
+      };
+    }
+  }
+
+  const issRate = ae * row5.subnationalShare;
+  const cbsRate = ae * row5.federalConsumptionShare;
+  const ibsRate = ae * row5.ibsShare;
+  const nonConsumptionRate = ae * row5.nonConsumptionShare;
+  const consumptionRate = cbsRate + ibsRate + issRate;
+  const federalOnlyRate = ae * Math.max(0, 1 - row5.subnationalShare);
+  const federalConsumptionRate = cbsRate + ibsRate;
   return {
-    anexo1: buildAnnex('anexo1', base2027_2028.anexo1),
-    anexo3: buildAnnex('anexo3', base2027_2028.anexo3),
-    anexo5: buildAnnex('anexo5', base2027_2028.anexo5),
+    applied: false,
+    effectiveRate: ae,
+    issCap: null,
+    issRate,
+    cbsRate,
+    ibsRate,
+    nonConsumptionRate,
+    irpjRate: null,
+    csllRate: null,
+    cppRate: null,
+    consumptionRate,
+    consumptionShare: row5.consumptionShare,
+    federalOnlyRate,
+    federalConsumptionShare: federalOnlyRate > 0 ? federalConsumptionRate / federalOnlyRate : 0,
+    sourceNorm: null,
   };
 }
 
@@ -1093,42 +1300,150 @@ const SIMPLES_BRACKETS_2027_2028: Record<SimplesAnexoReforma, SimplesBracketRow[
   ],
 };
 
-const SIMPLES_BRACKETS_2029_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.9);
-const SIMPLES_BRACKETS_2030_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.8);
-const SIMPLES_BRACKETS_2031_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.7);
-const SIMPLES_BRACKETS_2032_PROJECTED = buildTransitionYearTables(SIMPLES_BRACKETS_2027_2028, 0.6);
-
-/**
- * Projeção indicativa para 2033 (sistema pleno — Art. 128 ADCT):
- * ICMS e ISS são definitivamente extintos e suas parcelas na repartição interna do DAS passam integralmente ao IBS.
- * Anexo V 1ª faixa alinhada à referência CBS 17,15% + IBS 14,00% = 31,15% (IRPJ 25% + CSLL 15% + CPP 28,85% = 68,85%; soma = 100,00%).
- * Em 2027–2028 (Res. CGSN nº 199/2026), a mesma faixa vigora com CBS 16,96% + IBS 0,19% + ISS 14,00% = 31,15%.
- * ATENÇÃO: faixas 2 a 6 de 2033, alíquotas definitivas do IBS e sublimite definitivo ainda dependem de
- * conferência literal integral no PDF/HTML do DOU e de regulamentação futura do Senado/CGSN.
- */
-const SIMPLES_BRACKETS_2033_PROJECTED: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
+/** Tabela oficial explícita — Ano-calendário 2029 (LC 214/2025 Anexo XVIII, LC 227/2026 Anexo XX e Res. CGSN 199/2026 Art. 3º). */
+const SIMPLES_BRACKETS_2029: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
   anexo1: [
-    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.3417, federalConsumptionShare: 0.1533, ibsShare: 0.3417, nonConsumptionShare: 0.505 },
-    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.3417, federalConsumptionShare: 0.1533, ibsShare: 0.3417, nonConsumptionShare: 0.505 },
-    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367, nonConsumptionShare: 0.51 },
-    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367, nonConsumptionShare: 0.51 },
-    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.3367, federalConsumptionShare: 0.1533, ibsShare: 0.3367, nonConsumptionShare: 0.51 },
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.306, federalConsumptionShare: 0.155, ibsShare: 0.034, nonConsumptionShare: 0.505 },
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.306, federalConsumptionShare: 0.155, ibsShare: 0.034, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.3015, federalConsumptionShare: 0.155, ibsShare: 0.0335, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.3015, federalConsumptionShare: 0.155, ibsShare: 0.0335, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.3015, federalConsumptionShare: 0.155, ibsShare: 0.0335, nonConsumptionShare: 0.51 },
     { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0, nonConsumptionShare: 0.656 },
   ],
   anexo3: [
-    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.3367, federalConsumptionShare: 0.1543, ibsShare: 0.3367, nonConsumptionShare: 0.509 },
-    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.3219, federalConsumptionShare: 0.1691, ibsShare: 0.3219, nonConsumptionShare: 0.509 },
-    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.3269, federalConsumptionShare: 0.1641, ibsShare: 0.3269, nonConsumptionShare: 0.509 },
-    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.3269, federalConsumptionShare: 0.1641, ibsShare: 0.3269, nonConsumptionShare: 0.509 },
-    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.3367, federalConsumptionShare: 0.1543, ibsShare: 0.3367, nonConsumptionShare: 0.509 },
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.3015, federalConsumptionShare: 0.156, ibsShare: 0.0335, nonConsumptionShare: 0.509 },
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.288, federalConsumptionShare: 0.171, ibsShare: 0.032, nonConsumptionShare: 0.509 },
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.2925, federalConsumptionShare: 0.166, ibsShare: 0.0325, nonConsumptionShare: 0.509 },
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.2925, federalConsumptionShare: 0.166, ibsShare: 0.0325, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.3015, federalConsumptionShare: 0.156, ibsShare: 0.0335, nonConsumptionShare: 0.509 },
     { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 },
   ],
   anexo5: [
-    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.14, federalConsumptionShare: 0.1715, ibsShare: 0.14, nonConsumptionShare: 0.6885 }, // IRPJ 25 + CSLL 15 + CBS 17,15 + CPP 28,85 + IBS 14,00 (2033)
-    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.1719, federalConsumptionShare: 0.1696, ibsShare: 0.1719, nonConsumptionShare: 0.6585 },
-    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.192, federalConsumptionShare: 0.1795, ibsShare: 0.192, nonConsumptionShare: 0.6285 },
-    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.2121, federalConsumptionShare: 0.1894, ibsShare: 0.2121, nonConsumptionShare: 0.5985 },
-    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.2369, federalConsumptionShare: 0.1696, ibsShare: 0.2369, nonConsumptionShare: 0.5935 },
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.126, federalConsumptionShare: 0.1715, ibsShare: 0.014, nonConsumptionShare: 0.6885 },
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.153, federalConsumptionShare: 0.1715, ibsShare: 0.017, nonConsumptionShare: 0.6585 },
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.171, federalConsumptionShare: 0.1815, ibsShare: 0.019, nonConsumptionShare: 0.6285 },
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.189, federalConsumptionShare: 0.1915, ibsShare: 0.021, nonConsumptionShare: 0.5985 },
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.2115, federalConsumptionShare: 0.1715, ibsShare: 0.0235, nonConsumptionShare: 0.5935 },
+    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0, nonConsumptionShare: 0.8 },
+  ],
+};
+
+/** Tabela oficial explícita — Ano-calendário 2030 (LC 214/2025 Anexo XVIII, LC 227/2026 Anexo XX e Res. CGSN 199/2026 Art. 3º). */
+const SIMPLES_BRACKETS_2030: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
+  anexo1: [
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.272, federalConsumptionShare: 0.155, ibsShare: 0.068, nonConsumptionShare: 0.505 },
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.272, federalConsumptionShare: 0.155, ibsShare: 0.068, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.268, federalConsumptionShare: 0.155, ibsShare: 0.067, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.268, federalConsumptionShare: 0.155, ibsShare: 0.067, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.268, federalConsumptionShare: 0.155, ibsShare: 0.067, nonConsumptionShare: 0.51 },
+    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0, nonConsumptionShare: 0.656 },
+  ],
+  anexo3: [
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.268, federalConsumptionShare: 0.156, ibsShare: 0.067, nonConsumptionShare: 0.509 },
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.256, federalConsumptionShare: 0.171, ibsShare: 0.064, nonConsumptionShare: 0.509 },
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.26, federalConsumptionShare: 0.166, ibsShare: 0.065, nonConsumptionShare: 0.509 },
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.26, federalConsumptionShare: 0.166, ibsShare: 0.065, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.268, federalConsumptionShare: 0.156, ibsShare: 0.067, nonConsumptionShare: 0.509 },
+    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 },
+  ],
+  anexo5: [
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.112, federalConsumptionShare: 0.1715, ibsShare: 0.028, nonConsumptionShare: 0.6885 },
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.136, federalConsumptionShare: 0.1715, ibsShare: 0.034, nonConsumptionShare: 0.6585 },
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.152, federalConsumptionShare: 0.1815, ibsShare: 0.038, nonConsumptionShare: 0.6285 },
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.168, federalConsumptionShare: 0.1915, ibsShare: 0.042, nonConsumptionShare: 0.5985 },
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.188, federalConsumptionShare: 0.1715, ibsShare: 0.047, nonConsumptionShare: 0.5935 },
+    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0, nonConsumptionShare: 0.8 },
+  ],
+};
+
+/** Tabela oficial explícita — Ano-calendário 2031 (LC 214/2025 Anexo XVIII, LC 227/2026 Anexo XX e Res. CGSN 199/2026 Art. 3º). */
+const SIMPLES_BRACKETS_2031: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
+  anexo1: [
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.238, federalConsumptionShare: 0.155, ibsShare: 0.102, nonConsumptionShare: 0.505 },
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.238, federalConsumptionShare: 0.155, ibsShare: 0.102, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.2345, federalConsumptionShare: 0.155, ibsShare: 0.1005, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.2345, federalConsumptionShare: 0.155, ibsShare: 0.1005, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.2345, federalConsumptionShare: 0.155, ibsShare: 0.1005, nonConsumptionShare: 0.51 },
+    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0, nonConsumptionShare: 0.656 },
+  ],
+  anexo3: [
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.2345, federalConsumptionShare: 0.156, ibsShare: 0.1005, nonConsumptionShare: 0.509 },
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.224, federalConsumptionShare: 0.171, ibsShare: 0.096, nonConsumptionShare: 0.509 },
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.2275, federalConsumptionShare: 0.166, ibsShare: 0.0975, nonConsumptionShare: 0.509 },
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.2275, federalConsumptionShare: 0.166, ibsShare: 0.0975, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.2345, federalConsumptionShare: 0.156, ibsShare: 0.1005, nonConsumptionShare: 0.509 },
+    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 },
+  ],
+  anexo5: [
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.098, federalConsumptionShare: 0.1715, ibsShare: 0.042, nonConsumptionShare: 0.6885 },
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.119, federalConsumptionShare: 0.1715, ibsShare: 0.051, nonConsumptionShare: 0.6585 },
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.133, federalConsumptionShare: 0.1815, ibsShare: 0.057, nonConsumptionShare: 0.6285 },
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.147, federalConsumptionShare: 0.1915, ibsShare: 0.063, nonConsumptionShare: 0.5985 },
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.1645, federalConsumptionShare: 0.1715, ibsShare: 0.0705, nonConsumptionShare: 0.5935 },
+    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0, nonConsumptionShare: 0.8 },
+  ],
+};
+
+/** Tabela oficial explícita — Ano-calendário 2032 (LC 214/2025 Anexo XVIII, LC 227/2026 Anexo XX e Res. CGSN 199/2026 Art. 3º). */
+const SIMPLES_BRACKETS_2032: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
+  anexo1: [
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0.204, federalConsumptionShare: 0.155, ibsShare: 0.136, nonConsumptionShare: 0.505 },
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0.204, federalConsumptionShare: 0.155, ibsShare: 0.136, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0.201, federalConsumptionShare: 0.155, ibsShare: 0.134, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0.201, federalConsumptionShare: 0.155, ibsShare: 0.134, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0.201, federalConsumptionShare: 0.155, ibsShare: 0.134, nonConsumptionShare: 0.51 },
+    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0, nonConsumptionShare: 0.656 },
+  ],
+  anexo3: [
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0.201, federalConsumptionShare: 0.156, ibsShare: 0.134, nonConsumptionShare: 0.509 },
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0.192, federalConsumptionShare: 0.171, ibsShare: 0.128, nonConsumptionShare: 0.509 },
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0.195, federalConsumptionShare: 0.166, ibsShare: 0.13, nonConsumptionShare: 0.509 },
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0.195, federalConsumptionShare: 0.166, ibsShare: 0.13, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0.201, federalConsumptionShare: 0.156, ibsShare: 0.134, nonConsumptionShare: 0.509 },
+    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 },
+  ],
+  anexo5: [
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0.084, federalConsumptionShare: 0.1715, ibsShare: 0.056, nonConsumptionShare: 0.6885 },
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0.102, federalConsumptionShare: 0.1715, ibsShare: 0.068, nonConsumptionShare: 0.6585 },
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0.114, federalConsumptionShare: 0.1815, ibsShare: 0.076, nonConsumptionShare: 0.6285 },
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0.126, federalConsumptionShare: 0.1915, ibsShare: 0.084, nonConsumptionShare: 0.5985 },
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0.141, federalConsumptionShare: 0.1715, ibsShare: 0.094, nonConsumptionShare: 0.5935 },
+    { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0, nonConsumptionShare: 0.8 },
+  ],
+};
+
+/**
+ * Tabela oficial explícita — A partir do ano-calendário 2033 (sistema pleno — Art. 128 ADCT):
+ * - Anexo I: LC nº 214/2025, Anexo XVIII (Planalto — lcp214.htm)
+ * - Anexo III: LC nº 214/2025, Anexo XX (Planalto — lcp214.htm)
+ * - Anexo V: Res. CGSN nº 199/2026, Art. 3º (DOU Extra 22/12/2026)
+ * ICMS e ISS são extintos (`subnationalShare: 0`) e substituídos integralmente pelo IBS (`ibsShare`).
+ * ATENÇÃO: alíquotas de referência definitivas do IBS no regime regular e eventuais revisões futuras
+ * dos anexos ainda dependem de atos futuros do Senado Federal, entes subnacionais e CGSN.
+ */
+const SIMPLES_BRACKETS_2033: Record<SimplesAnexoReforma, SimplesBracketRow[]> = {
+  anexo1: [
+    { limit: 180_000, rate: 0.04, deduction: 0, consumptionShare: 0.495, subnationalShare: 0, federalConsumptionShare: 0.155, ibsShare: 0.34, nonConsumptionShare: 0.505 },
+    { limit: 360_000, rate: 0.073, deduction: 5_940, consumptionShare: 0.495, subnationalShare: 0, federalConsumptionShare: 0.155, ibsShare: 0.34, nonConsumptionShare: 0.505 },
+    { limit: 720_000, rate: 0.095, deduction: 13_860, consumptionShare: 0.49, subnationalShare: 0, federalConsumptionShare: 0.155, ibsShare: 0.335, nonConsumptionShare: 0.51 },
+    { limit: 1_800_000, rate: 0.107, deduction: 22_500, consumptionShare: 0.49, subnationalShare: 0, federalConsumptionShare: 0.155, ibsShare: 0.335, nonConsumptionShare: 0.51 },
+    { limit: 3_600_000, rate: 0.143, deduction: 87_300, consumptionShare: 0.49, subnationalShare: 0, federalConsumptionShare: 0.155, ibsShare: 0.335, nonConsumptionShare: 0.51 },
+    { limit: 4_800_000, rate: 0.19, deduction: 378_000, consumptionShare: 0.344, subnationalShare: 0, federalConsumptionShare: 0.344, ibsShare: 0, nonConsumptionShare: 0.656 },
+  ],
+  anexo3: [
+    { limit: 180_000, rate: 0.06, deduction: 0, consumptionShare: 0.491, subnationalShare: 0, federalConsumptionShare: 0.156, ibsShare: 0.335, nonConsumptionShare: 0.509 },
+    { limit: 360_000, rate: 0.112, deduction: 9_360, consumptionShare: 0.491, subnationalShare: 0, federalConsumptionShare: 0.171, ibsShare: 0.32, nonConsumptionShare: 0.509 },
+    { limit: 720_000, rate: 0.135, deduction: 17_640, consumptionShare: 0.491, subnationalShare: 0, federalConsumptionShare: 0.166, ibsShare: 0.325, nonConsumptionShare: 0.509 },
+    { limit: 1_800_000, rate: 0.16, deduction: 35_640, consumptionShare: 0.491, subnationalShare: 0, federalConsumptionShare: 0.166, ibsShare: 0.325, nonConsumptionShare: 0.509 },
+    { limit: 3_600_000, rate: 0.21, deduction: 125_640, consumptionShare: 0.491, subnationalShare: 0, federalConsumptionShare: 0.156, ibsShare: 0.335, nonConsumptionShare: 0.509 },
+    { limit: 4_800_000, rate: 0.33, deduction: 648_000, consumptionShare: 0.195, subnationalShare: 0, federalConsumptionShare: 0.195, ibsShare: 0, nonConsumptionShare: 0.805 },
+  ],
+  anexo5: [
+    { limit: 180_000, rate: 0.155, deduction: 0, consumptionShare: 0.3115, subnationalShare: 0, federalConsumptionShare: 0.1715, ibsShare: 0.14, nonConsumptionShare: 0.6885 },
+    { limit: 360_000, rate: 0.18, deduction: 4_500, consumptionShare: 0.3415, subnationalShare: 0, federalConsumptionShare: 0.1715, ibsShare: 0.17, nonConsumptionShare: 0.6585 },
+    { limit: 720_000, rate: 0.195, deduction: 9_900, consumptionShare: 0.3715, subnationalShare: 0, federalConsumptionShare: 0.1815, ibsShare: 0.19, nonConsumptionShare: 0.6285 },
+    { limit: 1_800_000, rate: 0.205, deduction: 17_100, consumptionShare: 0.4015, subnationalShare: 0, federalConsumptionShare: 0.1915, ibsShare: 0.21, nonConsumptionShare: 0.5985 },
+    { limit: 3_600_000, rate: 0.23, deduction: 62_100, consumptionShare: 0.4065, subnationalShare: 0, federalConsumptionShare: 0.1715, ibsShare: 0.235, nonConsumptionShare: 0.5935 },
     { limit: 4_800_000, rate: 0.305, deduction: 540_000, consumptionShare: 0.2, subnationalShare: 0, federalConsumptionShare: 0.2, ibsShare: 0, nonConsumptionShare: 0.8 },
   ],
 };
@@ -1165,38 +1480,38 @@ export const SIMPLES_BRACKETS_BY_PERIOD: Record<
   },
   '2029': {
     status: 'pending-regulation-transition',
-    effectiveRange: '01/01/2029 a 31/12/2029 (transição projetada — depende de regulamentação CGSN)',
+    effectiveRange: '01/01/2029 a 31/12/2029 (tabela legal expressa — sujeita a futuras atualizações)',
     legalNote:
-      'Transição 2029 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 90% da parcela subnacional em ICMS/ISS + 10% migrados para IBS; teto do ISS nos Anexos III e V cai para 4,5%. Anexos definitivos de 2029 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
-    tables: SIMPLES_BRACKETS_2029_PROJECTED,
+      'Transição 2029 (LC nº 214/2025 Anexo XVIII, LC nº 227/2026 Anexo XX e Res. CGSN nº 199/2026 Art. 3º): tabelas literais com CBS cheia, 6ª faixa em 19,00% / 33,00% / 30,50%, teto de ISS de 4,5% e redistribuição proporcional na 5ª faixa. Mantido como INDETERMINADO para recomendação definitiva por anteceder vigência e aguardar alíquotas finais do IBS.',
+    tables: SIMPLES_BRACKETS_2029,
   },
   '2030': {
     status: 'pending-regulation-transition',
-    effectiveRange: '01/01/2030 a 31/12/2030 (transição projetada — depende de regulamentação CGSN)',
+    effectiveRange: '01/01/2030 a 31/12/2030 (tabela legal expressa — sujeita a futuras atualizações)',
     legalNote:
-      'Transição 2030 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 80% da parcela subnacional em ICMS/ISS + 20% migrados para IBS; teto do ISS nos Anexos III e V cai para 4,0%. Anexos definitivos de 2030 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
-    tables: SIMPLES_BRACKETS_2030_PROJECTED,
+      'Transição 2030 (LC nº 214/2025 Anexo XVIII, LC nº 227/2026 Anexo XX e Res. CGSN nº 199/2026 Art. 3º): tabelas literais com CBS cheia, 6ª faixa em 19,00% / 33,00% / 30,50%, teto de ISS de 4,0% e redistribuição proporcional na 5ª faixa (no Anexo III, soma literal dos coeficientes legais = 99,99% por arredondamento de centésimo). Mantido como INDETERMINADO.',
+    tables: SIMPLES_BRACKETS_2030,
   },
   '2031': {
     status: 'pending-regulation-transition',
-    effectiveRange: '01/01/2031 a 31/12/2031 (transição projetada — depende de regulamentação CGSN)',
+    effectiveRange: '01/01/2031 a 31/12/2031 (tabela legal expressa — sujeita a futuras atualizações)',
     legalNote:
-      'Transição 2031 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 70% da parcela subnacional em ICMS/ISS + 30% migrados para IBS; teto do ISS nos Anexos III e V cai para 3,5%. Anexos definitivos de 2031 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
-    tables: SIMPLES_BRACKETS_2031_PROJECTED,
+      'Transição 2031 (LC nº 214/2025 Anexo XVIII, LC nº 227/2026 Anexo XX e Res. CGSN nº 199/2026 Art. 3º): tabelas literais com CBS cheia, 6ª faixa em 19,00% / 33,00% / 30,50%, teto de ISS de 3,5% e redistribuição proporcional na 5ª faixa. Mantido como INDETERMINADO.',
+    tables: SIMPLES_BRACKETS_2031,
   },
   '2032': {
     status: 'pending-regulation-transition',
-    effectiveRange: '01/01/2032 a 31/12/2032 (transição projetada — depende de regulamentação CGSN)',
+    effectiveRange: '01/01/2032 a 31/12/2032 (tabela legal expressa — sujeita a futuras atualizações)',
     legalNote:
-      'Transição 2032 (EC nº 132/2023 e cronograma ISS Res. CGSN nº 199/2026): 60% da parcela subnacional em ICMS/ISS + 40% migrados para IBS; teto do ISS nos Anexos III e V cai para 3,0%. Anexos definitivos de 2032 dependem de resolução futura do CGSN — resultado marcado como INDETERMINADO.',
-    tables: SIMPLES_BRACKETS_2032_PROJECTED,
+      'Transição 2032 (LC nº 214/2025 Anexo XVIII, LC nº 227/2026 Anexo XX e Res. CGSN nº 199/2026 Art. 3º): tabelas literais com CBS cheia, 6ª faixa em 19,00% / 33,00% / 30,50%, teto de ISS de 3,0% e redistribuição proporcional na 5ª faixa. Mantido como INDETERMINADO.',
+    tables: SIMPLES_BRACKETS_2032,
   },
   '2033': {
     status: 'pending-regulation-2033',
-    effectiveRange: 'A partir de 01/01/2033 (projeção — depende de regulamentação futura)',
+    effectiveRange: 'A partir de 01/01/2033 (tabela legal expressa — alíquotas finais do IBS pendentes)',
     legalNote:
-      'Projeção indicativa 2033 (Art. 128 ADCT): ICMS e ISS extintos e substituídos integralmente pelo IBS na partilha do DAS (teto ISS 0%). Alíquotas definitivas do IBS, sublimite definitivo e anexos finais do CGSN para 2033 ainda dependem de regulamentação futura — por isso o simulador NÃO emite recomendação definitiva para 2033.',
-    tables: SIMPLES_BRACKETS_2033_PROJECTED,
+      'Sistema pleno 2033 (Art. 128 ADCT, LC nº 214/2025 Anexos XVIII e XX, Res. CGSN nº 199/2026 Art. 3º): ICMS e ISS extintos (`0%`) e substituídos integralmente pelo IBS nas tabelas literais. Mantido como INDETERMINADO porque as alíquotas definitivas do IBS no regime regular e eventuais revisões futuras dependem de atos posteriores.',
+    tables: SIMPLES_BRACKETS_2033,
   },
 };
 
@@ -1364,9 +1679,11 @@ function getFifthBracketSubnationalCeilingRate(
 ): number {
   const row5 = SIMPLES_BRACKETS_BY_PERIOD[period].tables[anexo][4];
   const eff5 = (3_600_000 * row5.rate - row5.deduction) / 3_600_000;
-  const rawSubnational = eff5 * row5.subnationalShare;
-  // Nos anexos de serviços (III e V), aplica teto progressivo oficial do ISS (Res. CGSN nº 199/2026):
-  // 2026–2028: 5,0% | 2029: 4,5% | 2030: 4,0% | 2031: 3,5% | 2032: 3,0% | 2033: 0% (extinto)
+  // Em 2033, ICMS e ISS estão extintos (`subnationalShare = 0`) e o teto da 5ª faixa passa a ser o IBS.
+  const ceilingShare = period === '2033' ? row5.ibsShare : row5.subnationalShare;
+  const rawSubnational = eff5 * ceilingShare;
+  // Nos anexos de serviços (III e V), aplica teto progressivo oficial do ISS (LC nº 227/2026 e Res. CGSN nº 199/2026):
+  // 2026–2028: 5,0% | 2029: 4,5% | 2030: 4,0% | 2031: 3,5% | 2032: 3,0% | 2033: IBS integral (sem teto ISS).
   if ((anexo === 'anexo3' || anexo === 'anexo5') && period !== '2033') {
     const issCap = SIMPLES_ISS_CAP_BY_PERIOD[period];
     return Math.min(issCap, rawSubnational);
@@ -1374,7 +1691,7 @@ function getFifthBracketSubnationalCeilingRate(
   return rawSubnational;
 }
 
-function calcDasEffective(
+export function calcDasEffective(
   rbt12: number,
   anexo: SimplesAnexoReforma,
   period: SimplesTablePeriod = '2026',
@@ -1407,7 +1724,7 @@ function calcDasEffective(
 
   // Caso A (Art. 24 da Resolução CGSN nº 140/2018):
   // RBT12 > R$ 3,6M (6ª faixa federal), mas a empresa NÃO está impedida de recolher ICMS/ISS no DAS neste PA:
-  // os tributos federais seguem a 6ª faixa e ICMS/ISS permanece no DAS pelo teto da 5ª faixa.
+  // os tributos federais seguem a 6ª faixa e ICMS/ISS (ou IBS em 2033) permanece no DAS pelo teto da 5ª faixa.
   if (!externalSubnationalAppliesNow && rbt12 > SIMPLES_LEGAL_THRESHOLDS.sublimit) {
     const internalSubnationalRate = getFifthBracketSubnationalCeilingRate(anexo, period);
     const totalRate = baseEff + internalSubnationalRate;
@@ -1419,6 +1736,38 @@ function calcDasEffective(
       federalConsumptionShare: bracket.consumptionShare,
       breakdownLabel: `6ª faixa federal (${fedTaxName} ${(bracket.federalConsumptionShare * 100).toFixed(2).replace('.', ',')}%) + ${subTaxName} no DAS pelo teto da 5ª faixa (${(internalSubnationalRate * 100).toFixed(2).replace('.', ',')}% — Art. 24 Res. CGSN 140/2018).`,
     };
+  }
+
+  // Caso A2 (5ª faixa dos Anexos III e V em 2027–2032 acima do teto legal do ISS):
+  // aplica a fórmula expressa de redistribuição proporcional (LC nº 227/2026 Anexo XX / Res. CGSN nº 199/2026 Art. 3º).
+  if (
+    resolvedIndex === 4 &&
+    (anexo === 'anexo3' || anexo === 'anexo5') &&
+    period !== '2026' &&
+    period !== '2033'
+  ) {
+    const fifthDist = calculateDasFifthBracketDistribution(baseEff, anexo, period);
+    if (fifthDist.applied && fifthDist.issCap !== null) {
+      const capStr = (fifthDist.issCap * 100).toFixed(1).replace('.', ',');
+      const cbsPct = (fifthDist.cbsRate * 100).toFixed(2).replace('.', ',');
+      const ibsPct = (fifthDist.ibsRate * 100).toFixed(2).replace('.', ',');
+      if (externalSubnationalAppliesNow) {
+        return {
+          rate: fifthDist.federalOnlyRate,
+          consumptionShare: fifthDist.federalConsumptionShare,
+          federalOnlyRate: fifthDist.federalOnlyRate,
+          federalConsumptionShare: fifthDist.federalConsumptionShare,
+          breakdownLabel: `5ª faixa (${period}) com redistribuição legal (teto ISS ${capStr}% excluído por impedimento de sublimite): CBS ${cbsPct}% + IBS ${ibsPct}% no DAS (${fifthDist.sourceNorm}).`,
+        };
+      }
+      return {
+        rate: baseEff,
+        consumptionShare: fifthDist.consumptionShare,
+        federalOnlyRate: fifthDist.federalOnlyRate,
+        federalConsumptionShare: fifthDist.federalConsumptionShare,
+        breakdownLabel: `5ª faixa (${period}) com redistribuição legal do excesso do ISS (fixo em ${capStr}%): CBS ${cbsPct}% + IBS ${ibsPct}% + ISS ${capStr}% (${fifthDist.sourceNorm}).`,
+      };
+    }
   }
 
   // Caso B (RBT12 ≤ R$ 3,6M — faixas 1 a 5 — MAS o impedimento de ICMS/ISS está ATIVO pela RBA ou RBAA):
@@ -2062,7 +2411,7 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
         regimeRegular:
           'Regime regular (Lucro Presumido/Real): PIS, COFINS e IPI vigentes até 28/02/2027; cobrança efetiva de CBS, IBS e IS inicia em 01/03/2027.',
         atoConjunto15Note:
-          'Ato Conjunto RFB/CGIBS nº 15/2026 (saldo estimado + definitivo): aplica-se exclusivamente ao regime regular de CBS/IBS — não altera o vencimento nem a apuração unificada do DAS no Simples Nacional.',
+          'Ato Conjunto RFB/CGIBS nº 15/2026 (Decreto nº 12.955/2026 e Res. CGIBS nº 6/2026): aplica-se exclusivamente ao regime regular de CBS/IBS — não altera o vencimento nem a apuração unificada do DAS no Simples Nacional. Publicado antes do acordo STF (ainda cita "janeiro a outubro de 2027"), aguarda ajuste formal previsto no item 5 do Comunicado de 24/12/2026.',
         normativeAmbiguityNote:
           'Há divergência operacional entre a vigência nominal de 01/01/2027 nas Resoluções CGSN nº 196/199 e o período estendido de conformidade sem cobrança até 28/02/2027 (Comunicado RFB/CGIBS). Por prudência normativa, jan–fev/2027 fica marcado como INDETERMINADO para recomendação definitiva.',
       }
@@ -2087,11 +2436,11 @@ export function calculateSimplesHibrido(input: SimplesHibridoInput): SimplesHibr
             }
           : {
               status: 'pendente-regulamentacao',
-              label: `Projeção pendente (${simplesPeriod})`,
+              label: `Tabela legal expressa (${simplesPeriod}) — pré-vigência`,
               detail:
                 simplesPeriod === '2033'
-                  ? 'Anexo V 1ª faixa usa referência 17,15% CBS / 14,00% IBS; faixas 2–6 e anexos finais de 2033 dependem de regulamentação futura e conferência integral do DOU.'
-                  : '6ª faixa restaurada (19,00% / 33,00% / 30,50%) e teto ISS progressivo (Res. CGSN 199/2026); faixas 2–5 ainda dependem de confirmação literal no DOU/resoluções futuras.',
+                  ? 'Percentuais conferidos literalmente (LC 214/2025 Anexos XVIII/XX e Res. CGSN 199/2026 Art. 3º; ICMS/ISS extintos). Mantido pendente pelas alíquotas finais futuras do IBS.'
+                  : 'Percentuais conferidos literalmente (LC 214/2025 Anexo XVIII, LC 227/2026 Anexo XX e Res. CGSN 199/2026 Art. 3º), incluindo redistribuição legal da 5ª faixa. Sujeito a revisões antes da vigência.',
             },
     referenceRates: {
       status: simplesPeriod === '2033' ? 'projecao-estimada' : 'transitoria-oficial',

@@ -31,19 +31,19 @@ Hub gratuito e **100% client-side** de ferramentas financeiras, tributárias e d
 - **Segurança & CSP (`vercel.json`):** `Content-Security-Policy` estrito (`script-src 'self'`, `worker-src 'self'`, `connect-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'none'`).
 - **Telemetria Privada (`src/utils/analytics.ts`):** exatamente 5 eventos categóricos anônimos (`tool_open`, `calculation_complete`, `file_import_success`, `export_download`, `tool_error`) validados por *allowlist* estrita de enums em tempo de compilação e execução — sem texto livre, valores financeiros ou nomes de arquivos, documentados integralmente na [Política de Privacidade](/privacidade).
 - **SEO Unificado & Conteúdo por Intenção (`src/data/seoCatalog.json`, `src/data/seoGuides.json` + `scripts/postbuild-seo.mjs`):** fonte única para UI e HTML estático por rota (`canonical`, `og:image`, `WebApplication`, `Article`, `BreadcrumbList`, `FAQPage`, `404.html`), **16 guias práticos** (incluindo 4 guias de Juros Compostos & Renda Fixa) conferidos contra o motor de cálculo e `sitemap.xml` com **36 URLs**.
-- **Testes Automatizados:** **182 testes** em **15 arquivos** via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo precisão monetária, competências históricas (Jan–Abr vs Mai–Dez/2025 e 2026), validação estrita de datas, FGTS/Saque-Aniversário, reconciliação de faixas INSS, CLT vs PJ, Reforma Tributária (transição 2026–2033, soma 100% nas 144 faixas, 6ª faixa 2029–2032, jan–fev/2027, RBAA, status regulatório granular, sublimite R$ 3,6M, limite R$ 4,8M, B2C, créditos), segurança (allowlist analytics, fórmula CSV/XLSX), integração ponta a ponta (XML → `.xlsx` 6 abas) e sincronização editorial/SEO.
+- **Testes Automatizados:** **189 testes** em **16 arquivos** via Vitest + jsdom (executados também no GitHub Actions CI), cobrindo precisão monetária, competências históricas (Jan–Abr vs Mai–Dez/2025 e 2026), validação estrita de datas, FGTS/Saque-Aniversário, reconciliação de faixas INSS, CLT vs PJ, Reforma Tributária (tabelas literais `2029–2033` — `360/360` células conferidas contra LC 214/2025, LC 227/2026 e Res. CGSN 199/2026 — redistribuição legal da 5ª faixa, soma 100% nas 144 faixas, 6ª faixa 2029–2033, jan–fev/2027, RBAA, status regulatório granular, sublimite R$ 3,6M, limite R$ 4,8M, B2C, créditos), segurança (allowlist analytics, fórmula CSV/XLSX), integração ponta a ponta (XML → `.xlsx` 6 abas) e sincronização editorial/SEO.
 
 ## Fontes oficiais e limitações conhecidas
 
 - **Fontes primárias utilizadas:** CLT (Decreto-Lei nº 5.452/1943), Lei nº 8.036/1990 (FGTS e Art. 20-A Saque-Aniversário), Lei nº 12.506/2011 (Aviso Prévio), Lei nº 14.848/2024, MP nº 1.294/2025 / Lei nº 15.191/2025, Lei nº 15.270/2025 (IRRF 2026 e dividendos), Portarias Interministeriais MPS/MF nº 6/2025 e nº 13/2026, LC nº 123/2006 (Simples Nacional), EC nº 132/2023, LC nº 214/2025, LC nº 227/2026, Resoluções CGSN nº 196/2026 e nº 199/2026 (DOU Extra 22/12/2026), Ato Conjunto RFB/CGIBS nº 15/2026 (DOU Extra 15/12/2026), Cartilhas RFB e Comunicado Conjunto RFB/CGIBS de 23–24/12/2026 (ADIs 8.053/8.071 STF).
-- **Limitações declaradas:** simulações educativas que não substituem conferência contábil, jurídica ou de departamento pessoal. Alíquota plena do IBS em 2033 (16,0% editável) e faixas 2–6 das tabelas projetadas de 2029–2033 são estimativas sujeitas à conferência literal integral no DOU e à regulamentação definitiva; Imposto Seletivo (IS), MEI e regimes específicos não integram a projeção base da Reforma.
+- **Limitações declaradas:** simulações educativas que não substituem conferência contábil, jurídica ou de departamento pessoal. Alíquota plena do IBS em 2033 (16,0% editável) e eventuais revisões legislativas futuras para `2029–2033` mantêm esses períodos como `INDETERMINADO` para recomendação definitiva (mesmo com as 360 células vigentes já conferidas literalmente); em `2030` Anexo III (`5ª faixa > 14,92537%`), os coeficientes literais da LC nº 227/2026 somam `99,99%` por arredondamento legislativo; Imposto Seletivo (IS), MEI e regimes específicos não integram a projeção base da Reforma.
 
 ## Comandos locais
 
 ```bash
 npm install
 npm run dev      # servidor de desenvolvimento
-npm test         # executa os 182 testes Vitest (15 arquivos)
+npm test         # executa os 189 testes Vitest (16 arquivos)
 npm run build    # build + geração de HTMLs SEO, 404.html, JSON-LD, sitemap.xml e robots.txt
 ```
 

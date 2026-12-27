@@ -9,23 +9,28 @@
 > - `[!]` Problema identificado ou correção necessária.
 > - `[-]` Não aplicável (com justificativa).
 >
-> Última revisão integral: **26/12/2026** (branch `fix/auditoria-simples-ci-docs-2026`).
+> Última revisão integral: **27/12/2026** (branch `fix/auditoria-tabelas-2029-2033`).
 
 ---
 
 ## 1. Verificação dedicada — Reforma Tributária e Simples Nacional
 
-- [x] `SimplesTablePeriod` cobre individualmente `2026` a `2033` com `switch` exaustivo + `assertNever` (sem redirecionar `2029–2032` para `2033`). *Verificação (26/12/2026):* `reformaTributaria.ts` + `reformaTributaria.test.ts`.
-- [x] Soma exata de **100%** nas repartições tributárias das **144 faixas** (`8 anos × 3 anexos × 6 faixas`). *Verificação (26/12/2026):* teste automatizado em `reformaTributaria.test.ts`.
-- [x] **2027–2028 (LC nº 227/2026, Res. CGSN nº 196 e nº 199/2026):** Anexo V 1ª faixa = CBS `16,96%`, IBS `0,19%`, ISS `14,00%`, IRPJ `25,00%`, CSLL `15,00%`, CPP `28,85%`; 6ª faixa ajustada em −0,10 p.p. (`18,90% / 32,90% / 30,40%`). *Verificação (26/12/2026):* consulta web + `reformaTributaria.test.ts`.
-- [x] **2029–2032 (Res. CGSN nº 199/2026):** 6ª faixa restaurada para `19,00% / 33,00% / 30,50%` (sem clonar −0,10 p.p. de `2027–2028`) e teto progressivo de ISS `4,5% → 4,0% → 3,5% → 3,0%`. *Verificação (26/12/2026):* `SIXTH_BRACKET_2029_PLUS` + `reformaTributaria.test.ts`.
-- [x] **2033 (Art. 128 ADCT / Res. CGSN nº 199/2026):** Anexo V 1ª faixa atualizada para CBS `17,15%` + IBS `14,00%` (`= 31,15%`, `+ 68,85% = 100,00%`), marcada como `pending-regulation-2033` / `INDETERMINADO` (`isConclusive = false`). *Verificação (26/12/2026):* `reformaTributaria.test.ts` + `calculosAuditEdgeCases.test.ts`.
-- [ ] **Conferência literal integral no DOU/PDF oficial das faixas 2–6 de `2029–2033`:** os trechos retornados em busca web confirmaram os parâmetros principais, mas não expuseram literalmente todas as células de todas as faixas 2–6 × 3 anexos × 5 anos (`2029–2033`). *Status:* mantido transparente em código/UI e bloqueado como `INDETERMINADO`.
-- [x] **Jan–fev/2027 (Comunicado Conjunto RFB/CGIBS de 23–24/12/2026 + Ato Conjunto nº 15/2026):** motor distingue explicitamente Simples puro, Simples Híbrido, Regime regular e inaplicabilidade do Ato Conjunto nº 15/2026 ao DAS; usa tabela legada `2026` e marca `jan–fev/2027` como `INDETERMINADO` (`isConclusive = false`) pela ambiguidade normativa com as Res. CGSN nº 196/199 (`01/01/2027`). *Verificação (26/12/2026):* testes `dez/2026`, `jan/2027`, `fev/2027` e `mar/2027` em `reformaTributaria.test.ts`.
-- [x] **RBAA obrigatória:** empresa já ativa sem `rbaaManual` nem `rbaaConfirmedNoExcess` retorna `pendente-informacao` / `INDETERMINADO` (`isConclusive = false`); matriz completa testada (abaixo sublimite, acima sublimite, acima teto, omitida, confirmada, abertura e ativa). *Verificação (26/12/2026):* `reformaTributaria.test.ts` + `calculosAuditEdgeCases.test.ts`.
-- [x] **Status regulatório granular (`regulatoryBreakdown`):** 6 dimensões independentes (`partitionTable`, `referenceRates`, `thresholds`, `economicPremises`, `creditRules`, `operationalRules`) expostas no resultado e em `<details>` na UI. *Verificação (26/12/2026):* `reformaTributaria.ts`, `ReformaTributariaPage.tsx` e `reformaTributaria.test.ts`.
-- [x] `buildMarginSensitivity` mantém fração decimal pt-BR (`2,5%`), `deltaPp` real e microcopy de teto `100%`. *Verificação (26/12/2026):* `reformaTributaria.test.ts`.
-- [x] URLs oficiais diretas adicionadas em `SIMPLES_LEGAL_REFERENCES` (DOU Res. CGSN nº 199/2026, DOU Ato Conjunto nº 15/2026, gov.br Comunicado RFB/CGIBS). *Verificação (26/12/2026):* inspeção de `reformaTributaria.ts`.
+### 1.1 Validação Matemática (consistência aritmética e precisão)
+- [x] `SimplesTablePeriod` cobre individualmente `2026` a `2033` com `switch` exaustivo + `assertNever` (sem redirecionar `2029–2032` para `2033`). *Verificação (27/12/2026):* `reformaTributaria.ts` + `reformaTributaria.test.ts`.
+- [x] Fechamento aritmético exato de **100%** nas **144 faixas** (`8 anos × 3 anexos × 6 faixas`) e `subnationalShare === 0` nas 18 linhas de `2033`. *Verificação (27/12/2026):* `reformaTributaria.test.ts` + `reformaTabelas2029_2033.test.ts`.
+- [x] `buildTransitionYearTables()` removido e substituído por tabelas literais explícitas (`SIMPLES_BRACKETS_2029`..`2033`), sem proporcionalização nem clonagem. *Verificação (27/12/2026):* `reformaTributaria.ts`.
+- [x] Fórmulas de **redistribuição da 5ª faixa** testadas com valores reais e nos limites exatos (`Anexo III`: `RBT12 = 2.068.274` vs `2.068.275`, `3.600.000` dentro e fora do sublimite; `Anexo V`: `3.600.000` com `AE = 21,275%` e `AE = 22,00%`), além do teto IBS na 6ª faixa de `2033` (Caso A via `row5.ibsShare`). *Verificação (27/12/2026):* `reformaTabelas2029_2033.test.ts`.
+- [x] `buildMarginSensitivity` mantém fração decimal pt-BR (`2,5%`), `deltaPp` real e microcopy de teto `100%`.
+
+### 1.2 Validação Normativa (conferência célula a célula contra fontes primárias)
+- [x] **360/360 células** (`2029–2033` × Anexos I, III e V × 6 faixas × CBS/IBS/Subnacional/Não-consumo) conferidas literalmente em `27/12/2026` contra: **LC nº 214/2025 Anexo XVIII** (Planalto), **LC nº 227/2026 Anexo XX** (Senado) e **Res. CGSN nº 199/2026 Art. 3º** (DOU Extra 22/12/2026). **148 divergências reais** (`74 CBS` + `74 IBS`) e **15 semânticas** (`subnationalShare` em `2033`) corrigidas e cobertas por testes independentes (`reformaTabelas2029_2033.test.ts`).
+- [x] **2027–2028:** Anexo V 1ª faixa = CBS `16,96%`, IBS `0,19%`, ISS `14,00%`, IRPJ `25,00%`, CSLL `15,00%`, CPP `28,85%`; Anexo III faixas 3 e 4 corrigidas para `16,41%` (LC nº 227/2026); 6ª faixa ajustada em −0,10 p.p. (`18,90% / 32,90% / 30,40%`).
+- [x] **2029–2033 — 6ª faixa e Anexo V 1ª faixa 2033:** `19,00% / 33,00% / 30,50%` e `CBS 17,15% / IBS 14,00%` preservados e confirmados literalmente.
+- [x] **Arredondamento legislativo documentado:** em `2030` Anexo III (`5ª faixa > 14,92537%`), os coeficientes literais da LC nº 227/2026 somam **`99,99%`** (`5,46 + 4,78 + 21,31 + 59,29 + 9,15`).
+- [x] **Jan–fev/2027 (Comunicado Conjunto RFB/CGIBS de 24/12/2026 + Ato Conjunto nº 15/2026):** Simples puro dispensado de destaque até `28/02/2027`, Híbrido em teste sem cobrança (Ato nº 4/2026), Regime regular inicia CBS/IBS em `01/03/2027`, e Ato Conjunto nº 15/2026 (Decreto nº 12.955/2026 e Res. CGIBS nº 6/2026) não altera o DAS. Mantido como `INDETERMINADO` (`isConclusive = false`).
+- [x] **RBAA obrigatória e `regulatoryBreakdown` (6 dimensões):** preservados e testados.
+- [ ] **Ajuste normativo pós-acordo STF:** acompanhar republicação/ajuste do **Ato Conjunto RFB/CGIBS nº 15/2026** (que ainda cita *"janeiro a outubro de 2027"* — item 5 do Comunicado de 24/12/2026) e harmonização de `jan–fev/2027` com as Res. CGSN nº 196/199.
+- [ ] **Alíquotas finais do IBS (2029–2033):** acompanhar resoluções futuras do Senado, leis estaduais/municipais e novas resoluções do CGSN antes da vigência efetiva de cada ano.
 
 ---
 
@@ -49,7 +54,7 @@
 ## 3. Cobertura e qualidade dos testes
 
 - [x] Os 2 testes que falhavam no CI foram corrigidos (`auditEvolution2026.test.ts`: `readingMinutes: 4` em `quanto-rende-1000-e-10000-reais`; `calculosAuditEdgeCases.test.ts`: separação entre RBAA ausente e dados completos em `2033`).
-- [x] Suíte completa aprovada em `26/12/2026`: **182/182 testes** em **15/15 arquivos** (`vitest run --pool=threads --maxWorkers=1 --isolate=false`, 60,48s), `tsc -p tsconfig.app.json --noEmit` (0 erros), `tsc -p tsconfig.node.json --noEmit` (0 erros), `vite build` (16,34s), `postbuild-seo.mjs` (36 URLs) e `npm audit --omit=dev` (0 vulnerabilidades).
+- [x] Suíte completa aprovada em `27/12/2026`: **189/189 testes** em **16/16 arquivos** (incl. `360/360` células literais de `2029–2033` e redistribuição legal da 5ª faixa), verificação de tipos, `vite build`, `postbuild-seo.mjs` (36 URLs) e `npm audit` (0 vulnerabilidades).
 - [ ] Testes E2E automatizados no navegador (ex.: Playwright) cobrindo fluxos críticos em desktop e `360px`.
 
 ---
