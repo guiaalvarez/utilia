@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { GaPageViewTracker } from './components/common/GaPageViewTracker';
 import { Layout } from './components/common/Layout';
 import { AUDIENCE_HUB_LIST } from './data/audiences';
 import { SEO_GUIDES_INDEX } from './data/seoGuidesIndex';
@@ -348,6 +349,7 @@ export default function App() {
   return (
     <Layout hideFooter={isRouteLoading}>
       <ScrollToTop />
+      <GaPageViewTracker />
       <RouteErrorBoundary resetKey={location.pathname}>
         <Suspense
           key={location.pathname}

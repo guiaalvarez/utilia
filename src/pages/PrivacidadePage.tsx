@@ -57,16 +57,26 @@ export function PrivacidadePage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">2. Dados de navegação e eventos anônimos de uso (Analytics)</h2>
+          <h2 className="text-lg font-bold text-slate-900">2. Dados de navegação e métricas de uso (Analytics)</h2>
           <p>
             Para compreender quais páginas e ferramentas entregam mais valor e corrigir gargalos
-            técnicos, utilizamos o <strong>Vercel Web Analytics</strong> (sem cookies persistentes
-            de rastreamento individual). Além das métricas agregadas de acesso de página (URL
-            visitada, tipo de dispositivo e país aproximado), registramos exatamente <strong>5
-            eventos categóricos anônimos</strong> de uso das ferramentas, restritos por lista fixa
-            de valores permitidos (<em>allowlist</em>):
+            técnicos, utilizamos o <strong>Google Analytics 4 (GA4)</strong> e o{' '}
+            <strong>Vercel Web Analytics</strong>:
           </p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
+          <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
+            <li>
+              <strong>Google Analytics 4 (GA4):</strong> mede visualizações de página, origem de
+              tráfego, tipo de dispositivo/navegador e região aproximada, podendo utilizar cookies
+              estatísticos próprios do serviço (como <code>_ga</code>). Você pode bloquear ou
+              desativar essa medição nas configurações do navegador ou por meio do complemento
+              oficial de desativação do Google Analytics.
+            </li>
+            <li>
+              <strong>Vercel Web Analytics:</strong> coleta métricas agregadas de acesso (sem
+              cookies persistentes de rastreamento individual) e exatamente <strong>5 eventos
+              categóricos anônimos</strong> de uso das ferramentas, restritos por lista fixa de
+              valores permitidos (<em>allowlist</em>):
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-600">
             <li>
               <code>tool_open</code> — identifica qual ferramenta foi aberta (ID da ferramenta);
             </li>
@@ -89,13 +99,15 @@ export function PrivacidadePage() {
               <code>validation</code>, <code>limit</code>, <code>timeout</code>,{' '}
               <code>corrupt_file</code>).
             </li>
+              </ul>
+            </li>
           </ul>
           <p>
-            Esses eventos <strong>nunca incluem</strong> salários, valores financeiros, CPF/CNPJ,
-            nomes ou conteúdo de arquivos, descrições de extrato, chaves de NF-e ou textos livres
-            digitados pelo usuário. Os dados agregados são tratados pela infraestrutura da{' '}
-            <strong>Vercel Inc.</strong> conforme a política de retenção estatística do serviço, sem
-            vinculação a identidade pessoal.
+            Essas métricas e eventos <strong>nunca incluem</strong> salários, valores financeiros,
+            CPF/CNPJ, nomes ou conteúdo de arquivos, descrições de extrato, chaves de NF-e ou textos
+            livres digitados pelo usuário. Os dados agregados são processados pelas infraestruturas
+            da <strong>Google LLC</strong> (Google Analytics 4) e da <strong>Vercel Inc.</strong>,
+            conforme as políticas de retenção estatística de cada serviço.
           </p>
         </section>
 
@@ -147,11 +159,11 @@ export function PrivacidadePage() {
           </p>
           <p>
             Os arquivos e cálculos das ferramentas rodam localmente no seu navegador (nunca são
-            enviados a banco de dados). O site utiliza hospedagem web estática e estatísticas
-            anônimas de acesso (Vercel), sem cadastro de usuários. Não vendemos, alugamos ou
-            compartilhamos dados pessoais com terceiros. Caso você entre em contato conosco
-            voluntariamente por e-mail, utilizaremos seu endereço exclusivamente para responder à
-            sua solicitação.
+            enviados a banco de dados). O site utiliza hospedagem web estática e estatísticas de
+            acesso (Vercel Web Analytics e Google Analytics 4), sem cadastro de usuários. Não
+            vendemos, alugamos ou compartilhamos dados pessoais com terceiros. Caso você entre em
+            contato conosco voluntariamente por e-mail, utilizaremos seu endereço exclusivamente
+            para responder à sua solicitação.
           </p>
         </section>
 
